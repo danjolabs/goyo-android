@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,10 +29,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -40,6 +45,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.danjolabs.goyo.data.TITLE_MAX_LENGTH
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import com.danjolabs.goyo.ui.theme.PersonaColor
@@ -234,13 +240,18 @@ fun GoyoTextField(
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
     /** Draw the box over the field's full height (the edit screen's body), with text from the top. */
     fillHeight: Boolean = false,
+    /** Longer input is cut to this many characters (titles: [TITLE_MAX_LENGTH]). */
+    maxLength: Int? = null,
 ) {
     val c = Goyo.colors
     val shape = RoundedCornerShape(GoyoDimens.radius)
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
     BasicTextField(
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { onValueChange(if (maxLength != null) it.take(maxLength) else it) },
         modifier = modifier,
+        interactionSource = interaction,
         textStyle = textStyle.copy(color = c.foreground),
         singleLine = singleLine,
         cursorBrush = SolidColor(c.foreground),
@@ -250,7 +261,7 @@ fun GoyoTextField(
             Box(
                 Modifier
                     .then(if (fillHeight) Modifier.fillMaxSize() else Modifier)
-                    .then(if (bordered) Modifier.clip(shape).background(c.background).border(1.dp, c.border, shape) else Modifier)
+                    .then(if (bordered) Modifier.focusRing(focused, shape, c.ringSoft).clip(shape).background(c.background).border(1.dp, if (focused) c.foreground else c.border, shape) else Modifier)
                     .padding(contentPadding),
             ) {
                 if (value.isEmpty() && placeholder.isNotEmpty()) {
@@ -265,3 +276,14 @@ fun GoyoTextField(
 /** A flexible gap, for rows. */
 @Composable
 fun HGap(width: Dp) = Spacer(Modifier.width(width))
+
+/**
+ * `.input.focus`'s `box-shadow: 0 0 0 3px`: a soft ring (pass `ringSoft`) drawn 3 dp outside the bounds while
+ * [focused], so focusing never moves the layout. Put it before any clip.
+ */
+fun Modifier.focusRing(focused: Boolean, shape: RoundedCornerShape, color: Color): Modifier = drawBehind {
+    if (!focused) return@drawBehind
+    val w = 3.dp.toPx()
+    val outline = shape.createOutline(size.copy(width = size.width + 2 * w, height = size.height + 2 * w), layoutDirection, this)
+    translate(-w, -w) { drawOutline(outline, color) }
+}

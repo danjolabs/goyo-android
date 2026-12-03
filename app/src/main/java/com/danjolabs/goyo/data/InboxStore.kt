@@ -4,7 +4,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import java.time.LocalDateTime
 
-/** Owned by the inbox branch. Newest first, as the canvas list shows them. */
+/** Owned by the inbox branch. Oldest first: new captures land at the bottom, next to "+ Add item". */
 class InboxStore(private val store: GoyoStore) {
     val items: SnapshotStateList<InboxItem> = mutableStateListOf()
 
@@ -15,7 +15,7 @@ class InboxStore(private val store: GoyoStore) {
     fun indexOf(id: Long): Int = items.indexOfFirst { it.id == id }
 
     fun add(title: String, body: String = ""): InboxItem =
-        InboxItem(store.nextId(), title, body, store.now()).also { items.add(0, it) }
+        InboxItem(store.nextId(), title, body, store.now()).also { items.add(it) }
 
     fun update(item: InboxItem) {
         val i = indexOf(item.id)
@@ -44,10 +44,10 @@ class InboxStore(private val store: GoyoStore) {
 
     /**
      * The canvas samples (`MINBOX` for the list, `ITEM`, `ITEM2` and the Wi-Fi item for the item page). With today
-     * as Thu 3 Dec 2026 the list reads 09:41 · Yesterday · Mon · 28 Nov.
+     * as Thu 3 Dec 2026 the list reads, oldest first, 28 Nov · Mon · Yesterday · 09:41.
      */
     internal fun seed() {
-        items.addAll(samples(store.now()))
+        items.addAll(samples(store.now()).asReversed())
     }
 
     /**

@@ -18,6 +18,9 @@ object TaskIcons {
     /** lucide `rotate-ccw`: Reopen a done task (tree menu). */
     val RotateCcw: ImageVector by lazy { stroke("rotate-ccw", "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", "M3 3v5h5") }
 
+    /** lucide `arrow-up`: the "↑ Before" drop zone in the tree. */
+    val ArrowUp: ImageVector by lazy { stroke("arrow-up", "m5 12 7-7 7 7", "M12 19V5") }
+
     private fun stroke(name: String, vararg paths: String): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
             // Black is only the path's paint; Icon tints it with a token colour.

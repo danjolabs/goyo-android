@@ -35,8 +35,8 @@ import com.danjolabs.goyo.ui.theme.GoyoDimens
 /** One part of a task row's second line. [late] is `.mtask .late` (destructive, medium). */
 data class MetaPart(val text: String, val late: Boolean = false)
 
-/** `.mtask` variants: open (○, muted), done (✓ in foreground, muted title), shelved (archive icon, muted title). */
-enum class TaskRowKind { Open, Done, Shelved }
+/** `.mtask` variants: open (○, muted), done (✓ in foreground, muted title), archived (archive icon, muted title). */
+enum class TaskRowKind { Open, Done, Archived }
 
 /**
  * `.mtask`: check · title over persona dot + persona · meta, with an optional [end] (done time, Restore).
@@ -76,12 +76,12 @@ fun TaskRow(
             val icon = when (kind) {
                 TaskRowKind.Open -> Lucide.Circle
                 TaskRowKind.Done -> Lucide.CircleCheck
-                TaskRowKind.Shelved -> Lucide.Archive
+                TaskRowKind.Archived -> Lucide.Archive
             }
             val label = when (kind) {
                 TaskRowKind.Open -> "Complete"
                 TaskRowKind.Done -> "Mark as not done"
-                TaskRowKind.Shelved -> null
+                TaskRowKind.Archived -> null
             }
             Box(
                 Modifier

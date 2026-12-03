@@ -166,8 +166,9 @@ fun BottomNav(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     val pillBg = if (on) c.muted else Color.Transparent
+                    // The pill's fill is drawn, not clipped, so the badge can overflow its top edge.
                     Box(
-                        Modifier.clip(CircleShape).background(pillBg).padding(horizontal = 16.dp, vertical = 4.dp),
+                        Modifier.background(pillBg, CircleShape).padding(horizontal = 16.dp, vertical = 4.dp),
                     ) {
                         GoyoIcon(d.icon, null, tint = if (on) c.foreground else c.mutedForeground)
                         if (d == Destination.Inbox) {

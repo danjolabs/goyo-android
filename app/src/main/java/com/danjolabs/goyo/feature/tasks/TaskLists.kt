@@ -8,25 +8,25 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-/** The state tabs (IA §5.3). No deadline is the model's `open`; its name is a placeholder. */
+/** The state tabs (IA §5.3). Open is the model's `open`; Archived is its `archive`. */
 enum class TaskTab(val label: String, val hint: String?) {
-    NoDeadline(
-        "No deadline",
+    Open(
+        "Open",
         "Tasks without a deadline, in your own order: long-press and drag to move one. Set a deadline on a task to move it to Due.",
     ),
     Due("Due", "Overdue tasks sit on top, then each deadline day. Long-press and drag to reorder within a day."),
     Done("Done", null),
-    Shelved("Shelved", "Set aside for now, parts and all. Restore keeps the deadline, so a task may come back as overdue."),
+    Archived("Archived", "Set aside for now, parts and all. Restore keeps the deadline, so a task may come back as overdue."),
     ;
 
     /** Key for the one-time hint in `GoyoStore.dismissedHints`. */
     val hintKey: String get() = "tasks.$name"
 
     fun holds(state: TaskState): Boolean = when (this) {
-        NoDeadline -> state == TaskState.Open
+        Open -> state == TaskState.Open
         Due -> state == TaskState.Due || state == TaskState.Backlog
         Done -> state == TaskState.Done
-        Shelved -> state == TaskState.Archive
+        Archived -> state == TaskState.Archive
     }
 }
 
@@ -57,16 +57,16 @@ object TaskLists {
     fun groups(tasks: List<Task>, tab: TaskTab, sort: SortMode, personaId: Long?, today: LocalDate): List<TaskGroup> {
         val shown = tasks.filter { tab.holds(it.state(today)) && (personaId == null || it.personaId == personaId) }
         return when (tab) {
-            TaskTab.NoDeadline -> listOf(TaskGroup("open", null, shown.sortedWith(comparator(sort)), addRow = true))
+            TaskTab.Open -> listOf(TaskGroup("open", null, shown.sortedWith(comparator(sort)), addRow = true))
             TaskTab.Due -> dueGroups(shown, sort, today)
             TaskTab.Done -> shown.groupBy { it.completedAt!!.toLocalDate() }.toSortedMap(reverseOrder())
                 .map { (day, ts) ->
                     val byTime = compareByDescending<Task> { it.completedAt }
                     TaskGroup("done:$day", doneDayLabel(day, today), ts.sortedWith(if (sort == SortMode.Custom) byTime else comparator(sort)))
                 }
-            TaskTab.Shelved -> {
-                val byShelved = compareByDescending<Task> { it.archivedAt }
-                listOf(TaskGroup("shelved", null, shown.sortedWith(if (sort == SortMode.Custom) byShelved else comparator(sort))))
+            TaskTab.Archived -> {
+                val byArchived = compareByDescending<Task> { it.archivedAt }
+                listOf(TaskGroup("archived", null, shown.sortedWith(if (sort == SortMode.Custom) byArchived else comparator(sort))))
             }
         }
     }
@@ -94,12 +94,12 @@ object TaskLists {
     }
 
     /**
-     * Rows that may be dragged past each other share a key: all of No deadline, and on Due the tasks with the same
-     * deadline day. Null when the row can't be dragged (Done, Shelved, or a sort other than Custom order).
+     * Rows that may be dragged past each other share a key: all of Open, and on Due the tasks with the same
+     * deadline day. Null when the row can't be dragged (Done, Archived, or a sort other than Custom order).
      */
     fun dragKey(task: Task, tab: TaskTab, sort: SortMode): String? = when {
         sort != SortMode.Custom -> null
-        tab == TaskTab.NoDeadline -> "open"
+        tab == TaskTab.Open -> "open"
         tab == TaskTab.Due -> "due:${task.deadline}"
         else -> null
     }
@@ -138,9 +138,9 @@ object TaskLists {
         return if (n == 1L) "1 day late" else "$n days late"
     }
 
-    /** "shelved 21 Nov". */
-    fun shelvedText(at: LocalDateTime, today: LocalDate): String =
-        "shelved " + at.format(if (at.year == today.year) dayMonth else dayMonthYear)
+    /** "archived 21 Nov". */
+    fun archivedText(at: LocalDateTime, today: LocalDate): String =
+        "archived " + at.format(if (at.year == today.year) dayMonth else dayMonthYear)
 
     /** The tree header's deadline chip: "Due Fri 11 Dec", or "No deadline". */
     fun deadlineChip(deadline: LocalDate?, today: LocalDate): String =

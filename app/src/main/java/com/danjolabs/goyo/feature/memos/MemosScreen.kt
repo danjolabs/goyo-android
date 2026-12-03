@@ -49,6 +49,7 @@ import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.PageHeader
 import com.danjolabs.goyo.ui.components.SectionLabel
 import com.danjolabs.goyo.ui.components.Toaster
+import com.danjolabs.goyo.ui.components.focusRing
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.icons.Lucide
 import com.danjolabs.goyo.ui.theme.Goyo
@@ -212,6 +213,7 @@ private fun MemoSearchField(query: String, onChange: (String) -> Unit) {
                         Modifier
                             .fillMaxWidth()
                             .height(36.dp)
+                            .focusRing(focused, shape, c.ringSoft)
                             .clip(shape)
                             .background(c.background)
                             .border(1.dp, if (focused) c.foreground else c.border, shape)

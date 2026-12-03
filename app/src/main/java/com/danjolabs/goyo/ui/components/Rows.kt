@@ -206,7 +206,7 @@ fun CompactRow(
 ) = CompactRow(AnnotatedString(title), body, time, onClick, onMenu, modifier, menuOpen, selected, leading, menu)
 
 /**
- * `.tabs.full`: tabs sharing the full width with a 2 px foreground underline on the selected one and a 1 px rule
+ * `.tabs.full`: tabs padded 12 above and below as on the canvas (no 48 dp minimum), sharing the full width with a 2 px foreground underline on the selected one and a 1 px rule
  * under the row. Used for the Tasks state tabs.
  */
 @Composable
@@ -219,7 +219,6 @@ fun GoyoTabs(items: List<String>, selected: Int, onSelect: (Int) -> Unit, modifi
                 Box(
                     Modifier
                         .weight(1f)
-                        .defaultMinSize(minHeight = GoyoDimens.targetMin)
                         .clickable(role = androidx.compose.ui.semantics.Role.Tab) { onSelect(i) },
                     contentAlignment = Alignment.Center,
                 ) {

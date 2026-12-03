@@ -22,7 +22,7 @@ data class Task(
     /** End of this day is the commitment. Null = no deadline. */
     val deadline: LocalDate? = null,
     val completedAt: LocalDateTime? = null,
-    /** When it was shelved (the model's archive). Null = not shelved. Never set together with [completedAt]. */
+    /** When it was archived. Null = not archived. Never set together with [completedAt]. */
     val archivedAt: LocalDateTime? = null,
     val createdAt: LocalDateTime,
     /** Position in the user's custom order. */
@@ -60,7 +60,7 @@ data class Task(
         copy(tree = tree.map { g -> g.map { if (it.id == id) change(it) else it } })
 }
 
-/** Derived states (concept.md, State). Tabs: No deadline = Open, Due = Due + Backlog, Done, Shelved = Archive. */
+/** Derived states (concept.md, State). Tabs: Open, Due = Due + Backlog, Done, Archived = Archive. */
 enum class TaskState { Open, Due, Backlog, Done, Archive }
 
 /** A subtask: content, completion, and an optional planned duration. Subtasks have no subtasks (concept.md). */

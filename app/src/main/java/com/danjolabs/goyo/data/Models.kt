@@ -4,6 +4,9 @@ import com.danjolabs.goyo.ui.theme.PersonaColor
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+/** Titles are 1–255 characters (functional spec §1, Text). Inputs cut longer text. */
+const val TITLE_MAX_LENGTH = 255
+
 /*
  * The prototype's model, after quite-task-tracker/docs/concept.md and goyo docs/functional-spec.md.
  * Everything lives in memory (GoyoStore); there is no persistence or sync in this prototype.

@@ -48,8 +48,32 @@ class EditLine(text: String, check: Boolean = false, done: Boolean = false) {
     var done by mutableStateOf(done)
 }
 
-/** A field being moved by long-press and drag. [target] is the group it would join on release. */
-class FieldDrag(val field: EditField, val y: Float, val target: EditEntry.Group?)
+/** Where a dragged field or group lands. */
+sealed interface DropAt {
+    /** Between top-level entries, before entry [index] ([index] = size: at the end). */
+    data class Top(val index: Int) : DropAt
+
+    /** Inside [group], before its field [index]. */
+    data class InGroup(val group: EditEntry.Group, val index: Int) : DropAt
+
+    /** On "+ Add group": a new group holding the field. */
+    data object NewGroup : DropAt
+}
+
+/**
+ * A field or a group being moved by long-press and drag. [y] is the finger in the card's coordinates; [target] is
+ * where it lands on release (null: nowhere new).
+ */
+class EditDrag(val item: Any, val y: Float, val target: DropAt?) {
+    val field: EditField? get() = item as? EditField
+    val group: EditEntry.Group? get() = item as? EditEntry.Group
+}
+
+/**
+ * A row of the fields card the finger can be over while dragging, in visual order, with where a drop just before
+ * it lands. See [MemoEditorState.dropRows].
+ */
+data class DropRow(val id: String, val before: DropAt)
 
 /** What gets focus next, and where its caret goes. */
 data class FocusTarget(val key: Long, val caret: Int = 0)
@@ -81,7 +105,7 @@ class MemoEditorState(memo: Memo) {
     /** The description line the caret is in, for the ☑ tool; null while the caret is elsewhere. */
     var focusedLine by mutableStateOf<Long?>(null)
     var focusTarget by mutableStateOf<FocusTarget?>(null)
-    var drag by mutableStateOf<FieldDrag?>(null)
+    var drag by mutableStateOf<EditDrag?>(null)
 
     val checkOn: Boolean get() = lines.firstOrNull { it.key == focusedLine }?.check == true
 
@@ -116,16 +140,78 @@ class MemoEditorState(memo: Memo) {
         entries.addAll(i, group.fields.map { EditEntry.Single(it) })
     }
 
-    /** Moves [field] to the end of [group], or to the top level at [topIndex] when [group] is null. */
-    fun move(field: EditField, group: EditEntry.Group?, topIndex: Int = entries.size) {
-        val wasTop = entries.indexOfFirst { it is EditEntry.Single && it.field === field }
-        remove(field)
-        if (group != null) {
-            group.fields += field
-        } else {
-            val at = if (wasTop in 0 until topIndex) topIndex - 1 else topIndex
-            entries.add(at.coerceIn(0, entries.size), EditEntry.Single(field))
+    /** Moves [field] to [at]. Indices are positions before the move, as [dropAt] gives them. */
+    fun move(field: EditField, at: DropAt) {
+        when (at) {
+            is DropAt.Top -> {
+                val was = entries.indexOfFirst { it is EditEntry.Single && it.field === field }
+                if (was >= 0 && (at.index == was || at.index == was + 1)) return
+                remove(field)
+                val i = if (was in 0 until at.index) at.index - 1 else at.index
+                entries.add(i.coerceIn(0, entries.size), EditEntry.Single(field))
+            }
+            is DropAt.InGroup -> {
+                val was = at.group.fields.indexOfFirst { it === field }
+                if (was >= 0 && (at.index == was || at.index == was + 1)) return
+                remove(field)
+                val i = if (was in 0 until at.index) at.index - 1 else at.index
+                at.group.fields.add(i.coerceIn(0, at.group.fields.size), field)
+            }
+            DropAt.NewGroup -> {
+                remove(field)
+                val g = EditEntry.Group("", listOf(field))
+                entries += g
+                focusTarget = FocusTarget(g.key)
+            }
         }
+    }
+
+    /** Moves [group] with its fields to top-level position [at] (an index before the move). */
+    fun move(group: EditEntry.Group, at: DropAt.Top) {
+        val was = entries.indexOf(group)
+        if (was < 0 || at.index == was || at.index == was + 1) return
+        entries.removeAt(was)
+        entries.add((if (was < at.index) at.index - 1 else at.index).coerceIn(0, entries.size), group)
+    }
+
+    /**
+     * The card's rows in visual order, each with where a drop just above it lands: a top-level field or a group's
+     * name row (before that entry), a field in a group (before it, in the group), a group's "+ Add field to …" row
+     * (the group's end). Ids: `f<key>` field, `g<key>` group name, `a<key>` group's add row.
+     * A dragged group only sees top-level positions, so it skips the rows inside groups.
+     */
+    fun dropRows(forGroup: Boolean): List<DropRow> = buildList {
+        entries.forEachIndexed { i, e ->
+            when (e) {
+                is EditEntry.Single -> add(DropRow("f${e.key}", DropAt.Top(i)))
+                is EditEntry.Group -> {
+                    add(DropRow("g${e.key}", DropAt.Top(i)))
+                    if (!forGroup) {
+                        e.fields.forEachIndexed { j, f -> add(DropRow("f${f.key}", DropAt.InGroup(e, j))) }
+                        add(DropRow("a${e.key}", DropAt.InGroup(e, e.fields.size)))
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Where a drop at [y] lands: just before the first row whose middle is below [y], or at the end. [span] gives a
+     * row's top and bottom by id (null when not laid out); [addGroup] is "+ Add group"'s span, which makes a new
+     * group for a field.
+     */
+    fun dropAt(
+        y: Float,
+        forGroup: Boolean,
+        span: (String) -> ClosedFloatingPointRange<Float>?,
+        addGroup: ClosedFloatingPointRange<Float>?,
+    ): DropAt {
+        if (!forGroup && addGroup != null && y in addGroup) return DropAt.NewGroup
+        for (row in dropRows(forGroup)) {
+            val r = span(row.id) ?: continue
+            if (y < (r.start + r.endInclusive) / 2) return row.before
+        }
+        return DropAt.Top(entries.size)
     }
 
     /** The ☑ tool: the current line becomes a checkbox line, or back to text. */

@@ -13,6 +13,11 @@ class MemoStoreTest {
     private val store = GoyoStore.withSamples(GoyoStore.CanvasClock)
     private val memos = store.memos
 
+    @Test fun rowLinesShowCheckboxesNotMarkdown() {
+        assertEquals("☒ Passport", memos.addFromText("Done", "- [x] Passport").firstLine)
+        assertEquals("☐ Charger", memos.addFromText("Open", "- [ ] Charger").firstLine)
+    }
+
     @Test fun canvasListOrderAndLabels() {
         val now = store.now()
         val rows = (memos.pinned + memos.others).map { Triple(it.title, it.firstLine, MemoFormats.lastUsed(it.lastUsed, now)) }
@@ -21,7 +26,7 @@ class MemoStoreTest {
                 Triple("Bank account", "Bank: Shinhan", "2 days"),
                 Triple("Home address", "12-3 Yeonnam-ro, Mapo-gu", "last week"),
                 Triple("Wi-Fi passwords", "Home: goyo-home / ••••••", "yesterday"),
-                Triple("Packing list", "- [ ] Charger", "Mon"),
+                Triple("Packing list", "☐ Charger", "Mon"),
                 Triple("Gift ideas", "Minji: tea set", "28 Nov"),
                 Triple("부산 정보", "주소: 부산광역시 해운대구", "12 Nov"),
             ),

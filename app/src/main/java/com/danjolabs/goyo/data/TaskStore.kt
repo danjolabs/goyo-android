@@ -60,7 +60,7 @@ class TaskStore(private val store: GoyoStore) {
     fun setCompleted(id: Long, completed: Boolean): () -> Unit =
         update(id) { it.copy(completedAt = if (completed) store.now() else null, archivedAt = null) }
 
-    fun shelve(id: Long): () -> Unit = update(id) { it.copy(archivedAt = store.now(), completedAt = null) }
+    fun archive(id: Long): () -> Unit = update(id) { it.copy(archivedAt = store.now(), completedAt = null) }
 
     /** Takes the task off the shelf. The deadline is kept, so it may come back overdue. */
     fun restore(id: Long): () -> Unit = update(id) { it.copy(archivedAt = null) }
@@ -128,7 +128,7 @@ class TaskStore(private val store: GoyoStore) {
 
         items.addAll(
             listOf(
-                // No deadline
+                // Open
                 t(101, "Fix the bike's back brake", P, createdDaysAgo = 12),
                 t(
                     102, "Set up the new NAS", P, createdDaysAgo = 9,
@@ -170,7 +170,7 @@ class TaskStore(private val store: GoyoStore) {
                     tree = steps(4, "Pick the stories", "Record the clips", "Write the script", "Dry run"),
                 ),
                 t(124, "Send the wedding RSVP", F, completedAt = at(today.minusDays(3), 9, 12), createdDaysAgo = 25),
-                // Shelved. Kitchen renovation quotes keeps a past deadline, so Restore brings it back overdue.
+                // Archived. Kitchen renovation quotes keeps a past deadline, so Restore brings it back overdue.
                 t(
                     131, "Kitchen renovation quotes", F, deadline = today.minusDays(5), archivedAt = at(LocalDate.of(today.year, 11, 21), 20, 0), createdDaysAgo = 40,
                     tree = steps(1, "List what to change", "Ask three companies", "Compare the quotes", "Check the budget", "Decide"),

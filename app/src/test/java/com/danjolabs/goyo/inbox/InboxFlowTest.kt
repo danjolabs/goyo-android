@@ -29,26 +29,29 @@ class InboxFlowTest {
 
     private val store = canvasStore()
 
-    private fun open() {
+    private fun open(title: String = "Wi-Fi password at the studio") {
         rule.setGoyo(store) { GoyoApp(store, start = Destination.Inbox) }
-        rule.onNodeWithText("Wi-Fi password at the studio").performClick()
+        rule.onNodeWithText(title).performClick()
     }
 
     @Test fun tapOpensThePageAtThatItem() {
         open()
-        rule.onNodeWithText("3 of 4").assertExists()
+        // Oldest first: Groceries, Wi-Fi, Busan, dentist.
+        rule.onNodeWithText("2 of 4").assertExists()
         rule.onNodeWithText("Captured Mon, 14:02").assertExists()
+        rule.onNodeWithContentDescription("Next").performClick()
+        rule.onNodeWithText("3 of 4").assertExists()
         rule.onNodeWithContentDescription("Next").performClick()
         rule.onNodeWithText("4 of 4").assertExists()
         rule.onNodeWithContentDescription("Next").assertIsNotEnabled()
     }
 
     @Test fun deleteShowsTheNextItemThenThePreviousThenCloses() {
-        open()
+        open("Busan trip in spring? Check the cherry blossom forecast first")
         rule.onNodeWithContentDescription("Delete").performClick()
         rule.onNodeWithText("3 of 3").assertExists()
-        rule.onNodeWithText("Groceries").assertExists()
-        rule.onNodeWithText("Deleted “Wi-Fi password at the studio”").assertExists()
+        rule.onNodeWithText("Call the dentist about Friday").assertExists()
+        rule.onNodeWithText("Deleted “Busan trip in spring? Check the cherry blossom forecast first”").assertExists()
         rule.onNodeWithContentDescription("Delete").performClick() // the last one: previous shows
         rule.onNodeWithText("2 of 2").assertExists()
         rule.onNodeWithContentDescription("Move to Task").performClick()
@@ -76,7 +79,7 @@ class InboxFlowTest {
         rule.onNodeWithText("Edit").assertExists()
         rule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Studio Wi-Fi")
         rule.onNodeWithText("Save").performClick()
-        rule.onNodeWithText("3 of 4").assertExists()
+        rule.onNodeWithText("2 of 4").assertExists()
         rule.onNodeWithText("Studio Wi-Fi").assertExists()
         assertEquals("Studio Wi-Fi", store.inbox.get(3)!!.title)
     }

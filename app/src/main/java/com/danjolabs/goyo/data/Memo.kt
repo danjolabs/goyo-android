@@ -19,9 +19,12 @@ data class Memo(
     /** Copy all (spec §6.3): "label: value" lines (grouped ones under their group name), then the description. */
     fun copyAllText(): String = MemoText.format(fields, description)
 
-    /** The list row's second line: the first line of [copyAllText] (canvas MEMOS `first`). */
+    /**
+     * The list row's second line: the first line of [copyAllText] (canvas MEMOS `first`), with its markdown shown
+     * as the app shows it: "- [ ] x" as "☐ x", "- [x] x" as "☒ x", and a bullet without its "- ".
+     */
     val firstLine: String
-        get() = copyAllText().lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
+        get() = copyAllText().lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty().let(::plain)
 
     /** True if [query] occurs in the title, a field or the description, ignoring case. */
     fun matches(query: String): Boolean {
@@ -146,4 +149,13 @@ object MemoText {
             MemoLine.Gap -> append('\n')
         }
     }.trimEnd('\n')
+}
+
+private val CHECK = Regex("""^[-*+]\s+\[([ xX])]\s?""")
+private val BULLET = Regex("""^[-*+]\s+""")
+
+/** One line of memo text without its markdown markers. */
+internal fun plain(line: String): String {
+    CHECK.find(line)?.let { m -> return (if (m.groupValues[1] == " ") "☐ " else "☒ ") + line.substring(m.range.last + 1) }
+    return line.replaceFirst(BULLET, "")
 }

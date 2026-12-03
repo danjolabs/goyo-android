@@ -33,7 +33,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -50,9 +49,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -74,6 +72,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.danjolabs.goyo.data.Memo
 import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.GoyoIcon
@@ -123,6 +122,7 @@ internal fun MemoEditorScreen(
                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp)
                         .onFocusChanged { if (it.isFocused) state.focusedLine = null },
                     placeholder = "Title",
+                    maxLength = com.danjolabs.goyo.data.TITLE_MAX_LENGTH,
                     textStyle = Goyo.type.detailTitle.copy(fontSize = 19.sp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -226,47 +226,55 @@ private fun Modifier.longPressDrag(
 
 /**
  * `.fcard`: label · value · ✕ rows; a group is a shaded name row (✕ ungroups) with its fields indented and
- * "+ Add field to …" inside; + Add field and + Add group close the card. Long-press a field and drag it into a group.
+ * "+ Add field to …" inside; + Add field and + Add group close the card.
+ *
+ * Long-press a field to drag it anywhere: between top-level fields, into a group at any position, out of a group,
+ * or onto "+ Add group" to make a new group with it. Long-press a group's name row to move the whole group.
+ * A line shows where it lands.
  */
 @Composable
 private fun FieldsCard(state: MemoEditorState) {
     val c = Goyo.colors
     val shape = RoundedCornerShape(GoyoDimens.radiusLg)
     var card by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    val rows = remember { mutableMapOf<Long, LayoutCoordinates>() }
-    val groupSpans = remember { mutableStateMapOf<Long, ClosedFloatingPointRange<Float>>() }
-    val entryTops = remember { mutableStateMapOf<Long, Float>() }
+    val rows = remember { mutableMapOf<String, LayoutCoordinates>() }
+    var addGroupRow by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
-    fun groupAt(y: Float): EditEntry.Group? =
-        state.entries.filterIsInstance<EditEntry.Group>().firstOrNull { g -> groupSpans[g.key]?.contains(y) == true }
+    fun span(lc: LayoutCoordinates?): ClosedFloatingPointRange<Float>? {
+        val cc = card ?: return null
+        if (lc == null || !lc.isAttached || !cc.isAttached) return null
+        val top = cc.localPositionOf(lc, Offset.Zero).y
+        return top..(top + lc.size.height)
+    }
 
-    fun dragModifier(field: EditField): Modifier = Modifier
-        .onGloballyPositioned { rows[field.key] = it }
+    fun targetAt(item: Any, y: Float): DropAt =
+        state.dropAt(y, forGroup = item is EditEntry.Group, span = { span(rows[it]) }, addGroup = span(addGroupRow))
+
+    fun dragModifier(id: String, item: Any): Modifier = Modifier
+        .onGloballyPositioned { rows[id] = it }
         .longPressDrag(
-            field.key,
+            id,
             onStart = { at ->
                 val cc = card ?: return@longPressDrag
-                val rc = rows[field.key] ?: return@longPressDrag
+                val rc = rows[id] ?: return@longPressDrag
                 val y = cc.localPositionOf(rc, at).y
-                state.drag = FieldDrag(field, y, groupAt(y))
+                state.drag = EditDrag(item, y, targetAt(item, y))
             },
-            onDrag = { dy -> state.drag?.let { d -> state.drag = FieldDrag(d.field, d.y + dy, groupAt(d.y + dy)) } },
+            onDrag = { dy -> state.drag?.let { d -> state.drag = EditDrag(d.item, d.y + dy, targetAt(d.item, d.y + dy)) } },
             onEnd = {
                 val d = state.drag
                 state.drag = null
-                if (d != null) {
-                    if (d.target != null) {
-                        if (field !in d.target.fields) state.move(field, d.target)
-                    } else {
-                        val index = state.entries.count { e -> (entryTops[e.key] ?: Float.MAX_VALUE) < d.y }
-                        state.move(field, null, index)
-                    }
+                val t = d?.target
+                when {
+                    t == null -> Unit
+                    d.field != null -> state.move(d.field!!, t)
+                    d.group != null && t is DropAt.Top -> state.move(d.group!!, t)
                 }
             },
         )
 
     val drag = state.drag
-    val sourceGroup = drag?.let { d -> state.entries.filterIsInstance<EditEntry.Group>().firstOrNull { d.field in it.fields } }
+    val target = drag?.target
 
     Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
         Column(
@@ -276,39 +284,67 @@ private fun FieldsCard(state: MemoEditorState) {
                 .border(1.dp, c.border, shape)
                 .onGloballyPositioned { card = it },
         ) {
-            state.entries.forEach { e ->
+            state.entries.forEachIndexed { i, e ->
                 key(e.key) {
-                    val track = Modifier.onGloballyPositioned { lc -> card?.let { entryTops[e.key] = it.localPositionOf(lc, Offset.Zero).y } }
+                    if (target == DropAt.Top(i)) DropLine()
                     when (e) {
-                        is EditEntry.Single -> FieldRow(state, e.field, sub = false, track.then(dragModifier(e.field)))
-                        is EditEntry.Group -> Column(
-                            track.onGloballyPositioned { lc ->
-                                card?.let {
-                                    val top = it.localPositionOf(lc, Offset.Zero).y
-                                    groupSpans[e.key] = top..(top + lc.size.height)
+                        is EditEntry.Single -> FieldRow(state, e.field, sub = false, dragModifier("f${e.key}", e.field))
+                        is EditEntry.Group -> Column(Modifier.alpha(if (drag?.item === e) 0.35f else 1f)) {
+                            GroupRow(state, e, dragModifier("g${e.key}", e))
+                            e.fields.forEachIndexed { j, f ->
+                                key(f.key) {
+                                    if (target == DropAt.InGroup(e, j)) DropLine(sub = true)
+                                    FieldRow(state, f, sub = true, dragModifier("f${f.key}", f))
                                 }
-                            },
-                        ) {
-                            GroupRow(state, e)
-                            e.fields.forEach { f -> key(f.key) { FieldRow(state, f, sub = true, dragModifier(f)) } }
-                            if (drag != null && drag.target === e && sourceGroup !== e) DropSlot(drag.field)
-                            AddRow(Lucide.Plus, "Add field to ${e.name.ifBlank { "group" }}", sub = true) { state.addField(e) }
+                            }
+                            if (target == DropAt.InGroup(e, e.fields.size)) DropLine(sub = true)
+                            AddRow(
+                                Lucide.Plus, "Add field to ${e.name.ifBlank { "group" }}",
+                                Modifier.onGloballyPositioned { rows["a${e.key}"] = it }, sub = true,
+                            ) { state.addField(e) }
                             Hairline()
                         }
                     }
                 }
             }
+            if (target == DropAt.Top(state.entries.size)) DropLine()
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 AddRow(Lucide.Plus, "Add field", Modifier.weight(1f)) { state.addField() }
                 AddRowDivider()
-                AddRow(Lucide.FolderPlus, "Add group", Modifier.weight(1f)) { state.addGroup() }
+                AddRow(
+                    Lucide.FolderPlus, "Add group",
+                    Modifier
+                        .weight(1f)
+                        .onGloballyPositioned { addGroupRow = it }
+                        .then(if (target == DropAt.NewGroup) Modifier.background(c.rowSelectedBg) else Modifier),
+                    highlighted = target == DropAt.NewGroup,
+                ) { state.addGroup() }
             }
         }
-        if (drag != null && drag.target == null) {
+        if (drag != null) {
             val lift = with(LocalDensity.current) { (drag.y - 20.dp.toPx()).roundToInt() }
-            Lift(drag.field, Modifier.offset { IntOffset(0, lift) }.padding(horizontal = 8.dp))
+            val label = drag.field?.label ?: drag.group?.name?.ifBlank { "Group" }.orEmpty()
+            val value = drag.field?.value ?: drag.group?.let { "${it.fields.size} fields" }.orEmpty()
+            Lift(label, value, Modifier.offset { IntOffset(0, lift) }.padding(horizontal = 8.dp))
         }
     }
+}
+
+/** Where the dragged field or group lands: a 2 dp line in `--foreground` that takes no height. */
+@Composable
+private fun DropLine(sub: Boolean = false) {
+    val color = Goyo.colors.foreground
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(0.dp)
+            .zIndex(1f)
+            .drawBehind {
+                val h = 2.dp.toPx()
+                val start = (if (sub) 28.dp else 8.dp).toPx()
+                drawRoundRect(color, topLeft = Offset(start, -h / 2), size = Size(size.width - start - 8.dp.toPx(), h), cornerRadius = CornerRadius(h / 2))
+            },
+    )
 }
 
 @Composable
@@ -320,7 +356,7 @@ private fun AddRowDivider() {
 @Composable
 private fun FieldRow(state: MemoEditorState, f: EditField, sub: Boolean, modifier: Modifier) {
     val c = Goyo.colors
-    val dragging = state.drag?.field === f
+    val dragging = state.drag?.item === f
     Row(
         modifier
             .fillMaxWidth()
@@ -350,13 +386,13 @@ private fun FieldRow(state: MemoEditorState, f: EditField, sub: Boolean, modifie
     Hairline()
 }
 
-/** `.fg`: a group's shaded name row. The name is editable (`.fg.new` look while focused); ✕ ungroups. */
+/** `.fg`: a group's shaded name row. The name is editable (`.fg.new` look while focused); ✕ ungroups; long-press moves the group. */
 @Composable
-private fun GroupRow(state: MemoEditorState, g: EditEntry.Group) {
+private fun GroupRow(state: MemoEditorState, g: EditEntry.Group, modifier: Modifier = Modifier) {
     val c = Goyo.colors
     var focused by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().height(40.dp).background(c.muted).padding(start = 14.dp),
+        modifier.fillMaxWidth().height(40.dp).background(c.muted).padding(start = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PlainField(
@@ -378,49 +414,33 @@ private fun GroupRow(state: MemoEditorState, g: EditEntry.Group) {
 
 /** `.add`: "+ Add field" / "+ Add group" at the bottom, or the smaller "+ Add field to …" in a group ([sub]). */
 @Composable
-private fun AddRow(icon: ImageVector, label: String, modifier: Modifier = Modifier, sub: Boolean = false, onClick: () -> Unit) {
+private fun AddRow(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+    sub: Boolean = false,
+    highlighted: Boolean = false,
+    onClick: () -> Unit,
+) {
     val c = Goyo.colors
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = GoyoDimens.targetMin)
+            .heightIn(min = if (sub) 44.dp else GoyoDimens.targetMin) // `.fcard .add.sub` is 44
             .clickable(role = Role.Button, onClick = onClick)
             .padding(start = if (sub) 28.dp else 14.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        GoyoIcon(icon, null, size = if (sub) 14.dp else 16.dp, tint = c.mutedForeground)
-        Text(label, style = if (sub) Goyo.type.rowMeta else Goyo.type.label, color = c.mutedForeground, maxLines = 1)
+        val tint = if (highlighted) c.foreground else c.mutedForeground
+        GoyoIcon(icon, null, size = if (sub) 14.dp else 16.dp, tint = tint)
+        Text(label, style = if (sub) Goyo.type.rowMeta else Goyo.type.label, color = tint, maxLines = 1)
     }
 }
 
-/** `.fslot`: the dashed place a dragged field will land in, with the lifted field over it. */
+/** `.lift`: the field (or group) being dragged, raised and tilted, under the finger. */
 @Composable
-private fun DropSlot(field: EditField) {
-    val ring = Goyo.colors.ring
-    Box(
-        Modifier
-            .padding(start = 24.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
-            .fillMaxWidth()
-            .height(44.dp)
-            .drawBehind {
-                val w = 1.5.dp.toPx()
-                drawRoundRect(
-                    ring,
-                    topLeft = Offset(w / 2, w / 2),
-                    size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
-                    cornerRadius = CornerRadius(10.dp.toPx()),
-                    style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 3.dp.toPx()))),
-                )
-            },
-    ) {
-        Lift(field, Modifier.offset(x = 4.dp, y = 4.dp).padding(end = 0.dp))
-    }
-}
-
-/** `.lift`: the field being dragged, raised and tilted. */
-@Composable
-private fun Lift(field: EditField, modifier: Modifier = Modifier) {
+private fun Lift(label: String, value: String, modifier: Modifier = Modifier) {
     val c = Goyo.colors
     val shape = RoundedCornerShape(GoyoDimens.radius)
     Row(
@@ -433,8 +453,8 @@ private fun Lift(field: EditField, modifier: Modifier = Modifier) {
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(field.label, Modifier.width(82.dp), style = MemoType.fieldKey, color = c.mutedForeground, maxLines = 1)
-        Text(field.value, style = Goyo.type.label, color = c.foreground, maxLines = 1)
+        Text(label, Modifier.width(82.dp), style = MemoType.fieldKey, color = c.mutedForeground, maxLines = 1)
+        Text(value, style = Goyo.type.label, color = c.foreground, maxLines = 1)
     }
 }
 

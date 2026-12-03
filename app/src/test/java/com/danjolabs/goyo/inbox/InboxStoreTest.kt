@@ -15,12 +15,12 @@ class InboxStoreTest {
 
     @Test fun seedMatchesTheCanvasList() {
         assertEquals(
-            listOf("Call the dentist about Friday", "Busan trip in spring? Check the cherry blossom forecast first",
-                "Wi-Fi password at the studio", "Groceries"),
+            listOf("Groceries", "Wi-Fi password at the studio",
+                "Busan trip in spring? Check the cherry blossom forecast first", "Call the dentist about Friday"),
             inbox.items.map { it.title },
         )
         assertEquals(
-            listOf("09:41", "Yesterday", "Mon", "28 Nov"),
+            listOf("28 Nov", "Mon", "Yesterday", "09:41"),
             inbox.items.map { Formats.listTime(it.capturedAt, store.now()) },
         )
     }
@@ -35,9 +35,9 @@ class InboxStoreTest {
 
     @Test fun deleteAndUndoRestoresThePosition() {
         val undo = inbox.delete(3)
-        assertEquals(listOf(1L, 2L, 4L), inbox.items.map { it.id })
+        assertEquals(listOf(4L, 2L, 1L), inbox.items.map { it.id })
         undo()
-        assertEquals(listOf(1L, 2L, 3L, 4L), inbox.items.map { it.id })
+        assertEquals(listOf(4L, 3L, 2L, 1L), inbox.items.map { it.id })
         undo() // a second Undo does nothing
         assertEquals(4, inbox.count)
     }
@@ -49,25 +49,25 @@ class InboxStoreTest {
         assertEquals("Call the dentist about Friday", store.tasks.items.last().title)
         undo()
         assertEquals(tasksBefore, store.tasks.items.size)
-        assertEquals(1L, inbox.items.first().id)
+        assertEquals(1L, inbox.items.last().id)
     }
 
     @Test fun moveToPlanAndMemo() {
         inbox.moveTo(2, MoveTarget.Plan)
         inbox.moveTo(3, MoveTarget.Memo)
-        assertEquals(listOf(1L, 4L), inbox.items.map { it.id })
+        assertEquals(listOf(4L, 1L), inbox.items.map { it.id })
         assertEquals("Busan trip in spring? Check the cherry blossom forecast first", store.plans.items.single().title)
         assertEquals("Wi-Fi password at the studio", store.memos.items.last().title)
     }
 
     @Test fun updateReplacesInPlace() {
         inbox.update(inbox.get(2)!!.copy(title = "Busan in April"))
-        assertEquals("Busan in April", inbox.items[1].title)
+        assertEquals("Busan in April", inbox.items[2].title)
     }
 
-    @Test fun addGoesOnTop() {
+    @Test fun addGoesAtTheBottom() {
         inbox.add("Ask Minji about the fish market")
-        assertEquals("Ask Minji about the fish market", inbox.items.first().title)
+        assertEquals("Ask Minji about the fish market", inbox.items.last().title)
     }
 
     @Test fun nextItemAfterRemoval() {

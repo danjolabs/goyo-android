@@ -50,12 +50,12 @@ import kotlinx.coroutines.launch
 /**
  * Tasks (canvas `03-mobile-state-tabs-*`, `03-mobile-tree-editor-a`, `03-mobile-drag-*`).
  * The state tabs list task trees; tapping one opens its tree editor full screen, without the bottom nav.
- * Android opens on No deadline (design README Q13). [initialTab], [initialTaskId] and [chipScroll] are for
+ * Android opens on Open (design README Q13). [initialTab], [initialTaskId] and [chipScroll] are for
  * screenshot tests.
  */
 @Composable
 fun TasksScreen(
-    initialTab: TaskTab = TaskTab.NoDeadline,
+    initialTab: TaskTab = TaskTab.Open,
     initialTaskId: Long? = null,
     chipScroll: ScrollState = rememberScrollState(),
 ) {
@@ -187,11 +187,11 @@ private fun TaskListRow(
         task.progress?.let { add(MetaPart(it)) }
         val deadline = task.deadline
         if (tab == TaskTab.Due && deadline != null && deadline < today) add(MetaPart(TaskLists.lateText(deadline, today), late = true))
-        if (tab == TaskTab.Shelved) task.archivedAt?.let { add(MetaPart(TaskLists.shelvedText(it, today))) }
+        if (tab == TaskTab.Archived) task.archivedAt?.let { add(MetaPart(TaskLists.archivedText(it, today))) }
     }
     val kind = when (tab) {
         TaskTab.Done -> TaskRowKind.Done
-        TaskTab.Shelved -> TaskRowKind.Shelved
+        TaskTab.Archived -> TaskRowKind.Archived
         else -> TaskRowKind.Open
     }
     TaskRow(
@@ -201,7 +201,7 @@ private fun TaskListRow(
         kind = kind,
         onClick = onOpen,
         onCheck = when (tab) {
-            TaskTab.Shelved -> null
+            TaskTab.Archived -> null
             TaskTab.Done -> {
                 { toaster.show("Reopened “${task.title}”", store.tasks.setCompleted(task.id, false)) }
             }
@@ -214,7 +214,7 @@ private fun TaskListRow(
         lifted = lifted,
         end = when (tab) {
             TaskTab.Done -> task.completedAt?.let { at -> { RowEndTime(TaskLists.time(at)) } }
-            TaskTab.Shelved -> {
+            TaskTab.Archived -> {
                 { PillButton("Restore", Lucide.ArchiveRestore) { toaster.show("Restored “${task.title}”", store.tasks.restore(task.id)) } }
             }
             else -> null

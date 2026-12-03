@@ -59,6 +59,41 @@ class SequencesTest {
         assertEquals(chained, Sequences.move(chained, 3, 9, Drop.Above))
     }
 
+    @Test fun beforeOnASingleMakesASequence() {
+        assertEquals(listOf(listOf(1L), listOf(4L, 2L), listOf(3L), listOf(5L)), Sequences.move(flat, 4, 2, Drop.Before))
+    }
+
+    @Test fun beforeOnTheFirstMemberPutsItAtTheHead() {
+        assertEquals(listOf(listOf(2L), listOf(1L, 3L, 4L, 5L)), Sequences.move(chained, 1, 3, Drop.Before))
+    }
+
+    @Test fun thenWithTheHeadOfASequenceBringsTheWholeSequence() {
+        // (A, B→C) → A→B→C, and (A, B→C→D) → A→B→C→D.
+        assertEquals(listOf(listOf(1L, 2L, 3L)), Sequences.move(listOf(listOf(1L), listOf(2L, 3L)), 2, 1, Drop.Then))
+        assertEquals(listOf(listOf(1L, 2L, 3L, 4L)), Sequences.move(listOf(listOf(1L), listOf(2L, 3L, 4L)), 2, 1, Drop.Then))
+        // Into the middle of another sequence.
+        assertEquals(
+            listOf(listOf(1L, 3L, 4L, 2L)),
+            Sequences.move(listOf(listOf(1L, 2L), listOf(3L, 4L)), 3, 1, Drop.Then),
+        )
+    }
+
+    @Test fun beforeWithTheTailOfASequenceBringsTheWholeSequence() {
+        assertEquals(listOf(listOf(2L, 3L, 1L)), Sequences.move(listOf(listOf(1L), listOf(2L, 3L)), 3, 1, Drop.Before))
+    }
+
+    @Test fun aMiddleMemberMovesAlone() {
+        assertEquals(
+            listOf(listOf(1L, 3L), listOf(2L, 4L)),
+            Sequences.move(listOf(listOf(1L, 2L, 3L), listOf(4L)), 2, 4, Drop.Before),
+        )
+    }
+
+    @Test fun joiningItsOwnSequenceMovesOnlyTheSubtask() {
+        // The head dropped after its own member can't carry the target along.
+        assertEquals(listOf(listOf(3L, 2L, 4L)), Sequences.move(listOf(listOf(2L, 3L, 4L)), 2, 3, Drop.Then))
+    }
+
     @Test fun predecessor() {
         assertEquals(3L, Sequences.predecessor(chained, 4))
         assertEquals(null, Sequences.predecessor(chained, 3))

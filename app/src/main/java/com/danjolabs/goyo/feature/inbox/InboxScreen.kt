@@ -2,6 +2,10 @@ package com.danjolabs.goyo.feature.inbox
 
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,12 +60,21 @@ fun InboxScreen(initialPageId: Long? = null, initialEditId: Long? = null) {
     }
 }
 
-/** `02-mobile-list-a…f`: compact rows, ⋮ menu, both swipes, Undo toast and the inline add row. */
+/**
+ * `02-mobile-list-a…f`: compact rows, ⋮ menu, both swipes, Undo toast and the inline add row. Oldest first, so the
+ * newest items sit right above "+ Add item", which stays pinned under the list. The list opens scrolled to the end
+ * and follows each new item.
+ */
 @Composable
 private fun InboxList(onOpen: (Long) -> Unit, onEdit: (Long) -> Unit) {
     val store = LocalGoyoStore.current
     val toaster = LocalToaster.current
-    val adding = rememberInlineAddState { store.inbox.add(it) }
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (store.inbox.count - 1).coerceAtLeast(0))
+    val scope = rememberCoroutineScope()
+    val adding = rememberInlineAddState {
+        store.inbox.add(it)
+        scope.launch { listState.animateScrollToItem(store.inbox.count - 1) }
+    }
     var menuFor by rememberSaveable { mutableStateOf<Long?>(null) }
     DestinationScaffold(
         destination = Destination.Inbox,
@@ -69,7 +82,7 @@ private fun InboxList(onOpen: (Long) -> Unit, onEdit: (Long) -> Unit) {
         header = { PageHeader("Inbox") },
         keyboardBar = if (adding.editing) ({ InlineAddKeyboardBar(adding) }) else null,
     ) {
-        LazyColumn {
+        LazyColumn(Modifier.weight(1f), state = listState) {
             items(store.inbox.items, key = { it.id }) { item ->
                 InboxRow(
                     item = item,
@@ -81,8 +94,8 @@ private fun InboxList(onOpen: (Long) -> Unit, onEdit: (Long) -> Unit) {
                     onMove = { target -> toaster.show(InboxFormats.moved(target), store.inbox.moveTo(item.id, target)) },
                 )
             }
-            item(key = "add") { AddRow("Add item", adding) }
         }
+        AddRow("Add item", adding)
     }
 }
 

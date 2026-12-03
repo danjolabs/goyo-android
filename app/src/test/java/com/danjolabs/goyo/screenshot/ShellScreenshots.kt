@@ -64,7 +64,7 @@ class ShellScreenshots {
         rule.setGoyo {
             Column {
                 BackHeader(onBack = {}, center = "12 of 37", actions = { GoyoIconButton(Lucide.Share2, "Share", {}) })
-                GoyoTabs(listOf("No deadline", "Due", "Done", "Shelved"), 1, {})
+                GoyoTabs(listOf("Open", "Due", "Done", "Archived"), 1, {})
                 OneTimeHint("Long-press a task to reorder it.", "demo", mutableStateListOf())
                 SectionLabel("Overdue · 2", destructive = true)
                 SectionLabel("Fri 11 Dec · in 8 days")

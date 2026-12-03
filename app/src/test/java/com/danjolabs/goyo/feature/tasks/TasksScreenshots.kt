@@ -43,7 +43,7 @@ class TasksScreenshots {
     }
 
     @Test fun stateTabsB_sortMenu() {
-        val store = canvasStore().apply { dismissHints(TaskTab.NoDeadline) }
+        val store = canvasStore().apply { dismissHints(TaskTab.Open) }
         rule.setGoyo(store) { TasksScreen() }
         rule.onNodeWithContentDescription("Sort").performClick()
         rule.shoot("03-mobile-state-tabs-b")
@@ -66,14 +66,14 @@ class TasksScreenshots {
         rule.shoot("03-mobile-state-tabs-d")
     }
 
-    @Test fun stateTabsE_shelvedFirstVisit() {
-        rule.setGoyo { TasksScreen(initialTab = TaskTab.Shelved) }
+    @Test fun stateTabsE_archivedFirstVisit() {
+        rule.setGoyo { TasksScreen(initialTab = TaskTab.Archived) }
         rule.shoot("03-mobile-state-tabs-e")
     }
 
     @Test fun stateTabsF_manyPersonas() {
         val store = canvasStore().apply {
-            dismissHints(TaskTab.NoDeadline)
+            dismissHints(TaskTab.Open)
             tasks.personas.addAll(
                 listOf(
                     Persona(4, "Health", PersonaColor.Green),

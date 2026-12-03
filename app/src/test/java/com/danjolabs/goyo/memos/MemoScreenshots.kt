@@ -4,7 +4,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.danjolabs.goyo.feature.memos.EditEntry
 import com.danjolabs.goyo.feature.memos.EditField
-import com.danjolabs.goyo.feature.memos.FieldDrag
+import com.danjolabs.goyo.feature.memos.DropAt
+import com.danjolabs.goyo.feature.memos.EditDrag
 import com.danjolabs.goyo.feature.memos.FocusTarget
 import com.danjolabs.goyo.feature.memos.MemoEditorScreen
 import com.danjolabs.goyo.feature.memos.MemoEditorState
@@ -92,7 +93,9 @@ class MemoScreenshots {
     @Test fun memoPageF() {
         val state = MemoEditorState(ko)
         val group = state.entries.filterIsInstance<EditEntry.Group>().single()
-        state.drag = FieldDrag(EditField("토스뱅크", "1000-0000-0000"), 0f, group)
+        // 주소 dragged into the group, landing after its last field.
+        val field = (state.entries.first() as EditEntry.Single).field
+        state.drag = EditDrag(field, 300f, DropAt.InGroup(group, group.fields.size))
         rule.setGoyo(store) { MemoEditorScreen(ko, onCancel = {}, onSave = {}, state = state) }
         rule.shoot("04-mobile-memo-page-f")
     }

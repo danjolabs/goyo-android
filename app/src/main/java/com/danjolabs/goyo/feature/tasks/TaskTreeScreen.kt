@@ -115,9 +115,9 @@ fun TaskTreeScreen(taskId: Long, onBack: () -> Unit) {
                                 toaster.show("Restored “${task.title}”", store.tasks.restore(taskId))
                             }, icon = Lucide.ArchiveRestore)
                         } else {
-                            GoyoMenuItem("Shelve", {
+                            GoyoMenuItem("Archive", {
                                 menu = null
-                                toaster.show("Shelved “${task.title}”", store.tasks.shelve(taskId))
+                                toaster.show("Archived “${task.title}”", store.tasks.archive(taskId))
                             }, icon = Lucide.Archive)
                         }
                         GoyoMenuDivider()
@@ -197,13 +197,12 @@ private fun TreeTabs(selected: Int, onSelect: (Int) -> Unit) {
             val on = i == selected
             Box(
                 Modifier
-                    .heightIn(min = GoyoDimens.targetMin)
                     .drawBehind {
                         val h = 2.dp.toPx()
                         if (on) drawRect(c.foreground, topLeft = Offset(0f, size.height - h), size = Size(size.width, h))
                     }
                     .clickable(role = Role.Tab) { onSelect(i) }
-                    .padding(horizontal = 10.dp),
+                    .padding(10.dp), // `.frame.mobile .tab`: 10 px all round, 40 tall
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -273,10 +272,10 @@ private fun TreeBody(task: Task, selected: Long?, onSelect: (Long?) -> Unit, add
                             val hit = rows.entries.firstOrNull { (k, c) -> k != id && rectOf(c)?.let { pos.y in it.top..it.bottom } == true }
                                 ?: return@detectLongPressDrag
                             val r = rectOf(hit.value)!!
+                            val middle = pos.x in (r.left + r.width / 3)..(r.left + r.width * 2 / 3)
                             val zone = when {
-                                pos.y < r.center.y -> Drop.Above
-                                pos.x in (r.left + r.width / 3)..(r.left + r.width * 2 / 3) -> Drop.Then
-                                else -> Drop.Below
+                                pos.y < r.center.y -> if (middle) Drop.Before else Drop.Above
+                                else -> if (middle) Drop.Then else Drop.Below
                             }
                             drag.target = hit.key to zone
                         },
@@ -293,8 +292,10 @@ private fun TreeBody(task: Task, selected: Long?, onSelect: (Long?) -> Unit, add
                                     val undo = store.tasks.setLayout(task0.id, new)
                                     if (Sequences.sequencesChanged(old, new)) {
                                         val title = task0.subtasks.firstOrNull { it.id == id }?.title.orEmpty()
+                                        val other = task0.subtasks.firstOrNull { it.id == t.first }?.title.orEmpty()
                                         val msg = when {
-                                            t.second == Drop.Then -> "$title now follows ${task0.subtasks.firstOrNull { it.id == t.first }?.title.orEmpty()}"
+                                            t.second == Drop.Then -> "$title now follows $other"
+                                            t.second == Drop.Before -> "$title now comes before $other"
                                             Sequences.leaves(old, new, id) -> "$title left the sequence"
                                             else -> "Sequence changed"
                                         }
@@ -315,7 +316,9 @@ private fun TreeBody(task: Task, selected: Long?, onSelect: (Long?) -> Unit, add
                     if (i > 0) {
                         val prev = group[i - 1]
                         if (sid == dragId && target?.second == Drop.Then && target.first == prev) {
-                            ThenPill()
+                            JoinPill(Lucide.ArrowDown, "Then")
+                        } else if (prev == dragId && target?.second == Drop.Before && target.first == sid) {
+                            JoinPill(TaskIcons.ArrowUp, "Before")
                         } else {
                             SequenceArrow(faded = (prev to sid) !in beforeLinks)
                         }
@@ -334,7 +337,7 @@ private fun TreeBody(task: Task, selected: Long?, onSelect: (Long?) -> Unit, add
                             NodeRow(
                                 sub,
                                 selected = dragId == null && sid == selected,
-                                target = target?.first == sid && target.second == Drop.Then,
+                                target = target?.first == sid && (target.second == Drop.Then || target.second == Drop.Before),
                                 onToggle = { store.tasks.toggleSubtask(task.id, sid) },
                                 onSelect = { onSelect(if (selected == sid) null else sid) },
                                 modifier = Modifier.onGloballyPositioned { rows[sid] = it },
@@ -348,10 +351,12 @@ private fun TreeBody(task: Task, selected: Long?, onSelect: (Long?) -> Unit, add
         if (dragId != null) {
             val sub = byId[dragId]
             val wasIn = Sequences.inSequence(before, dragId)
+            val carried = target?.let { Sequences.carried(before, dragId, it.second).size - 1 } ?: 0
             val tag = when {
                 target == null -> ""
                 wasIn && !Sequences.inSequence(preview, dragId) -> "Leaves the sequence"
                 target.second == Drop.Above -> "Move above"
+                carried > 0 && target.first !in Sequences.carried(before, dragId, target.second) -> "+$carried more"
                 else -> ""
             }
             // The card floats over the slot (where the subtask would land), as on the canvas.
@@ -375,13 +380,13 @@ private fun NodeRow(
     Box(
         modifier
             .fillMaxWidth()
-            .heightIn(min = GoyoDimens.targetMin)
+            .heightIn(min = 44.dp) // `.frame.mobile .tree .node`: 10 + 24 + 10
             .background(if (selected || target) c.rowSelectedBg else Color.Transparent)
             .drawBehind { if (selected) drawRect(c.rowSelectedRule, size = Size(3.dp.toPx(), size.height)) }
             .clickable(onClick = onSelect),
     ) {
         Row(
-            Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(start = 42.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+            Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(start = 42.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -393,11 +398,11 @@ private fun NodeRow(
             val minutes = sub.durationMinutes
             if (selected && minutes != null) Text(TaskLists.duration(minutes), style = Goyo.type.caption, color = c.mutedForeground)
         }
-        // A 48 dp check target whose 16 dp icon lines up with the 16 dp gutter.
+        // A 48 dp wide check target, as tall as the row, whose 16 dp icon lines up with the 16 dp gutter.
         Box(
             Modifier
                 .align(Alignment.CenterStart)
-                .size(GoyoDimens.targetMin)
+                .size(GoyoDimens.targetMin, 44.dp)
                 .clickable(role = Role.Checkbox, onClickLabel = if (sub.done) "Mark as not done" else "Complete", onClick = onToggle),
             contentAlignment = Alignment.Center,
         ) { GoyoIcon(if (sub.done) Lucide.CircleCheck else Lucide.Circle, null, size = 16.dp, tint = c.foreground) }
@@ -413,9 +418,12 @@ private fun SequenceArrow(faded: Boolean) {
     }
 }
 
-/** `.dtree .zone`: the "↓ Then" pill over the target's bottom edge. Takes 2 dp of height, draws 22 + its ring. */
+/**
+ * `.dtree .zone`: the "↓ Then" pill over the target's bottom edge, or "↑ Before" over its top edge. Takes 2 dp of
+ * height, draws 22 + its ring.
+ */
 @Composable
-private fun ThenPill() {
+private fun JoinPill(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
     val c = Goyo.colors
     Box(
         Modifier
@@ -440,8 +448,8 @@ private fun ThenPill() {
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GoyoIcon(Lucide.ArrowDown, null, size = 14.dp, tint = c.primaryForeground)
-            Text("Then", style = Goyo.type.caption.copy(fontWeight = FontWeight.SemiBold), color = c.primaryForeground)
+            GoyoIcon(icon, null, size = 14.dp, tint = c.primaryForeground)
+            Text(label, style = Goyo.type.caption.copy(fontWeight = FontWeight.SemiBold), color = c.primaryForeground)
         }
     }
 }

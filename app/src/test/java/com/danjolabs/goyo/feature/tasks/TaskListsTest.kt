@@ -17,7 +17,7 @@ class TaskListsTest {
     private fun titles(g: TaskGroup) = g.tasks.map { it.title }
 
     @Test fun noDeadlineIsOneListInCustomOrderWithAnAddRow() {
-        val g = groups(TaskTab.NoDeadline).single()
+        val g = groups(TaskTab.Open).single()
         assertNull(g.label)
         assertTrue(g.addRow)
         assertEquals(
@@ -50,10 +50,10 @@ class TaskListsTest {
         assertEquals(listOf("Pay the electricity bill", "Prepare the sprint demo"), titles(gs[1]))
     }
 
-    @Test fun shelvedIsNewestShelvedFirst() {
+    @Test fun archivedIsNewestArchivedFirst() {
         assertEquals(
             listOf("Kitchen renovation quotes", "Redesign the portfolio site", "Learn Japanese"),
-            titles(groups(TaskTab.Shelved).single()),
+            titles(groups(TaskTab.Archived).single()),
         )
     }
 
@@ -65,12 +65,12 @@ class TaskListsTest {
     }
 
     @Test fun personaFilter() {
-        assertEquals(listOf("Clean up the shared drive"), titles(groups(TaskTab.NoDeadline, persona = 2).single()))
+        assertEquals(listOf("Clean up the shared drive"), titles(groups(TaskTab.Open, persona = 2).single()))
     }
 
     @Test fun sortByAddedTime() {
-        assertEquals("Reorganise the photo library", titles(groups(TaskTab.NoDeadline, SortMode.Recent).single()).first())
-        assertEquals("Clean up the shared drive", titles(groups(TaskTab.NoDeadline, SortMode.Earliest).single()).first())
+        assertEquals("Reorganise the photo library", titles(groups(TaskTab.Open, SortMode.Recent).single()).first())
+        assertEquals("Clean up the shared drive", titles(groups(TaskTab.Open, SortMode.Earliest).single()).first())
     }
 
     @Test fun dragKeys() {
@@ -87,7 +87,7 @@ class TaskListsTest {
 
     @Test fun storeReorderChangesCustomOrder() {
         store.tasks.reorder(105, 101)
-        assertEquals("Reorganise the photo library", titles(groups(TaskTab.NoDeadline).single()).first())
+        assertEquals("Reorganise the photo library", titles(groups(TaskTab.Open).single()).first())
     }
 
     @Test fun wording() {
@@ -96,8 +96,8 @@ class TaskListsTest {
         assertEquals("3 days late", TaskLists.lateText(d.minusDays(3), d))
         assertEquals("Sat 5 Dec · in 2 days", TaskLists.dueDayLabel(d.plusDays(2), d))
         assertEquals("Fri 1 Jan 2027 · in 29 days", TaskLists.dueDayLabel(LocalDate.of(2027, 1, 1), d))
-        assertEquals("shelved 12 Oct", TaskLists.shelvedText(LocalDateTime.of(2026, 10, 12, 9, 0), d))
-        assertEquals("shelved 12 Oct 2025", TaskLists.shelvedText(LocalDateTime.of(2025, 10, 12, 9, 0), d))
+        assertEquals("archived 12 Oct", TaskLists.archivedText(LocalDateTime.of(2026, 10, 12, 9, 0), d))
+        assertEquals("archived 12 Oct 2025", TaskLists.archivedText(LocalDateTime.of(2025, 10, 12, 9, 0), d))
         assertEquals("Due Fri 11 Dec", TaskLists.deadlineChip(d.plusDays(8), d))
         assertEquals("1 h 30 min", TaskLists.duration(90))
     }
@@ -105,7 +105,7 @@ class TaskListsTest {
     @Test fun addFromTextStillMakesAnOpenTaskInTheDefaultPersona() {
         val t: Task = store.tasks.addFromText("From the inbox", "note")
         assertEquals(1L, t.personaId)
-        assertEquals("From the inbox", titles(groups(TaskTab.NoDeadline).single()).last())
+        assertEquals("From the inbox", titles(groups(TaskTab.Open).single()).last())
         store.tasks.remove(t.id)
         assertNull(store.tasks.get(t.id))
     }
