@@ -1,58 +1,106 @@
 package com.danjolabs.goyo.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
+val LocalGoyoColors = staticCompositionLocalOf { LightGoyoColors }
+val LocalGoyoTypography = staticCompositionLocalOf { GoyoTypography() }
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
+/** Spacing, radius and size tokens (tokens.css `--space-*`, `--radius-*`, canvas `--target-min`). */
+object GoyoDimens {
+    /** Smallest tap target (canvas `--target-min`, Android 48 dp). */
+    val targetMin: Dp = 48.dp
+    /** `--radius` (10). Buttons, inputs, toast, icon button shade. */
+    val radius: Dp = 10.dp
+    val radiusSm: Dp = 8.dp
+    val radiusLg: Dp = 12.dp
+    val radiusXl: Dp = 14.dp
+    /** Side padding of rows and the top bar (`--row-pad-x`, `.mhead`). */
+    val gutter: Dp = 16.dp
+    /** Item page body padding (`.ibody`). */
+    val pageGutter: Dp = 20.dp
+    /** `.mhead`, `.ihead` height. */
+    val headerHeight: Dp = 56.dp
+    /** `.mnav` height. */
+    val bottomNavHeight: Dp = 72.dp
+    /** `.ipage .ibar` height. */
+    val itemBarHeight: Dp = 72.dp
+    /** `.mrow .fg`, `.mtask` min height. */
+    val rowMinHeight: Dp = 64.dp
+    /** Icon size inside headers, nav, bars and the ⋮ (`.mhead svg`, `.ibtn svg`). */
+    val iconSize: Dp = 20.dp
+    /** Hairline borders. */
+    val hairline: Dp = 1.dp
+}
 
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
-)
-
+/**
+ * Goyo's theme. Read tokens with [Goyo.colors] and [Goyo.type]. A Material 3 scheme is derived from the same
+ * tokens so stock M3 pieces (text fields, ripples) fit in, but Goyo components never read MaterialTheme directly.
+ * Dynamic colour is off on purpose: the design is neutral greys.
+ */
 @Composable
 fun GoyoTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
+    val colors = if (darkTheme) DarkGoyoColors else LightGoyoColors
+    val type = GoyoTypography()
+    val scheme = (if (darkTheme) darkColorScheme() else lightColorScheme()).copy(
+        primary = colors.primary,
+        onPrimary = colors.primaryForeground,
+        background = colors.background,
+        onBackground = colors.foreground,
+        surface = colors.background,
+        onSurface = colors.foreground,
+        surfaceVariant = colors.muted,
+        onSurfaceVariant = colors.mutedForeground,
+        surfaceContainer = colors.card,
+        surfaceContainerLow = colors.card,
+        surfaceContainerHigh = colors.card,
+        outline = colors.border,
+        outlineVariant = colors.border,
+        error = colors.destructive,
+        secondaryContainer = colors.muted,
+        onSecondaryContainer = colors.foreground,
+        scrim = colors.overlay,
     )
+    val m3Type = Typography().run {
+        copy(
+            bodyLarge = bodyLarge.copy(fontFamily = Pretendard),
+            bodyMedium = bodyMedium.copy(fontFamily = Pretendard),
+            bodySmall = bodySmall.copy(fontFamily = Pretendard),
+            labelLarge = labelLarge.copy(fontFamily = Pretendard),
+            labelMedium = labelMedium.copy(fontFamily = Pretendard),
+            titleMedium = titleMedium.copy(fontFamily = Pretendard),
+        )
+    }
+    MaterialTheme(colorScheme = scheme, typography = m3Type) {
+        CompositionLocalProvider(
+            LocalGoyoColors provides colors,
+            LocalGoyoTypography provides type,
+            LocalContentColor provides colors.foreground,
+            LocalTextSelectionColors provides TextSelectionColors(colors.foreground, colors.ringSoft),
+            content = content,
+        )
+    }
+}
+
+/** Shorthand for the current Goyo tokens: `Goyo.colors.mutedForeground`, `Goyo.type.rowTitle`. */
+object Goyo {
+    val colors: GoyoColors
+        @Composable @ReadOnlyComposable get() = LocalGoyoColors.current
+    val type: GoyoTypography
+        @Composable @ReadOnlyComposable get() = LocalGoyoTypography.current
 }

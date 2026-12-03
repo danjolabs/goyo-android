@@ -1,0 +1,291 @@
+package com.danjolabs.goyo.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.danjolabs.goyo.data.TITLE_MAX_LENGTH
+import com.danjolabs.goyo.ui.theme.Goyo
+import com.danjolabs.goyo.ui.theme.GoyoDimens
+import com.danjolabs.goyo.ui.theme.PersonaColor
+
+/** A lucide icon at the canvas's mobile size (20). Tint defaults to the content colour. */
+@Composable
+fun GoyoIcon(
+    icon: ImageVector,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    size: Dp = GoyoDimens.iconSize,
+    tint: Color = LocalContentColor.current,
+) = Icon(icon, contentDescription, modifier.size(size), tint = tint)
+
+/**
+ * `.ibtn`: a 48 × 48 icon button with a 10 px rounded shade when [selected] (`.ibtn.on`).
+ * [emphasis] draws the icon in the foreground colour (`.ibtn.fg-c`) instead of muted.
+ */
+@Composable
+fun GoyoIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    emphasis: Boolean = true,
+    enabled: Boolean = true,
+    width: Dp = GoyoDimens.targetMin,
+    height: Dp = GoyoDimens.targetMin,
+) {
+    val c = Goyo.colors
+    val tint = when {
+        selected -> c.foreground
+        emphasis -> c.foreground
+        else -> c.mutedForeground
+    }
+    Box(
+        modifier
+            .size(width, height)
+            .clip(RoundedCornerShape(GoyoDimens.radius))
+            .background(if (selected) c.muted else Color.Transparent)
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        // ‹ › fade at the first or last item (opacity .35 on the canvas).
+        GoyoIcon(icon, contentDescription, tint = if (enabled) tint else tint.copy(alpha = 0.35f))
+    }
+}
+
+/** [DangerOutline] is `.btn.outline.danger`: destructive text on a destructive-tinted border. */
+enum class ButtonVariant { Primary, Secondary, Outline, Ghost, Danger, DangerOutline }
+
+/**
+ * `.btn`: 14 medium text, 10 px radius. [compact] is `.btn.sm`. Every button keeps a 48 dp touch height
+ * (`.btn.tgt`) even when it draws smaller.
+ */
+@Composable
+fun GoyoButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    variant: ButtonVariant = ButtonVariant.Outline,
+    icon: ImageVector? = null,
+    compact: Boolean = false,
+    enabled: Boolean = true,
+) {
+    val c = Goyo.colors
+    val (bg, fg, border) = when (variant) {
+        ButtonVariant.Primary -> Triple(c.primary, c.primaryForeground, c.primary)
+        ButtonVariant.Secondary -> Triple(c.muted, c.foreground, c.muted)
+        ButtonVariant.Outline -> Triple(c.background, c.foreground, c.border)
+        ButtonVariant.Ghost -> Triple(Color.Transparent, c.foreground, Color.Transparent)
+        ButtonVariant.Danger -> Triple(Color.Transparent, c.destructive, Color.Transparent)
+        ButtonVariant.DangerOutline -> Triple(c.background, c.destructive, c.destructive.copy(alpha = 0.4f))
+    }
+    val shape = RoundedCornerShape(GoyoDimens.radius)
+    Row(
+        modifier
+            .defaultMinSize(minHeight = if (compact) 32.dp else 40.dp)
+            .clip(shape)
+            .background(bg)
+            .border(1.dp, border, shape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(if (compact) PaddingValues(horizontal = 10.dp, vertical = 5.dp) else PaddingValues(horizontal = 14.dp, vertical = 8.dp)),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides fg.copy(alpha = if (enabled) 1f else 0.5f)) {
+            if (icon != null) GoyoIcon(icon, null, size = 16.dp)
+            Text(text, style = if (compact) Goyo.type.chip else Goyo.type.button, maxLines = 1)
+        }
+    }
+}
+
+/** `.sec`: uppercase section label, e.g. "PINNED", "OVERDUE · 2" ([destructive] for `.sec.late`). */
+@Composable
+fun SectionLabel(text: String, modifier: Modifier = Modifier, destructive: Boolean = false) {
+    Text(
+        text.uppercase(),
+        modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
+        style = Goyo.type.section,
+        color = if (destructive) Goyo.colors.destructive else Goyo.colors.mutedForeground,
+    )
+}
+
+/** `.pdot`: the 8 px persona colour dot on chips and task rows. */
+@Composable
+fun PersonaDot(color: PersonaColor, modifier: Modifier = Modifier) {
+    Box(modifier.size(8.dp).clip(CircleShape).background(Goyo.colors.persona(color)))
+}
+
+/** `.chip`: a pill with an optional leading dot. Selected is `.chip.on` (primary fill). */
+@Composable
+fun GoyoChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
+) {
+    val c = Goyo.colors
+    val shape = CircleShape
+    Row(
+        modifier
+            .height(GoyoDimens.targetMin)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier
+                .clip(shape)
+                .background(if (selected) c.chipOnBg else Color.Transparent)
+                .border(1.dp, if (selected) c.chipOnBg else c.border, shape)
+                .padding(horizontal = 11.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            leading?.invoke()
+            Text(text, style = Goyo.type.chip, color = if (selected) c.chipOnFg else c.foreground, maxLines = 1)
+        }
+    }
+}
+
+/** A 1 px rule in `--border`. */
+@Composable
+fun Hairline(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(GoyoDimens.hairline).background(Goyo.colors.border))
+}
+
+/** `.switch`: 36 × 20 track, 16 px thumb. The touch area is 48 dp tall. */
+@Composable
+fun GoyoSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val c = Goyo.colors
+    Box(
+        modifier
+            .size(GoyoDimens.targetMin)
+            .clickable(role = Role.Switch, interactionSource = remember { MutableInteractionSource() }, indication = ripple(bounded = false, radius = 24.dp)) {
+                onCheckedChange(!checked)
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(36.dp, 20.dp).clip(CircleShape).background(if (checked) c.primary else c.border)) {
+            Box(
+                Modifier
+                    .offset(x = if (checked) 18.dp else 2.dp, y = 2.dp)
+                    .size(16.dp)
+                    .clip(CircleShape)
+                    .background(c.background),
+            )
+        }
+    }
+}
+
+/**
+ * `.input`: bordered field with a 10 px radius; the border turns foreground with a soft ring when focused.
+ * A thin wrapper over BasicTextField so every screen draws inputs the same way.
+ */
+@Composable
+fun GoyoTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    textStyle: TextStyle = Goyo.type.control,
+    singleLine: Boolean = true,
+    bordered: Boolean = true,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+    /** Draw the box over the field's full height (the edit screen's body), with text from the top. */
+    fillHeight: Boolean = false,
+    /** Longer input is cut to this many characters (titles: [TITLE_MAX_LENGTH]). */
+    maxLength: Int? = null,
+) {
+    val c = Goyo.colors
+    val shape = RoundedCornerShape(GoyoDimens.radius)
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    BasicTextField(
+        value = value,
+        onValueChange = { onValueChange(if (maxLength != null) it.take(maxLength) else it) },
+        modifier = modifier,
+        interactionSource = interaction,
+        textStyle = textStyle.copy(color = c.foreground),
+        singleLine = singleLine,
+        cursorBrush = SolidColor(c.foreground),
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        decorationBox = { inner ->
+            Box(
+                Modifier
+                    .then(if (fillHeight) Modifier.fillMaxSize() else Modifier)
+                    .then(if (bordered) Modifier.focusRing(focused, shape, c.ringSoft).clip(shape).background(c.background).border(1.dp, if (focused) c.foreground else c.border, shape) else Modifier)
+                    .padding(contentPadding),
+            ) {
+                if (value.isEmpty() && placeholder.isNotEmpty()) {
+                    Text(placeholder, style = textStyle, color = c.mutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                inner()
+            }
+        },
+    )
+}
+
+/** A flexible gap, for rows. */
+@Composable
+fun HGap(width: Dp) = Spacer(Modifier.width(width))
+
+/**
+ * `.input.focus`'s `box-shadow: 0 0 0 3px`: a soft ring (pass `ringSoft`) drawn 3 dp outside the bounds while
+ * [focused], so focusing never moves the layout. Put it before any clip.
+ */
+fun Modifier.focusRing(focused: Boolean, shape: RoundedCornerShape, color: Color): Modifier = drawBehind {
+    if (!focused) return@drawBehind
+    val w = 3.dp.toPx()
+    val outline = shape.createOutline(size.copy(width = size.width + 2 * w, height = size.height + 2 * w), layoutDirection, this)
+    translate(-w, -w) { drawOutline(outline, color) }
+}

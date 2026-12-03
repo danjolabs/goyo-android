@@ -1,0 +1,161 @@
+package com.danjolabs.goyo.data
+
+import java.time.LocalDateTime
+
+/*
+ * Owned by the memos branch. Keep `MemoStore.addFromText` working: the inbox's Move to → Memo calls it.
+ */
+
+/** A memo: fields on top, then a description (design README, "memo = fields + description"). */
+data class Memo(
+    val id: Long,
+    val title: String,
+    val fields: List<MemoField> = emptyList(),
+    val description: List<MemoLine> = emptyList(),
+    val pinned: Boolean = false,
+    /** `date_used`: set when the memo is opened or anything is copied from it. Drives the order (spec §6.2). */
+    val lastUsed: LocalDateTime,
+) {
+    /** Copy all (spec §6.3): "label: value" lines (grouped ones under their group name), then the description. */
+    fun copyAllText(): String = MemoText.format(fields, description)
+
+    /**
+     * The list row's second line: the first line of [copyAllText] (canvas MEMOS `first`), with its markdown shown
+     * as the app shows it: "- [ ] x" as "☐ x", "- [x] x" as "☒ x", and a bullet without its "- ".
+     */
+    val firstLine: String
+        get() = copyAllText().lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty().let(::plain)
+
+    /** True if [query] occurs in the title, a field or the description, ignoring case. */
+    fun matches(query: String): Boolean {
+        val q = query.trim()
+        if (q.isEmpty()) return true
+        return title.contains(q, ignoreCase = true) || copyAllText().contains(q, ignoreCase = true)
+    }
+}
+
+/** A field entry: a label · value pair, or a named group of pairs. */
+sealed interface MemoField {
+    data class Pair(val label: String, val value: String) : MemoField
+    data class Group(val name: String, val pairs: List<Pair>) : MemoField
+}
+
+/** A description line: text, a checkbox, or a gap (a blank line in the source text). */
+sealed interface MemoLine {
+    data class Text(val text: String) : MemoLine
+    data class Check(val text: String, val done: Boolean) : MemoLine
+    data object Gap : MemoLine
+}
+
+/**
+ * Parses inbox or pasted text into fields and a description, once (spec §6.7). The result is what is stored;
+ * the markdown itself is never shown or edited.
+ *
+ * | Text | Becomes |
+ * | --- | --- |
+ * | `key: value` (also `- key: value`) | a field |
+ * | `- group` followed by more-indented `- key: value` lines | a group with those fields; its name is kept |
+ * | `- [ ] text` / `- [x] text` | a checkbox, unchecked / checked |
+ * | any other line | text |
+ * | a blank line | a gap |
+ *
+ * Fields keep their order. In the description, gaps next to each other become one, and gaps at its start or end
+ * are dropped (they only separated lines that went to the fields).
+ */
+object MemoParser {
+    data class Result(val fields: List<MemoField>, val description: List<MemoLine>)
+
+    private val check = Regex("""^[-*+]\s+\[([ xX])]\s*(.*)$""")
+    private val bullet = Regex("""^[-*+]\s+(.*)$""")
+    /** A label of up to 40 characters with no colon in it, a colon (ASCII or full-width), a space, a value. */
+    private val pair = Regex("""^([^:：]{1,40}?)\s*[:：]\s+(\S.*)$""")
+
+    fun parse(text: String): Result {
+        val lines = text.replace("\r\n", "\n").replace('\r', '\n').split('\n').map { it.trimEnd() }
+        val fields = mutableListOf<MemoField>()
+        val desc = mutableListOf<MemoLine>()
+        var i = 0
+        while (i < lines.size) {
+            val raw = lines[i++]
+            val line = raw.trimStart()
+            val indent = raw.length - line.length
+            if (line.isEmpty()) {
+                desc += MemoLine.Gap
+                continue
+            }
+            val ck = check.matchEntire(line)
+            if (ck != null) {
+                desc += MemoLine.Check(ck.groupValues[2].trim(), ck.groupValues[1] != " ")
+                continue
+            }
+            val item = bullet.matchEntire(line)?.groupValues?.get(1)?.trim()
+            val asPair = pairOf(item ?: line)
+            if (asPair != null) {
+                fields += asPair
+                continue
+            }
+            if (item != null && item.isNotEmpty()) {
+                // "- group": take the pairs indented under it.
+                val members = mutableListOf<MemoField.Pair>()
+                while (i < lines.size) {
+                    val next = lines[i]
+                    val nextLine = next.trimStart()
+                    if (nextLine.isEmpty() || next.length - nextLine.length <= indent || check.matches(nextLine)) break
+                    members += pairOf(bullet.matchEntire(nextLine)?.groupValues?.get(1)?.trim() ?: nextLine) ?: break
+                    i++
+                }
+                if (members.isNotEmpty()) {
+                    fields += MemoField.Group(item, members)
+                    continue
+                }
+            }
+            desc += MemoLine.Text(line)
+        }
+        return Result(fields, tidy(desc))
+    }
+
+    private fun pairOf(s: String): MemoField.Pair? {
+        val m = pair.matchEntire(s) ?: return null
+        val label = m.groupValues[1].trim()
+        return if (label.isEmpty()) null else MemoField.Pair(label, m.groupValues[2].trim())
+    }
+
+    /** One gap at most in a row, and none at the start or the end. */
+    fun tidy(lines: List<MemoLine>): List<MemoLine> {
+        val out = mutableListOf<MemoLine>()
+        for (l in lines) {
+            if (l == MemoLine.Gap && (out.isEmpty() || out.last() == MemoLine.Gap)) continue
+            out += l
+        }
+        while (out.lastOrNull() == MemoLine.Gap) out.removeAt(out.lastIndex)
+        return out
+    }
+}
+
+/** A memo as plain text (Copy all). Written so that [MemoParser.parse] reads it back as the same memo. */
+object MemoText {
+    fun format(fields: List<MemoField>, description: List<MemoLine>): String = buildString {
+        for (f in fields) when (f) {
+            is MemoField.Pair -> append(f.label).append(": ").append(f.value).append('\n')
+            is MemoField.Group -> {
+                append("- ").append(f.name).append('\n')
+                f.pairs.forEach { append("  - ").append(it.label).append(": ").append(it.value).append('\n') }
+            }
+        }
+        if (fields.isNotEmpty() && description.isNotEmpty()) append('\n')
+        for (d in description) when (d) {
+            is MemoLine.Text -> append(d.text).append('\n')
+            is MemoLine.Check -> append("- [").append(if (d.done) 'x' else ' ').append("] ").append(d.text).append('\n')
+            MemoLine.Gap -> append('\n')
+        }
+    }.trimEnd('\n')
+}
+
+private val CHECK = Regex("""^[-*+]\s+\[([ xX])]\s?""")
+private val BULLET = Regex("""^[-*+]\s+""")
+
+/** One line of memo text without its markdown markers. */
+internal fun plain(line: String): String {
+    CHECK.find(line)?.let { m -> return (if (m.groupValues[1] == " ") "☐ " else "☒ ") + line.substring(m.range.last + 1) }
+    return line.replaceFirst(BULLET, "")
+}
