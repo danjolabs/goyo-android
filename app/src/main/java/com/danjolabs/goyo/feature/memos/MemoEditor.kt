@@ -1,0 +1,533 @@
+package com.danjolabs.goyo.feature.memos
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.danjolabs.goyo.data.Memo
+import com.danjolabs.goyo.ui.components.BackHeader
+import com.danjolabs.goyo.ui.components.GoyoIcon
+import com.danjolabs.goyo.ui.components.GoyoTextField
+import com.danjolabs.goyo.ui.components.Hairline
+import com.danjolabs.goyo.ui.components.KeyboardBar
+import com.danjolabs.goyo.ui.components.PageScaffold
+import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.theme.Goyo
+import com.danjolabs.goyo.ui.theme.GoyoDimens
+import kotlin.math.roundToInt
+
+/**
+ * The memo editor (`04-mobile-memo-page-c` … `-f`, `memoEditor`): ← Edit, the title, the fields card, and the
+ * description edited as rendered text. Cancel and Save sit above the keyboard with the ☑ tool on the left.
+ */
+@Composable
+internal fun MemoEditorScreen(
+    memo: Memo,
+    onCancel: () -> Unit,
+    onSave: (Memo) -> Unit,
+    state: MemoEditorState = remember(memo.id) { MemoEditorState(memo) },
+) {
+    BackHandler(onBack = onCancel)
+    PageScaffold(
+        header = { BackHeader(onCancel, title = "Edit") },
+        bottomBar = {
+            KeyboardBar(
+                onCancel = onCancel,
+                onConfirm = { onSave(state.toMemo()) },
+                confirmLabel = "Save",
+                leading = { ChecklistTool(state.checkOn, state::toggleCheckLine) },
+            )
+        },
+        toastOffset = 88.dp,
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val viewport = maxHeight
+            var descTop by remember { mutableFloatStateOf(0f) }
+            val density = LocalDensity.current
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GoyoTextField(
+                    state.title, { state.title = it },
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp)
+                        .onFocusChanged { if (it.isFocused) state.focusedLine = null },
+                    placeholder = "Title",
+                    textStyle = Goyo.type.detailTitle.copy(fontSize = 19.sp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                )
+                FieldsCard(state)
+                val min = with(density) { (viewport - descTop.toDp() - 12.dp) }.coerceAtLeast(96.dp)
+                DescriptionEditor(
+                    state,
+                    Modifier.heightIn(min = min).onGloballyPositioned { descTop = it.positionInParent().y },
+                )
+            }
+        }
+    }
+}
+
+/** `.kbar .tool`: the ☑ that turns the current line into a checkbox line and back; shaded while it is one. */
+@Composable
+private fun ChecklistTool(on: Boolean, onClick: () -> Unit) {
+    val c = Goyo.colors
+    Box(
+        Modifier
+            .size(GoyoDimens.targetMin)
+            .clip(RoundedCornerShape(GoyoDimens.radius))
+            .background(if (on) c.muted else c.background)
+            .clickable(role = Role.Switch, onClickLabel = "Checklist", onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { GoyoIcon(Lucide.ListChecks, "Checklist", tint = c.foreground) }
+}
+
+/** Requests focus when the editor asks for [key], and reports focus changes. */
+@Composable
+private fun Modifier.focusFor(state: MemoEditorState, key: Long, onFocus: (Boolean) -> Unit = {}): Modifier {
+    val requester = remember { FocusRequester() }
+    val target = state.focusTarget
+    LaunchedEffect(target) {
+        if (target?.key == key) {
+            requester.requestFocus()
+            state.focusTarget = null
+        }
+    }
+    return focusRequester(requester).onFocusChanged { onFocus(it.isFocused) }
+}
+
+/** A borderless one-line input with a muted placeholder. */
+@Composable
+private fun PlainField(
+    value: String,
+    onChange: (String) -> Unit,
+    modifier: Modifier,
+    style: TextStyle,
+    placeholder: String,
+) {
+    val c = Goyo.colors
+    BasicTextField(
+        value, onChange, modifier,
+        singleLine = true,
+        textStyle = style,
+        cursorBrush = SolidColor(c.foreground),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        decorationBox = { inner ->
+            Box {
+                if (value.isEmpty()) Text(placeholder, style = style.copy(color = c.mutedForeground), maxLines = 1)
+                inner()
+            }
+        },
+    )
+}
+
+/**
+ * Long-press, then drag. Detected on the initial pass so it wins over the text fields inside the row; a tap or a
+ * scroll before the long-press timeout is left alone.
+ */
+private fun Modifier.longPressDrag(
+    key: Any,
+    onStart: (Offset) -> Unit,
+    onDrag: (Float) -> Unit,
+    onEnd: () -> Unit,
+): Modifier = pointerInput(key) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var released = false
+        val early = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) { released = true; break }
+                if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
+            }
+            true
+        }
+        if (early != null || released) return@awaitEachGesture
+        onStart(down.position)
+        while (true) {
+            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+            if (!change.pressed) break
+            onDrag(change.positionChange().y)
+            change.consume()
+        }
+        onEnd()
+    }
+}
+
+/**
+ * `.fcard`: label · value · ✕ rows; a group is a shaded name row (✕ ungroups) with its fields indented and
+ * "+ Add field to …" inside; + Add field and + Add group close the card. Long-press a field and drag it into a group.
+ */
+@Composable
+private fun FieldsCard(state: MemoEditorState) {
+    val c = Goyo.colors
+    val shape = RoundedCornerShape(GoyoDimens.radiusLg)
+    var card by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val rows = remember { mutableMapOf<Long, LayoutCoordinates>() }
+    val groupSpans = remember { mutableStateMapOf<Long, ClosedFloatingPointRange<Float>>() }
+    val entryTops = remember { mutableStateMapOf<Long, Float>() }
+
+    fun groupAt(y: Float): EditEntry.Group? =
+        state.entries.filterIsInstance<EditEntry.Group>().firstOrNull { g -> groupSpans[g.key]?.contains(y) == true }
+
+    fun dragModifier(field: EditField): Modifier = Modifier
+        .onGloballyPositioned { rows[field.key] = it }
+        .longPressDrag(
+            field.key,
+            onStart = { at ->
+                val cc = card ?: return@longPressDrag
+                val rc = rows[field.key] ?: return@longPressDrag
+                val y = cc.localPositionOf(rc, at).y
+                state.drag = FieldDrag(field, y, groupAt(y))
+            },
+            onDrag = { dy -> state.drag?.let { d -> state.drag = FieldDrag(d.field, d.y + dy, groupAt(d.y + dy)) } },
+            onEnd = {
+                val d = state.drag
+                state.drag = null
+                if (d != null) {
+                    if (d.target != null) {
+                        if (field !in d.target.fields) state.move(field, d.target)
+                    } else {
+                        val index = state.entries.count { e -> (entryTops[e.key] ?: Float.MAX_VALUE) < d.y }
+                        state.move(field, null, index)
+                    }
+                }
+            },
+        )
+
+    val drag = state.drag
+    val sourceGroup = drag?.let { d -> state.entries.filterIsInstance<EditEntry.Group>().firstOrNull { d.field in it.fields } }
+
+    Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .border(1.dp, c.border, shape)
+                .onGloballyPositioned { card = it },
+        ) {
+            state.entries.forEach { e ->
+                key(e.key) {
+                    val track = Modifier.onGloballyPositioned { lc -> card?.let { entryTops[e.key] = it.localPositionOf(lc, Offset.Zero).y } }
+                    when (e) {
+                        is EditEntry.Single -> FieldRow(state, e.field, sub = false, track.then(dragModifier(e.field)))
+                        is EditEntry.Group -> Column(
+                            track.onGloballyPositioned { lc ->
+                                card?.let {
+                                    val top = it.localPositionOf(lc, Offset.Zero).y
+                                    groupSpans[e.key] = top..(top + lc.size.height)
+                                }
+                            },
+                        ) {
+                            GroupRow(state, e)
+                            e.fields.forEach { f -> key(f.key) { FieldRow(state, f, sub = true, dragModifier(f)) } }
+                            if (drag != null && drag.target === e && sourceGroup !== e) DropSlot(drag.field)
+                            AddRow(Lucide.Plus, "Add field to ${e.name.ifBlank { "group" }}", sub = true) { state.addField(e) }
+                            Hairline()
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                AddRow(Lucide.Plus, "Add field", Modifier.weight(1f)) { state.addField() }
+                AddRowDivider()
+                AddRow(Lucide.FolderPlus, "Add group", Modifier.weight(1f)) { state.addGroup() }
+            }
+        }
+        if (drag != null && drag.target == null) {
+            val lift = with(LocalDensity.current) { (drag.y - 20.dp.toPx()).roundToInt() }
+            Lift(drag.field, Modifier.offset { IntOffset(0, lift) }.padding(horizontal = 8.dp))
+        }
+    }
+}
+
+@Composable
+private fun AddRowDivider() {
+    Box(Modifier.width(1.dp).fillMaxHeight().background(Goyo.colors.border))
+}
+
+/** `.fr`: label (96, or 82 in a group) · value · ✕. */
+@Composable
+private fun FieldRow(state: MemoEditorState, f: EditField, sub: Boolean, modifier: Modifier) {
+    val c = Goyo.colors
+    val dragging = state.drag?.field === f
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = GoyoDimens.targetMin)
+            .alpha(if (dragging) 0.35f else 1f)
+            .padding(start = if (sub) 28.dp else 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlainField(
+            f.label, { f.label = it },
+            Modifier.width(if (sub) 82.dp else 96.dp).padding(end = 8.dp).focusFor(state, f.key) { if (it) state.focusedLine = null },
+            MemoType.fieldKey.copy(color = c.mutedForeground), "Label",
+        )
+        PlainField(
+            f.value, { f.value = it },
+            Modifier.weight(1f).onFocusChanged { if (it.isFocused) state.focusedLine = null },
+            Goyo.type.label.copy(color = c.foreground), "Value",
+        )
+        Box(
+            Modifier
+                .drawnSize(width = 40.dp)
+                .size(GoyoDimens.targetMin)
+                .clickable(role = Role.Button, onClickLabel = "Remove ${f.label}") { state.remove(f) },
+            contentAlignment = Alignment.Center,
+        ) { GoyoIcon(Lucide.X, "Remove ${f.label.ifBlank { "field" }}", size = 16.dp, tint = c.mutedForeground) }
+    }
+    Hairline()
+}
+
+/** `.fg`: a group's shaded name row. The name is editable (`.fg.new` look while focused); ✕ ungroups. */
+@Composable
+private fun GroupRow(state: MemoEditorState, g: EditEntry.Group) {
+    val c = Goyo.colors
+    var focused by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().height(40.dp).background(c.muted).padding(start = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlainField(
+            g.name, { g.name = it },
+            Modifier.weight(1f).focusFor(state, g.key) { focused = it; if (it) state.focusedLine = null },
+            if (focused) Goyo.type.label.copy(color = c.foreground) else MemoType.group.copy(color = c.mutedForeground),
+            "Group name",
+        )
+        Box(
+            Modifier
+                .drawnSize(width = 40.dp, height = 40.dp)
+                .size(GoyoDimens.targetMin)
+                .clickable(role = Role.Button, onClickLabel = "Ungroup") { state.ungroup(g) },
+            contentAlignment = Alignment.Center,
+        ) { GoyoIcon(Lucide.X, "Ungroup ${g.name}", size = 16.dp, tint = c.mutedForeground) }
+    }
+    Hairline()
+}
+
+/** `.add`: "+ Add field" / "+ Add group" at the bottom, or the smaller "+ Add field to …" in a group ([sub]). */
+@Composable
+private fun AddRow(icon: ImageVector, label: String, modifier: Modifier = Modifier, sub: Boolean = false, onClick: () -> Unit) {
+    val c = Goyo.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = GoyoDimens.targetMin)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = if (sub) 28.dp else 14.dp, end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        GoyoIcon(icon, null, size = if (sub) 14.dp else 16.dp, tint = c.mutedForeground)
+        Text(label, style = if (sub) Goyo.type.rowMeta else Goyo.type.label, color = c.mutedForeground, maxLines = 1)
+    }
+}
+
+/** `.fslot`: the dashed place a dragged field will land in, with the lifted field over it. */
+@Composable
+private fun DropSlot(field: EditField) {
+    val ring = Goyo.colors.ring
+    Box(
+        Modifier
+            .padding(start = 24.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
+            .fillMaxWidth()
+            .height(44.dp)
+            .drawBehind {
+                val w = 1.5.dp.toPx()
+                drawRoundRect(
+                    ring,
+                    topLeft = Offset(w / 2, w / 2),
+                    size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
+                    cornerRadius = CornerRadius(10.dp.toPx()),
+                    style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 3.dp.toPx()))),
+                )
+            },
+    ) {
+        Lift(field, Modifier.offset(x = 4.dp, y = 4.dp).padding(end = 0.dp))
+    }
+}
+
+/** `.lift`: the field being dragged, raised and tilted. */
+@Composable
+private fun Lift(field: EditField, modifier: Modifier = Modifier) {
+    val c = Goyo.colors
+    val shape = RoundedCornerShape(GoyoDimens.radius)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .rotate(-1.5f)
+            .shadow(14.dp, shape)
+            .background(c.card, shape)
+            .border(1.dp, c.border, shape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(field.label, Modifier.width(82.dp), style = MemoType.fieldKey, color = c.mutedForeground, maxLines = 1)
+        Text(field.value, style = Goyo.type.label, color = c.foreground, maxLines = 1)
+    }
+}
+
+/**
+ * `.dedit`: the description as rendered text in a box with a 1.5 px foreground border. Text lines, checkbox lines
+ * (tap the circle to tick) and gaps (an empty line). Enter starts a new line; Backspace at a line's start turns a
+ * checkbox back into text, or joins the line to the one above.
+ */
+@Composable
+private fun DescriptionEditor(state: MemoEditorState, modifier: Modifier) {
+    val c = Goyo.colors
+    val shape = RoundedCornerShape(GoyoDimens.radiusLg)
+    Column(
+        modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth()
+            .border(1.5.dp, c.foreground, shape)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                state.lines.lastOrNull()?.let { state.focusTarget = FocusTarget(it.key, it.value.text.length) }
+            }
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+    ) {
+        val only = state.lines.singleOrNull()
+        state.lines.forEach { line ->
+            key(line.key) { LineEditor(state, line, placeholder = line === only && !line.check) }
+        }
+    }
+}
+
+@Composable
+private fun LineEditor(state: MemoEditorState, line: EditLine, placeholder: Boolean) {
+    val c = Goyo.colors
+    val focused = state.focusedLine == line.key
+    val gap = !line.check && line.value.text.isEmpty() && !focused && !placeholder
+    val latest by rememberUpdatedState(line)
+    val requester = remember { FocusRequester() }
+    val target = state.focusTarget
+    LaunchedEffect(target) {
+        if (target?.key == line.key) {
+            line.value = line.value.copy(selection = TextRange(target.caret.coerceIn(0, line.value.text.length)))
+            requester.requestFocus()
+            state.focusTarget = null
+        }
+    }
+    val style = MemoType.desc.copy(
+        color = if (line.check && line.done) c.mutedForeground else c.foreground,
+        textDecoration = if (line.check && line.done) TextDecoration.LineThrough else null,
+    )
+    Row(
+        Modifier.fillMaxWidth().then(if (line.check) Modifier.heightIn(min = 36.dp) else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (line.check) {
+            Box(
+                Modifier
+                    .drawnSize(width = 20.dp, height = 20.dp)
+                    .size(GoyoDimens.targetMin)
+                    .clickable(role = Role.Checkbox, onClickLabel = if (line.done) "Untick" else "Tick") { line.done = !line.done },
+                contentAlignment = Alignment.Center,
+            ) { GoyoIcon(if (line.done) Lucide.CircleCheck else Lucide.Circle, if (line.done) "Done" else "Not done", size = 20.dp, tint = c.foreground) }
+        }
+        BasicTextField(
+            value = line.value,
+            onValueChange = { state.onLineChange(latest, it) },
+            modifier = Modifier
+                .weight(1f)
+                .then(
+                    when {
+                        gap -> Modifier.height(10.dp)
+                        line.check -> Modifier
+                        else -> Modifier.padding(vertical = 6.dp)
+                    },
+                )
+                .focusRequester(requester)
+                .onFocusChanged {
+                    if (it.isFocused) state.focusedLine = line.key
+                    else if (state.focusedLine == line.key) state.focusedLine = null
+                }
+                .onPreviewKeyEvent { e ->
+                    e.type == KeyEventType.KeyDown && e.key == Key.Backspace &&
+                        line.value.selection.collapsed && line.value.selection.start == 0 &&
+                        state.onBackspaceAtStart(latest)
+                },
+            textStyle = style,
+            cursorBrush = SolidColor(c.foreground),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            decorationBox = { inner ->
+                Box {
+                    if (placeholder && line.value.text.isEmpty()) Text("Description", style = style.copy(color = c.mutedForeground))
+                    inner()
+                }
+            },
+        )
+    }
+}
