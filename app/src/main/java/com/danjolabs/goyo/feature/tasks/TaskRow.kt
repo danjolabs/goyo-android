@@ -1,0 +1,159 @@
+package com.danjolabs.goyo.feature.tasks
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.danjolabs.goyo.data.Persona
+import com.danjolabs.goyo.ui.components.GoyoIcon
+import com.danjolabs.goyo.ui.components.HGap
+import com.danjolabs.goyo.ui.components.Hairline
+import com.danjolabs.goyo.ui.components.PersonaDot
+import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.theme.Goyo
+import com.danjolabs.goyo.ui.theme.GoyoDimens
+
+/** One part of a task row's second line. [late] is `.mtask .late` (destructive, medium). */
+data class MetaPart(val text: String, val late: Boolean = false)
+
+/** `.mtask` variants: open (○, muted), done (✓ in foreground, muted title), shelved (archive icon, muted title). */
+enum class TaskRowKind { Open, Done, Shelved }
+
+/**
+ * `.mtask`: check · title over persona dot + persona · meta, with an optional [end] (done time, Restore).
+ * Min height 64; the check keeps a 48 dp target. [gesture] goes on the row after its click handler, so a
+ * long-press drag can swallow the tap. [lifted] draws the row raised while it is dragged.
+ */
+@Composable
+fun TaskRow(
+    title: String,
+    persona: Persona?,
+    meta: List<MetaPart>,
+    kind: TaskRowKind,
+    onClick: () -> Unit,
+    onCheck: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    gesture: Modifier = Modifier,
+    lifted: Boolean = false,
+    end: (@Composable () -> Unit)? = null,
+) {
+    val c = Goyo.colors
+    Column(
+        modifier
+            .fillMaxWidth()
+            .then(if (lifted) Modifier.shadow(12.dp) else Modifier)
+            .background(c.background),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = GoyoDimens.rowMinHeight)
+                .clickable(onClick = onClick)
+                .then(gesture)
+                // The 48 dp check box starts 2 dp in, so its 22 dp icon sits near the canvas's 16 dp gutter.
+                .padding(start = 2.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val icon = when (kind) {
+                TaskRowKind.Open -> Lucide.Circle
+                TaskRowKind.Done -> Lucide.CircleCheck
+                TaskRowKind.Shelved -> Lucide.Archive
+            }
+            val label = when (kind) {
+                TaskRowKind.Open -> "Complete"
+                TaskRowKind.Done -> "Mark as not done"
+                TaskRowKind.Shelved -> null
+            }
+            Box(
+                Modifier
+                    .size(GoyoDimens.targetMin)
+                    .then(if (onCheck != null) Modifier.clickable(role = Role.Checkbox, onClickLabel = label, onClick = onCheck) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                GoyoIcon(icon, label, size = 22.dp, tint = if (kind == TaskRowKind.Done) c.foreground else c.mutedForeground)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    title, style = Goyo.type.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = if (kind == TaskRowKind.Open) c.foreground else c.mutedForeground,
+                )
+                MetaLine(persona, meta)
+            }
+            if (end != null) {
+                HGap(12.dp)
+                end()
+            }
+        }
+        Hairline()
+    }
+}
+
+/** `.mtask .m`: persona dot + name, then each part after a "·". */
+@Composable
+private fun MetaLine(persona: Persona?, meta: List<MetaPart>) {
+    val c = Goyo.colors
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (persona != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                PersonaDot(persona.color)
+                Text(persona.name, style = Goyo.type.rowMeta, color = c.mutedForeground, maxLines = 1)
+            }
+        }
+        meta.forEachIndexed { i, part ->
+            if (i > 0 || persona != null) Text("·", style = Goyo.type.rowMeta, color = c.mutedForeground)
+            Text(
+                part.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = if (part.late) Goyo.type.rowMeta.copy(fontWeight = FontWeight.Medium) else Goyo.type.rowMeta,
+                color = if (part.late) c.destructive else c.mutedForeground,
+            )
+        }
+    }
+}
+
+/** The done time at a Done row's end (`.mtask .end`). */
+@Composable
+fun RowEndTime(text: String) {
+    Text(text, style = Goyo.type.rowTime, color = Goyo.colors.mutedForeground)
+}
+
+/** `.mpill`: a 32 tall outlined pill (Restore) inside a 48 dp target. */
+@Composable
+fun PillButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    val c = Goyo.colors
+    Box(
+        Modifier.height(GoyoDimens.targetMin).clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier
+                .height(32.dp)
+                .clip(CircleShape)
+                .border(1.dp, c.border, CircleShape)
+                .padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GoyoIcon(icon, null, size = 16.dp, tint = c.foreground)
+            Text(text, style = Goyo.type.chip, color = c.foreground)
+        }
+    }
+}

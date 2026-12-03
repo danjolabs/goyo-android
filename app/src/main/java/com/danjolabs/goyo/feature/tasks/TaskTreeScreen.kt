@@ -1,0 +1,480 @@
+package com.danjolabs.goyo.feature.tasks
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.danjolabs.goyo.data.LocalGoyoStore
+import com.danjolabs.goyo.data.Subtask
+import com.danjolabs.goyo.data.Task
+import com.danjolabs.goyo.data.TaskState
+import com.danjolabs.goyo.ui.components.AddRow
+import com.danjolabs.goyo.ui.components.BackHeader
+import com.danjolabs.goyo.ui.components.GoyoChip
+import com.danjolabs.goyo.ui.components.GoyoIcon
+import com.danjolabs.goyo.ui.components.GoyoIconButton
+import com.danjolabs.goyo.ui.components.GoyoMenu
+import com.danjolabs.goyo.ui.components.GoyoMenuDivider
+import com.danjolabs.goyo.ui.components.GoyoMenuItem
+import com.danjolabs.goyo.ui.components.Hairline
+import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
+import com.danjolabs.goyo.ui.components.LocalToaster
+import com.danjolabs.goyo.ui.components.PageScaffold
+import com.danjolabs.goyo.ui.components.PersonaDot
+import com.danjolabs.goyo.ui.components.rememberInlineAddState
+import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.theme.Goyo
+import com.danjolabs.goyo.ui.theme.GoyoDimens
+import kotlin.math.roundToInt
+
+private val TREE_TABS = listOf("Tree", "Gantt (P2)")
+
+/**
+ * The tree editor (`03-mobile-tree-editor-a`, `03-mobile-drag-*`): full screen with no bottom nav. Header chips for
+ * the tree's persona, deadline and progress; a Tree tab with plain subtask rows, ↓ arrows between the members
+ * of a sequence, "+ Add subtask", and long-press drag to reorder or sequence (see [Sequences]).
+ */
+@Composable
+fun TaskTreeScreen(taskId: Long, onBack: () -> Unit) {
+    val store = LocalGoyoStore.current
+    val task = store.tasks.get(taskId) ?: return
+    val toaster = LocalToaster.current
+    val today = store.today()
+    var tab by rememberSaveable { mutableStateOf(0) }
+    var selected by rememberSaveable { mutableStateOf<Long?>(null) }
+    var menu by remember { mutableStateOf<String?>(null) }
+    val add = rememberInlineAddState { store.tasks.addSubtask(taskId, it) }
+
+    PageScaffold(
+        header = {
+            BackHeader(onBack = onBack, title = task.title) {
+                Box {
+                    GoyoIconButton(Lucide.Ellipsis, "More", { menu = "more" })
+                    GoyoMenu(menu == "more", { menu = null }) {
+                        val done = task.state(today) == TaskState.Done
+                        GoyoMenuItem(if (done) "Reopen" else "Complete", {
+                            menu = null
+                            toaster.show(if (done) "Reopened “${task.title}”" else "Completed “${task.title}”", store.tasks.setCompleted(taskId, !done))
+                        }, icon = if (done) TaskIcons.RotateCcw else Lucide.CircleCheck)
+                        if (task.archived) {
+                            GoyoMenuItem("Restore", {
+                                menu = null
+                                toaster.show("Restored “${task.title}”", store.tasks.restore(taskId))
+                            }, icon = Lucide.ArchiveRestore)
+                        } else {
+                            GoyoMenuItem("Shelve", {
+                                menu = null
+                                toaster.show("Shelved “${task.title}”", store.tasks.shelve(taskId))
+                            }, icon = Lucide.Archive)
+                        }
+                        GoyoMenuDivider()
+                        GoyoMenuItem("Delete", {
+                            menu = null
+                            val undo = store.tasks.delete(taskId)
+                            toaster.show("Deleted “${task.title}”", undo)
+                            onBack()
+                        }, icon = Lucide.Trash2, danger = true)
+                    }
+                }
+            }
+        },
+        bottomBar = { if (add.editing) InlineAddKeyboardBar(add) },
+        toastOffset = 24.dp,
+    ) {
+        TreeToolbar(task, menu, { menu = it })
+        TreeTabs(tab) { tab = it }
+        if (tab == 0) {
+            TreeBody(task, selected, { selected = it }) { AddRow("Add subtask", add) }
+        } else {
+            Text(
+                "The Gantt view comes in a later pass.", Modifier.fillMaxWidth().padding(24.dp),
+                style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+/** `.list-toolbar`: persona, deadline and progress chips. Persona and deadline open a menu. */
+@Composable
+private fun TreeToolbar(task: Task, menu: String?, onMenu: (String?) -> Unit) {
+    val store = LocalGoyoStore.current
+    val toaster = LocalToaster.current
+    val today = store.today()
+    val persona = store.tasks.persona(task.personaId)
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box {
+            GoyoChip(persona?.name ?: "Persona", false, { onMenu("persona") }, leading = persona?.let { { PersonaDot(it.color) } })
+            GoyoMenu(menu == "persona", { onMenu(null) }) {
+                store.tasks.personas.forEach { p ->
+                    GoyoMenuItem(p.name, {
+                        onMenu(null)
+                        store.tasks.setPersona(task.id, p.id)
+                    }, selected = p.id == task.personaId)
+                }
+            }
+        }
+        Box {
+            GoyoChip(TaskLists.deadlineChip(task.deadline, today), false, { onMenu("deadline") })
+            GoyoMenu(menu == "deadline", { onMenu(null) }) {
+                val options = listOf("Today" to today, "Tomorrow" to today.plusDays(1), "In a week" to today.plusDays(7), "No deadline" to null)
+                options.forEach { (label, day) ->
+                    GoyoMenuItem(label, {
+                        onMenu(null)
+                        val undo = store.tasks.setDeadline(task.id, day)
+                        toaster.show(if (day == null) "Deadline cleared" else "Due ${TaskLists.dueDayLabel(day, today).substringBefore(" · ")}", undo)
+                    }, selected = task.deadline == day)
+                }
+            }
+        }
+        task.progress?.let { GoyoChip("$it done", false, {}) }
+    }
+    Hairline()
+}
+
+/** `.tabs` (mobile): left-aligned tabs with a 2 px underline under the selected one. */
+@Composable
+private fun TreeTabs(selected: Int, onSelect: (Int) -> Unit) {
+    val c = Goyo.colors
+    Row(Modifier.fillMaxWidth()) {
+        TREE_TABS.forEachIndexed { i, label ->
+            val on = i == selected
+            Box(
+                Modifier
+                    .heightIn(min = GoyoDimens.targetMin)
+                    .drawBehind {
+                        val h = 2.dp.toPx()
+                        if (on) drawRect(c.foreground, topLeft = Offset(0f, size.height - h), size = Size(size.width, h))
+                    }
+                    .clickable(role = Role.Tab) { onSelect(i) }
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label, style = Goyo.type.button.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
+                    color = if (on) c.foreground else c.mutedForeground,
+                )
+            }
+        }
+    }
+    Hairline()
+}
+
+/** State of a drag in the tree: which subtask is lifted, where the finger is, and where it would land. */
+@Stable
+private class TreeDrag {
+    var id by mutableStateOf<Long?>(null)
+    var y by mutableFloatStateOf(0f)
+    var grab = 0f
+    var target by mutableStateOf<Pair<Long, Drop>?>(null)
+}
+
+@Composable
+private fun TreeBody(task: Task, selected: Long?, onSelect: (Long?) -> Unit, addRow: @Composable () -> Unit) {
+    val store = LocalGoyoStore.current
+    val toaster = LocalToaster.current
+    val haptics = LocalHapticFeedback.current
+    val drag = remember { TreeDrag() }
+    val rows = remember { HashMap<Long, LayoutCoordinates>() }
+    var slot by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var body by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val current by rememberUpdatedState(task)
+
+    val before = task.layout
+    val byId = task.subtasks.associateBy { it.id }
+    val dragId = drag.id
+    val target = drag.target
+    val preview = if (dragId != null && target != null) Sequences.move(before, dragId, target.first, target.second) else before
+    val beforeLinks = Sequences.links(before)
+
+    fun rectOf(c: LayoutCoordinates) = body?.takeIf { it.isAttached && c.isAttached }?.localBoundingBoxOf(c)
+
+    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { body = it }
+                .pointerInput(Unit) {
+                    detectLongPressDrag(
+                        onStart = { pos ->
+                            val hit = rows.entries.firstOrNull { (_, c) -> rectOf(c)?.let { pos.y in it.top..it.bottom } == true }
+                                ?: return@detectLongPressDrag false
+                            val r = rectOf(hit.value)!!
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            drag.id = hit.key
+                            drag.grab = pos.y - r.top
+                            drag.y = pos.y
+                            drag.target = null
+                            true
+                        },
+                        onDrag = { pos, _ ->
+                            drag.y = pos.y
+                            val s = slot?.let { rectOf(it) }
+                            if (s != null && pos.y in s.top..s.bottom) return@detectLongPressDrag
+                            val id = drag.id ?: return@detectLongPressDrag
+                            val hit = rows.entries.firstOrNull { (k, c) -> k != id && rectOf(c)?.let { pos.y in it.top..it.bottom } == true }
+                                ?: return@detectLongPressDrag
+                            val r = rectOf(hit.value)!!
+                            val zone = when {
+                                pos.y < r.center.y -> Drop.Above
+                                pos.x in (r.left + r.width / 3)..(r.left + r.width * 2 / 3) -> Drop.Then
+                                else -> Drop.Below
+                            }
+                            drag.target = hit.key to zone
+                        },
+                        onEnd = {
+                            val id = drag.id
+                            val t = drag.target
+                            drag.id = null
+                            drag.target = null
+                            if (id != null && t != null) {
+                                val task0 = current
+                                val old = task0.layout
+                                val new = Sequences.move(old, id, t.first, t.second)
+                                if (new != old) {
+                                    val undo = store.tasks.setLayout(task0.id, new)
+                                    if (Sequences.sequencesChanged(old, new)) {
+                                        val title = task0.subtasks.firstOrNull { it.id == id }?.title.orEmpty()
+                                        val msg = when {
+                                            t.second == Drop.Then -> "$title now follows ${task0.subtasks.firstOrNull { it.id == t.first }?.title.orEmpty()}"
+                                            Sequences.leaves(old, new, id) -> "$title left the sequence"
+                                            else -> "Sequence changed"
+                                        }
+                                        toaster.show(msg, undo)
+                                    }
+                                }
+                            }
+                        },
+                        onCancel = {
+                            drag.id = null
+                            drag.target = null
+                        },
+                    )
+                },
+        ) {
+            preview.forEach { group ->
+                group.forEachIndexed { i, sid ->
+                    if (i > 0) {
+                        val prev = group[i - 1]
+                        if (sid == dragId && target?.second == Drop.Then && target.first == prev) {
+                            ThenPill()
+                        } else {
+                            SequenceArrow(faded = (prev to sid) !in beforeLinks)
+                        }
+                    }
+                    val sub = byId[sid] ?: return@forEachIndexed
+                    key(sid) {
+                        if (sid == dragId) {
+                            DropSlot(Modifier.onGloballyPositioned { slot = it })
+                        } else {
+                            DisposableEffect(sid) { onDispose { rows.remove(sid) } }
+                            NodeRow(
+                                sub,
+                                selected = dragId == null && sid == selected,
+                                target = target?.first == sid && target.second == Drop.Then,
+                                onToggle = { store.tasks.toggleSubtask(task.id, sid) },
+                                onSelect = { onSelect(if (selected == sid) null else sid) },
+                                modifier = Modifier.onGloballyPositioned { rows[sid] = it },
+                            )
+                        }
+                    }
+                }
+            }
+            addRow()
+        }
+        if (dragId != null) {
+            val sub = byId[dragId]
+            val wasIn = Sequences.inSequence(before, dragId)
+            val tag = when {
+                target == null -> ""
+                wasIn && !Sequences.inSequence(preview, dragId) -> "Leaves the sequence"
+                target.second == Drop.Above -> "Move above"
+                else -> ""
+            }
+            if (sub != null) LiftedCard(sub.title, tag, Modifier.offset { IntOffset(0, (drag.y - drag.grab).roundToInt() + 4.dp.roundToPx()) })
+        }
+    }
+}
+
+/** `.tree .node` (mobile): a plain row; the selected one gets the accent shade and a 3 px foreground bar. */
+@Composable
+private fun NodeRow(
+    sub: Subtask,
+    selected: Boolean,
+    target: Boolean,
+    onToggle: () -> Unit,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = Goyo.colors
+    Box(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = GoyoDimens.targetMin)
+            .background(if (selected || target) c.rowSelectedBg else Color.Transparent)
+            .drawBehind { if (selected) drawRect(c.rowSelectedRule, size = Size(3.dp.toPx(), size.height)) }
+            .clickable(onClick = onSelect),
+    ) {
+        Row(
+            Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(start = 42.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                sub.title, Modifier.weight(1f), style = Goyo.type.control.copy(
+                    textDecoration = if (sub.done) TextDecoration.LineThrough else TextDecoration.None,
+                ),
+                color = if (sub.done) c.mutedForeground else c.foreground, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+            val minutes = sub.durationMinutes
+            if (selected && minutes != null) Text(TaskLists.duration(minutes), style = Goyo.type.caption, color = c.mutedForeground)
+        }
+        // A 48 dp check target whose 16 dp icon lines up with the 16 dp gutter.
+        Box(
+            Modifier
+                .align(Alignment.CenterStart)
+                .size(GoyoDimens.targetMin)
+                .clickable(role = Role.Checkbox, onClickLabel = if (sub.done) "Mark as not done" else "Complete", onClick = onToggle),
+            contentAlignment = Alignment.Center,
+        ) { GoyoIcon(if (sub.done) Lucide.CircleCheck else Lucide.Circle, null, size = 16.dp, tint = c.foreground) }
+    }
+}
+
+/** `.tree .arr`: the ↓ between two members of a sequence. [faded] marks a link a drop would create (`.arr.dashed`). */
+@Composable
+private fun SequenceArrow(faded: Boolean) {
+    Box(Modifier.fillMaxWidth().height(14.dp), contentAlignment = Alignment.Center) {
+        val tint = Goyo.colors.mutedForeground
+        GoyoIcon(Lucide.ArrowDown, null, size = 14.dp, tint = if (faded) tint.copy(alpha = 0.45f) else tint)
+    }
+}
+
+/** `.dtree .zone`: the "↓ Then" pill over the target's bottom edge. Takes 2 dp of height, draws 22 + its ring. */
+@Composable
+private fun ThenPill() {
+    val c = Goyo.colors
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .zIndex(2f)
+            .layout { m, cs ->
+                val p = m.measure(cs.copy(minHeight = 0))
+                val h = 2.dp.roundToPx()
+                layout(p.width, h) { p.place(0, (h - p.height) / 2) }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier
+                .clip(CircleShape)
+                .background(c.background)
+                .padding(3.dp)
+                .clip(CircleShape)
+                .background(c.primary)
+                .height(22.dp)
+                .padding(start = 8.dp, end = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GoyoIcon(Lucide.ArrowDown, null, size = 14.dp, tint = c.primaryForeground)
+            Text("Then", style = Goyo.type.caption.copy(fontWeight = FontWeight.SemiBold), color = c.primaryForeground)
+        }
+    }
+}
+
+/** `.dtree .slot`: the dashed gap where the lifted subtask would land. */
+@Composable
+private fun DropSlot(modifier: Modifier = Modifier) {
+    val ring = Goyo.colors.ring
+    Box(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .height(44.dp)
+            .drawBehind {
+                val w = 1.5.dp.toPx()
+                drawRoundRect(
+                    ring, topLeft = Offset(w / 2, w / 2), size = Size(size.width - w, size.height - w),
+                    cornerRadius = CornerRadius(GoyoDimens.radius.toPx()),
+                    style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
+                )
+            },
+    )
+}
+
+/** `.dtree .lift`: the lifted card, tilted, floating over the slot; [tag] says what the drop does. */
+@Composable
+private fun LiftedCard(title: String, tag: String, modifier: Modifier = Modifier) {
+    val c = Goyo.colors
+    val shape = RoundedCornerShape(GoyoDimens.radius)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(start = 18.dp, end = 6.dp)
+            .graphicsLayer { rotationZ = -1.5f }
+            .shadow(14.dp, shape, ambientColor = c.overlay, spotColor = c.overlay)
+            .background(c.card, shape)
+            .border(1.dp, c.border, shape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GoyoIcon(Lucide.Circle, null, size = 16.dp, tint = c.foreground)
+        Text(title, Modifier.weight(1f), style = Goyo.type.control, color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (tag.isNotEmpty()) Text(tag, style = Goyo.type.caption.copy(fontSize = Goyo.type.section.fontSize), color = c.mutedForeground)
+    }
+}
