@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.tasks
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -232,6 +233,7 @@ private fun TreeBody(task: Task, selected: Long?, onSelect: (Long?) -> Unit, add
     val drag = remember { TreeDrag() }
     val rows = remember { HashMap<Long, LayoutCoordinates>() }
     var slot by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var slotTop by remember { mutableFloatStateOf(0f) }
     var body by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val current by rememberUpdatedState(task)
 
@@ -258,6 +260,7 @@ private fun TreeBody(task: Task, selected: Long?, onSelect: (Long?) -> Unit, add
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             drag.id = hit.key
                             drag.grab = pos.y - r.top
+                            slotTop = r.top
                             drag.y = pos.y
                             drag.target = null
                             true
@@ -320,7 +323,12 @@ private fun TreeBody(task: Task, selected: Long?, onSelect: (Long?) -> Unit, add
                     val sub = byId[sid] ?: return@forEachIndexed
                     key(sid) {
                         if (sid == dragId) {
-                            DropSlot(Modifier.onGloballyPositioned { slot = it })
+                            DropSlot(
+                                Modifier.onGloballyPositioned { c ->
+                                    slot = c
+                                    rectOf(c)?.let { slotTop = it.top }
+                                },
+                            )
                         } else {
                             DisposableEffect(sid) { onDispose { rows.remove(sid) } }
                             NodeRow(
@@ -346,7 +354,9 @@ private fun TreeBody(task: Task, selected: Long?, onSelect: (Long?) -> Unit, add
                 target.second == Drop.Above -> "Move above"
                 else -> ""
             }
-            if (sub != null) LiftedCard(sub.title, tag, Modifier.offset { IntOffset(0, (drag.y - drag.grab).roundToInt() + 4.dp.roundToPx()) })
+            // The card floats over the slot (where the subtask would land), as on the canvas.
+            val top by animateFloatAsState(slotTop, label = "lift")
+            if (sub != null) LiftedCard(sub.title, tag, Modifier.offset { IntOffset(0, top.roundToInt() + 4.dp.roundToPx()) })
         }
     }
 }
