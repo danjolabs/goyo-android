@@ -15,15 +15,15 @@ object Formats {
     private val weekdayDayMonth = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
 
     /**
-     * A list row's capture time (canvas INBOX): "09:41" today, "Yesterday", a weekday within the last week
-     * ("Mon"), then "28 Nov", and "28 Nov 2025" in another year.
+     * A list row's capture time (canvas INBOX): "09:41" today, "Yesterday", a weekday earlier this week
+     * (Monday first, so on Thu 3 Dec Mon 30 Nov reads "Mon"), then "28 Nov", and "28 Nov 2025" in another year.
      */
     fun listTime(at: LocalDateTime, now: LocalDateTime): String {
         val days = ChronoUnit.DAYS.between(at.toLocalDate(), now.toLocalDate())
         return when {
             days <= 0L -> at.format(time)
             days == 1L -> "Yesterday"
-            days < 7L -> at.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
+            days < now.dayOfWeek.value -> at.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
             at.year == now.year -> at.format(dayMonth)
             else -> at.format(dayMonthYear)
         }
