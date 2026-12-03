@@ -1,6 +1,12 @@
-package com.danjolabs.goyo.feature.tasks
+package com.danjolabs.goyo.ui.components
 
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.ui.geometry.Offset
@@ -50,5 +56,50 @@ suspend fun PointerInputScope.detectLongPressDrag(
         } finally {
             if (!ended) onCancel()
         }
+    }
+}
+
+/**
+ * Long-press reorder in a LazyColumn. The dragged row follows the finger; when its centre passes over a row with
+ * the same drag key, the two swap in the custom order and the list re-lays out around it.
+ */
+@Stable
+class ListDrag(private val list: LazyListState) {
+    var key by mutableStateOf<Long?>(null)
+        private set
+    private var group: String? = null
+    private var initialOffset = 0
+    private var delta by mutableFloatStateOf(0f)
+
+    private fun info(k: Any?) = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == k }
+
+    /** How far the dragged row is drawn from where the list lays it out. */
+    val displacement: Float
+        get() = info(key)?.let { initialOffset + delta - it.offset } ?: 0f
+
+    fun start(id: Long, dragGroup: String): Boolean {
+        val item = info(id) ?: return false
+        key = id
+        group = dragGroup
+        initialOffset = item.offset
+        delta = 0f
+        return true
+    }
+
+    fun drag(dy: Float, groupOf: (Long) -> String?, onMove: (from: Long, to: Long) -> Unit) {
+        delta += dy
+        val current = info(key) ?: return
+        val middle = current.offset + displacement + current.size / 2f
+        val target = list.layoutInfo.visibleItemsInfo.firstOrNull {
+            it.key != current.key && it.key is Long && middle.toInt() in it.offset..(it.offset + it.size) &&
+                groupOf(it.key as Long) == group
+        } ?: return
+        onMove(current.key as Long, target.key as Long)
+    }
+
+    fun end() {
+        key = null
+        group = null
+        delta = 0f
     }
 }

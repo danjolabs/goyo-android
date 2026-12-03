@@ -13,7 +13,7 @@ data class Memo(
     val fields: List<MemoField> = emptyList(),
     val description: List<MemoLine> = emptyList(),
     val pinned: Boolean = false,
-    /** `date_used`: set when the memo is opened or anything is copied from it. Drives the order (spec §6.2). */
+    /** `date_used`: set when the memo is opened or anything is copied from it. Shown on the row; the list keeps its own order. */
     val lastUsed: LocalDateTime,
 ) {
     /** Copy all (spec §6.3): "label: value" lines (grouped ones under their group name), then the description. */
