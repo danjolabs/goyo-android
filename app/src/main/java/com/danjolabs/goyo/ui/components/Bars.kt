@@ -209,7 +209,8 @@ fun BottomBar(modifier: Modifier = Modifier, content: @Composable RowScope.() ->
 
 /**
  * The item bar's split button: a primary [label] half that acts in one tap and a ▾ half that opens a menu
- * (`[Task | ▾]`, `--button-primary-*`). Both halves are at least 48 dp tall.
+ * (`[Task | ▾]`, `--button-primary-*`). Both halves are at least 48 dp tall. [iconOnly] is the canvas's `.splitbtn`:
+ * a 64 dp wide [icon] half (22 px icon) with [label] as its content description.
  */
 @Composable
 fun SplitButton(
@@ -219,14 +220,20 @@ fun SplitButton(
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
     menuContentDescription: String = "More targets",
+    iconOnly: Boolean = false,
 ) {
     val c = Goyo.colors
     Row(
-        modifier.height(GoyoDimens.targetMin).clip(RoundedCornerShape(GoyoDimens.radius)).background(c.primary),
+        modifier.height(GoyoDimens.targetMin).clip(RoundedCornerShape(GoyoDimens.radiusXl)).background(c.primary),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides c.primaryForeground) {
-            Row(
+            if (iconOnly && icon != null) {
+                Box(
+                    Modifier.size(64.dp, GoyoDimens.targetMin).clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+                    contentAlignment = Alignment.Center,
+                ) { GoyoIcon(icon, label, size = 22.dp) }
+            } else Row(
                 Modifier.height(GoyoDimens.targetMin).clickable(role = Role.Button, onClick = onClick).padding(start = 14.dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),

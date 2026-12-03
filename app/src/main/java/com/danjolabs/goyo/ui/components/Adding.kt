@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
@@ -138,8 +139,12 @@ fun KeyboardBar(
         ) {
             leading()
             Spacer(Modifier.weight(1f))
-            GoyoButton("Cancel", onCancel, variant = ButtonVariant.Outline)
-            GoyoButton(confirmLabel, onConfirm, variant = ButtonVariant.Primary, enabled = confirmEnabled)
+            // `.btn.tgt`: the bar's buttons are 48 tall.
+            GoyoButton("Cancel", onCancel, Modifier.heightIn(min = GoyoDimens.targetMin), variant = ButtonVariant.Outline)
+            GoyoButton(
+                confirmLabel, onConfirm, Modifier.heightIn(min = GoyoDimens.targetMin),
+                variant = ButtonVariant.Primary, enabled = confirmEnabled,
+            )
         }
     }
 }
@@ -169,13 +174,16 @@ fun TitleBodyEditor(
     titlePlaceholder: String = "Title",
     bodyPlaceholder: String = "Note",
     bodyFocus: FocusRequester? = null,
+    titleFocus: FocusRequester? = null,
 ) {
     Column(
         modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         GoyoTextField(
-            title, onTitleChange, Modifier.fillMaxWidth(), placeholder = titlePlaceholder,
+            title, onTitleChange,
+            Modifier.fillMaxWidth().then(if (titleFocus != null) Modifier.focusRequester(titleFocus) else Modifier),
+            placeholder = titlePlaceholder,
             textStyle = Goyo.type.detailTitle.copy(fontSize = androidx.compose.ui.unit.TextUnit(19f, androidx.compose.ui.unit.TextUnitType.Sp)),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
         )
