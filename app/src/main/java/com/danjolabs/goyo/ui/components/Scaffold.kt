@@ -21,11 +21,47 @@ import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
-/** Which destination is showing, and how to switch. Provided by the app shell. */
+/** Something another screen asks a destination to open (search results, the drawer). */
+sealed interface OpenRequest {
+    data class InboxItem(val id: Long) : OpenRequest
+    data class Task(val id: Long) : OpenRequest
+    data class Memo(val id: Long) : OpenRequest
+
+    /** The drawer's "Archived tasks": the Tasks list on its Archived tab. */
+    data object ArchivedTasks : OpenRequest
+}
+
+/**
+ * Which destination is showing, and how to switch. Provided by the app shell. Also holds the shell's overlays:
+ * the ☰ drawer, the search screen (opened from [searchFrom]) and Settings.
+ */
 @Stable
 class AppNavigator(initial: Destination, private val onChange: (Destination) -> Unit = {}) {
     var current by androidx.compose.runtime.mutableStateOf(initial)
         private set
+
+    var drawerOpen by androidx.compose.runtime.mutableStateOf(false)
+
+    /** The destination whose top bar opened search; null while search is closed. */
+    var searchFrom by androidx.compose.runtime.mutableStateOf<Destination?>(null)
+
+    var settingsOpen by androidx.compose.runtime.mutableStateOf(false)
+
+    /** A pending [OpenRequest]; the destination that handles it sets it back to null. */
+    var request by androidx.compose.runtime.mutableStateOf<OpenRequest?>(null)
+
+    fun openSearch() {
+        searchFrom = current
+    }
+
+    /** Goes to [d] and asks it to open [r]. */
+    fun open(d: Destination, r: OpenRequest) {
+        request = r
+        if (d != current) {
+            current = d
+            onChange(d)
+        }
+    }
 
     /** Bumped each time the current destination is tapped again in the nav (screens may scroll to top). */
     var reselectCount by mutableIntStateOf(0)
@@ -53,6 +89,8 @@ fun DestinationScaffold(
     header: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     keyboardBar: (@Composable () -> Unit)? = null,
+    /** Replaces the bottom nav, e.g. the multi-select bar with Delete. */
+    bottomBar: (@Composable () -> Unit)? = null,
     overlay: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -65,6 +103,7 @@ fun DestinationScaffold(
             Column(Modifier.weight(1f)) { content() }
             when {
                 keyboardBar != null -> keyboardBar()
+                bottomBar != null -> bottomBar()
                 !imeVisible -> BottomNav(destination, inboxCount, nav::select)
             }
         }

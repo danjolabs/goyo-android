@@ -1,7 +1,10 @@
 package com.danjolabs.goyo.memos
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.feature.memos.EditEntry
 import com.danjolabs.goyo.feature.memos.EditField
 import com.danjolabs.goyo.feature.memos.DropAt
@@ -98,5 +101,18 @@ class MemoScreenshots {
         state.drag = EditDrag(field, 300f, DropAt.InGroup(group, group.fields.size))
         rule.setGoyo(store) { MemoEditorScreen(ko, onCancel = {}, onSave = {}, state = state) }
         rule.shoot("04-mobile-memo-page-f")
+    }
+
+    @Test fun memoPageG() {
+        // Holder dragged over "+ Add group": dropping makes a new group with it.
+        val state = MemoEditorState(bank)
+        val holder = state.entries.filterIsInstance<EditEntry.Single>().first { it.field.label == "Holder" }.field
+        rule.setGoyo(store) { MemoEditorScreen(bank, onCancel = {}, onSave = {}, state = state) }
+        // The finger over "+ Add group", in the fields card's coordinates (the card starts at the Bank row's top).
+        val card = rule.onNodeWithText("Bank").getUnclippedBoundsInRoot().top
+        val add = rule.onNodeWithText("Add group").getUnclippedBoundsInRoot()
+        val y = ((add.top + add.bottom) / 2 - card + 12.dp).value * rule.density.density
+        rule.runOnIdle { state.drag = EditDrag(holder, y, DropAt.NewGroup) }
+        rule.shoot("04-mobile-memo-page-g")
     }
 }

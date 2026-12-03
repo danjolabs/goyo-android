@@ -3,6 +3,7 @@ package com.danjolabs.goyo.feature.tasks
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,7 +43,11 @@ enum class TaskRowKind { Open, Done, Archived }
  * `.mtask`: check · title over persona dot + persona · meta, with an optional [end] (done time, Restore).
  * Min height 64; the check keeps a 48 dp target. [gesture] goes on the row after its click handler, so a
  * long-press drag can swallow the tap. [lifted] draws the row raised while it is dragged.
+ *
+ * Multi-select: [picked] non-null swaps the check for a checkbox (square, or square-check when picked) and
+ * shades a picked row; [onLongClick] starts selecting on rows without a long-press drag.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun TaskRow(
     title: String,
@@ -54,6 +59,8 @@ fun TaskRow(
     modifier: Modifier = Modifier,
     gesture: Modifier = Modifier,
     lifted: Boolean = false,
+    picked: Boolean? = null,
+    onLongClick: (() -> Unit)? = null,
     end: (@Composable () -> Unit)? = null,
 ) {
     val c = Goyo.colors
@@ -61,24 +68,28 @@ fun TaskRow(
         modifier
             .fillMaxWidth()
             .then(if (lifted) Modifier.shadow(12.dp) else Modifier)
-            .background(c.background),
+            .background(if (picked == true) c.accent else c.background),
     ) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = GoyoDimens.rowMinHeight)
-                .clickable(onClick = onClick)
+                .combinedClickable(onLongClick = onLongClick, onClick = onClick)
                 .then(gesture)
                 // The 48 dp check box starts 2 dp in, so its 22 dp icon sits near the canvas's 16 dp gutter.
                 .padding(start = 2.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val icon = when (kind) {
-                TaskRowKind.Open -> Lucide.Circle
+            val icon = when {
+                picked == true -> Lucide.SquareCheck
+                picked == false -> Lucide.Square
+                else -> when (kind) {
+                    TaskRowKind.Open -> Lucide.Circle
                 TaskRowKind.Done -> Lucide.CircleCheck
-                TaskRowKind.Archived -> Lucide.Archive
+                    TaskRowKind.Archived -> Lucide.Archive
+                }
             }
-            val label = when (kind) {
+            val label = if (picked != null) (if (picked) "Unselect" else "Select") else when (kind) {
                 TaskRowKind.Open -> "Complete"
                 TaskRowKind.Done -> "Mark as not done"
                 TaskRowKind.Archived -> null
@@ -89,7 +100,8 @@ fun TaskRow(
                     .then(if (onCheck != null) Modifier.clickable(role = Role.Checkbox, onClickLabel = label, onClick = onCheck) else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
-                GoyoIcon(icon, label, size = 22.dp, tint = if (kind == TaskRowKind.Done) c.foreground else c.mutedForeground)
+                val strong = if (picked != null) picked else kind == TaskRowKind.Done
+                GoyoIcon(icon, label, size = 22.dp, tint = if (strong) c.foreground else c.mutedForeground)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -98,7 +110,7 @@ fun TaskRow(
                 )
                 MetaLine(persona, meta)
             }
-            if (end != null) {
+            if (end != null && picked == null) {
                 HGap(12.dp)
                 end()
             }

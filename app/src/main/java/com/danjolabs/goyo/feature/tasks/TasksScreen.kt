@@ -29,6 +29,13 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.danjolabs.goyo.ui.components.LocalAppNavigator
+import com.danjolabs.goyo.ui.components.OpenRequest
+import com.danjolabs.goyo.ui.components.Selection
+import com.danjolabs.goyo.ui.components.SelectionBar
+import com.danjolabs.goyo.ui.components.SelectionHeader
+import com.danjolabs.goyo.ui.components.count
+import com.danjolabs.goyo.ui.components.rememberSelection
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.Task
@@ -60,7 +67,15 @@ fun TasksScreen(
     chipScroll: ScrollState = rememberScrollState(),
 ) {
     val store = LocalGoyoStore.current
+    val nav = LocalAppNavigator.current
     var openId by rememberSaveable { mutableStateOf(initialTaskId) }
+    LaunchedEffect(nav.request) {
+        when (val r = nav.request) {
+            is OpenRequest.Task -> { openId = r.id; nav.request = null }
+            OpenRequest.ArchivedTasks -> openId = null // the list below switches tabs and clears the request
+            else -> Unit
+        }
+    }
     val open = openId?.let { store.tasks.get(it) }
     if (open != null) {
         BackHandler { openId = null }
@@ -70,20 +85,40 @@ fun TasksScreen(
     }
 }
 
+/**
+ * The state tabs. The persona chips show the app-wide persona filter (the drawer's Personas).
+ * Multi-select (`03-mobile-multi-select-*`): long-press a row and let go (long-press and move still drags);
+ * checkboxes replace the complete circles; Delete takes the tasks with their subtasks.
+ */
 @Composable
-private fun TaskListScreen(initialTab: TaskTab, chipScroll: ScrollState, onOpen: (Long) -> Unit) {
+private fun TaskListScreen(
+    initialTab: TaskTab,
+    chipScroll: ScrollState,
+    onOpen: (Long) -> Unit,
+    selection: Selection = rememberSelection(),
+) {
     val store = LocalGoyoStore.current
+    val nav = LocalAppNavigator.current
     val toaster = LocalToaster.current
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     var sort by rememberSaveable { mutableStateOf(SortMode.Custom) }
-    var personaId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val personaId = store.personaFilter
     var sortMenu by remember { mutableStateOf(false) }
     val today = store.today()
+    LaunchedEffect(nav.request) {
+        if (nav.request == OpenRequest.ArchivedTasks) {
+            tab = TaskTab.Archived
+            nav.request = null
+        }
+    }
 
     val add = rememberInlineAddState { title ->
         store.tasks.add(title, deadline = if (tab == TaskTab.Due) today else null)
     }
-    LaunchedEffect(tab) { add.cancel() }
+    LaunchedEffect(tab) { add.cancel(); selection.clear() }
+    val selecting = selection.active
+    BackHandler(selecting) { selection.clear() }
+    LaunchedEffect(selecting) { if (selecting) add.cancel() }
 
     val groups = TaskLists.groups(store.tasks.items, tab, sort, personaId, today)
     val listState = rememberLazyListState()
@@ -92,17 +127,33 @@ private fun TaskListScreen(initialTab: TaskTab, chipScroll: ScrollState, onOpen:
     val haptics = LocalHapticFeedback.current
     val dragKeys by rememberUpdatedState(groups.flatMap { g -> g.tasks.map { it.id to TaskLists.dragKey(it, tab, sort) } }.toMap())
 
+    fun deleteSelected() {
+        val chosen = selection.ids.mapNotNull(store.tasks::get)
+        val subtasks = chosen.sumOf { it.subtasks.size }
+        val undo = store.tasks.deleteAll(chosen.map { it.id })
+        selection.clear()
+        val what = chosen.singleOrNull()?.let { "“${it.title}”" } ?: count(chosen.size, "task")
+        toaster.show("Deleted $what" + if (subtasks > 0) " and ${count(subtasks, "subtask")}" else "", undo)
+    }
+
     DestinationScaffold(
         destination = Destination.Tasks,
         inboxCount = store.inbox.count,
-        header = { PageHeader("Tasks") },
+        header = {
+            if (selecting) {
+                SelectionHeader(selection.count, selection::clear, { selection.selectAll(groups.flatMap { g -> g.tasks.map { it.id } }) })
+            } else {
+                PageHeader("Tasks")
+            }
+        },
         keyboardBar = if (add.editing) ({ InlineAddKeyboardBar(add) }) else null,
+        bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
     ) {
         GoyoTabs(TaskTab.entries.map { it.label }, tab.ordinal, { tab = TaskTab.entries[it] })
         TaskFilterBar(
             personas = store.tasks.personas,
             personaId = personaId,
-            onPersona = { personaId = it },
+            onPersona = { store.personaFilter = it },
             sort = sort,
             onSort = { sort = it },
             sortMenuOpen = sortMenu,
@@ -125,7 +176,9 @@ private fun TaskListScreen(initialTab: TaskTab, chipScroll: ScrollState, onOpen:
                         tab = tab,
                         store = store,
                         toaster = toaster,
-                        onOpen = { onOpen(task.id) },
+                        onOpen = { if (selecting) selection.toggle(task.id) else onOpen(task.id) },
+                        picked = selection.picked(task.id),
+                        onLongClick = if (key == null) ({ selection.toggle(task.id) }) else null,
                         lifted = dragging,
                         modifier = if (dragging) {
                             Modifier.zIndex(1f).graphicsLayer { translationY = drag.displacement }
@@ -148,11 +201,12 @@ private fun TaskListScreen(initialTab: TaskTab, chipScroll: ScrollState, onOpen:
                                     }
                                 },
                                 onEnd = { drag.end() },
+                                onRelease = { selection.toggle(task.id) },
                             )
                         },
                     )
                 }
-                if (group.addRow) {
+                if (group.addRow && !selecting) {
                     item(key = "add:${group.key}", contentType = "add") {
                         AddRow(if (tab == TaskTab.Due) "Add task due today" else "Add task", add, Modifier.animateItem())
                     }
@@ -178,6 +232,8 @@ private fun TaskListRow(
     store: GoyoStore,
     toaster: Toaster,
     onOpen: () -> Unit,
+    picked: Boolean?,
+    onLongClick: (() -> Unit)?,
     lifted: Boolean,
     modifier: Modifier,
     gesture: Modifier,
@@ -200,7 +256,9 @@ private fun TaskListRow(
         meta = meta,
         kind = kind,
         onClick = onOpen,
-        onCheck = when (tab) {
+        onCheck = when {
+            picked != null -> onOpen
+            else -> when (tab) {
             TaskTab.Archived -> null
             TaskTab.Done -> {
                 { toaster.show("Reopened “${task.title}”", store.tasks.setCompleted(task.id, false)) }
@@ -208,7 +266,10 @@ private fun TaskListRow(
             else -> {
                 { toaster.show("Completed “${task.title}”", store.tasks.setCompleted(task.id, true)) }
             }
+            }
         },
+        picked = picked,
+        onLongClick = onLongClick,
         modifier = modifier,
         gesture = gesture,
         lifted = lifted,

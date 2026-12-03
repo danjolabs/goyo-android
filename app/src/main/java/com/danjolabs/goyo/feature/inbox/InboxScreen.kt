@@ -1,6 +1,15 @@
 package com.danjolabs.goyo.feature.inbox
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.LaunchedEffect
+import com.danjolabs.goyo.ui.components.LocalAppNavigator
+import com.danjolabs.goyo.ui.components.OpenRequest
+import com.danjolabs.goyo.ui.components.Selection
+import com.danjolabs.goyo.ui.components.SelectionBar
+import com.danjolabs.goyo.ui.components.SelectionHeader
+import com.danjolabs.goyo.ui.components.count
+import com.danjolabs.goyo.ui.components.rememberSelection
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Modifier
@@ -32,15 +41,24 @@ import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.icons.Lucide
 
 /**
- * Inbox (canvas `02-mobile-list-*` and `02-mobile-item-page-*`). Shows the list, the full-screen item page for
- * [pageId], or the edit screen for [editId]. Back from the page or the edit screen returns to where it came from.
- * [initialPageId] and [initialEditId] open straight on the page or the edit screen (screenshot tests).
+ * Inbox (canvas `02-mobile-list-*`, `02-mobile-item-page-*`, `02-mobile-multi-select-*`). Shows the list, the
+ * full-screen item page for [pageId], or the edit screen for [editId]. Back from the page or the edit screen returns
+ * to where it came from. [initialPageId] and [initialEditId] open straight on the page or the edit screen
+ * (screenshot tests).
  */
 @Composable
 fun InboxScreen(initialPageId: Long? = null, initialEditId: Long? = null) {
     val store = LocalGoyoStore.current
+    val nav = LocalAppNavigator.current
     var pageId by rememberSaveable { mutableStateOf(initialPageId) }
     var editId by rememberSaveable { mutableStateOf(initialEditId) }
+    LaunchedEffect(nav.request) {
+        (nav.request as? OpenRequest.InboxItem)?.let {
+            editId = null
+            pageId = it.id
+            nav.request = null
+        }
+    }
     val editing = editId?.let(store.inbox::get)
     when {
         editing != null -> InboxEditScreen(
@@ -64,9 +82,12 @@ fun InboxScreen(initialPageId: Long? = null, initialEditId: Long? = null) {
  * `02-mobile-list-a…f`: compact rows, ⋮ menu, both swipes, Undo toast and the inline add row. Oldest first, so the
  * newest items sit right above "+ Add item", which stays pinned under the list. The list opens scrolled to the end
  * and follows each new item.
+ *
+ * Multi-select (`02-mobile-multi-select-*`): long-press a row to pick it; the header becomes "N selected", rows show
+ * checkboxes instead of ⋮, swipes and "+ Add item" go away, and the nav gives way to the Delete bar.
  */
 @Composable
-private fun InboxList(onOpen: (Long) -> Unit, onEdit: (Long) -> Unit) {
+internal fun InboxList(onOpen: (Long) -> Unit, onEdit: (Long) -> Unit, selection: Selection = rememberSelection()) {
     val store = LocalGoyoStore.current
     val toaster = LocalToaster.current
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = (store.inbox.count - 1).coerceAtLeast(0))
@@ -76,43 +97,66 @@ private fun InboxList(onOpen: (Long) -> Unit, onEdit: (Long) -> Unit) {
         scope.launch { listState.animateScrollToItem(store.inbox.count - 1) }
     }
     var menuFor by rememberSaveable { mutableStateOf<Long?>(null) }
+    val selecting = selection.active
+    BackHandler(selecting) { selection.clear() }
+    LaunchedEffect(selecting) { if (selecting) { adding.cancel(); menuFor = null } }
+
+    fun deleteSelected() {
+        val ids = selection.ids.toList()
+        val only = ids.singleOrNull()?.let(store.inbox::get)
+        val undo = store.inbox.deleteAll(ids)
+        selection.clear()
+        toaster.show(if (only != null) InboxFormats.deleted(only) else "Deleted ${count(ids.size, "item")}", undo)
+    }
+
     DestinationScaffold(
         destination = Destination.Inbox,
         inboxCount = store.inbox.count,
-        header = { PageHeader("Inbox") },
+        header = {
+            if (selecting) {
+                SelectionHeader(selection.count, selection::clear, { selection.selectAll(store.inbox.items.map { it.id }) })
+            } else {
+                PageHeader("Inbox")
+            }
+        },
         keyboardBar = if (adding.editing) ({ InlineAddKeyboardBar(adding) }) else null,
+        bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
     ) {
         LazyColumn(Modifier.weight(1f), state = listState) {
             items(store.inbox.items, key = { it.id }) { item ->
                 InboxRow(
                     item = item,
+                    picked = selection.picked(item.id),
                     menuOpen = menuFor == item.id,
                     onMenu = { menuFor = if (it) item.id else null },
-                    onOpen = { onOpen(item.id) },
+                    onOpen = { if (selecting) selection.toggle(item.id) else onOpen(item.id) },
+                    onLongClick = { selection.toggle(item.id) },
                     onEdit = { onEdit(item.id) },
                     onDelete = { toaster.show(InboxFormats.deleted(item), store.inbox.delete(item.id)) },
                     onMove = { target -> toaster.show(InboxFormats.moved(target), store.inbox.moveTo(item.id, target)) },
                 )
             }
         }
-        AddRow("Add item", adding)
+        if (!selecting) AddRow("Add item", adding)
     }
 }
 
 @Composable
 private fun InboxRow(
     item: InboxItem,
+    picked: Boolean?,
     menuOpen: Boolean,
     onMenu: (Boolean) -> Unit,
     onOpen: () -> Unit,
+    onLongClick: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onMove: (MoveTarget) -> Unit,
 ) {
     val store = LocalGoyoStore.current
     SwipeRow(
-        startAction = SwipeAction("Edit", Lucide.Pencil, destructive = false, onEdit),
-        endAction = SwipeAction("Delete", Lucide.Trash2, destructive = true, onDelete),
+        startAction = if (picked == null) SwipeAction("Edit", Lucide.Pencil, destructive = false, onEdit) else null,
+        endAction = if (picked == null) SwipeAction("Delete", Lucide.Trash2, destructive = true, onDelete) else null,
     ) {
         CompactRow(
             title = item.title,
@@ -121,6 +165,8 @@ private fun InboxRow(
             onClick = onOpen,
             onMenu = { onMenu(true) },
             menuOpen = menuOpen,
+            picked = picked,
+            onLongClick = onLongClick,
             menu = {
                 GoyoMenu(expanded = menuOpen, onDismiss = { onMenu(false) }) {
                     MoveToItems { onMenu(false); onMove(it) }

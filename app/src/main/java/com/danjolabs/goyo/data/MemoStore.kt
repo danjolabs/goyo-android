@@ -34,6 +34,9 @@ class MemoStore(private val store: GoyoStore) {
         return { if (get(id) == null) items.add(index.coerceAtMost(items.size), memo) }
     }
 
+    /** Removes all of [ids] (multi-select Delete) and returns one undo for the batch. */
+    fun deleteAll(ids: Collection<Long>): () -> Unit = items.removeAllWithUndo { it.id in ids }
+
     /** Replaces the memo with the same id. */
     fun update(memo: Memo) {
         val i = items.indexOfFirst { it.id == memo.id }

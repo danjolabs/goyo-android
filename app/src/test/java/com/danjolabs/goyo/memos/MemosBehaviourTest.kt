@@ -43,14 +43,7 @@ class MemosBehaviourTest {
         back()
         rule.onNodeWithText("Copy all").assertExists()
         back()
-        rule.onNodeWithText("Search memos").assertExists()
-    }
-
-    @Test fun searchFilters() {
-        rule.setGoyo(store) { MemosScreen() }
-        rule.onNodeWithText("Search memos").performTextInput("shinhan")
-        rule.onNodeWithText("Bank account").assertExists()
-        rule.onAllNodesWithText("Packing list").assertCountEquals(0)
+        rule.onNodeWithText("Add memo").assertExists()
     }
 
     @Test fun deleteFromMenuThenUndo() {

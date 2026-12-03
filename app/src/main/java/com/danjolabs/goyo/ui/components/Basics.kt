@@ -95,7 +95,8 @@ fun GoyoIconButton(
     }
 }
 
-enum class ButtonVariant { Primary, Secondary, Outline, Ghost, Danger }
+/** [DangerOutline] is `.btn.outline.danger`: destructive text on a destructive-tinted border. */
+enum class ButtonVariant { Primary, Secondary, Outline, Ghost, Danger, DangerOutline }
 
 /**
  * `.btn`: 14 medium text, 10 px radius. [compact] is `.btn.sm`. Every button keeps a 48 dp touch height
@@ -118,6 +119,7 @@ fun GoyoButton(
         ButtonVariant.Outline -> Triple(c.background, c.foreground, c.border)
         ButtonVariant.Ghost -> Triple(Color.Transparent, c.foreground, Color.Transparent)
         ButtonVariant.Danger -> Triple(Color.Transparent, c.destructive, Color.Transparent)
+        ButtonVariant.DangerOutline -> Triple(c.background, c.destructive, c.destructive.copy(alpha = 0.4f))
     }
     val shape = RoundedCornerShape(GoyoDimens.radius)
     Row(

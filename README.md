@@ -4,7 +4,7 @@ Jetpack Compose prototype of Goyo's mobile screens: Inbox, Tasks and Memos. Toda
 
 ## Design source
 
-The design lives in the `goyo` repo on the `prototype/main` branch, at commit `843f3fe`:
+The design lives in the `goyo` repo on the `prototype/main` branch. This build follows `d215565` (review fixes) and `1989424` (mobile navigation and multi-select); both build on `843f3fe` and haven't been merged with each other yet:
 - `design/web-canvas.html` is the only design source. Use the **mobile** frames only. Frame ids look like `02-mobile-list-a`.
 - `design/README.md`, "Decisions made for this pass", explains each decision.
 - `design/tokens.css` holds the tokens. They are mirrored in `ui/theme`.
@@ -17,10 +17,10 @@ Today's date on the canvas is Thu 3 Dec 2026. `GoyoStore.CanvasClock` pins the a
 | --- | --- |
 | `ui/theme` | Tokens: `Goyo.colors`, `Goyo.type`, `GoyoDimens`. Pretendard is bundled in `res/font`. |
 | `ui/icons/Lucide.kt` | Lucide icons generated from the canvas by `tools/gen_icons.py`. Don't edit it by hand. Put extra icons in your own file. |
-| `ui/components` | Shared pieces: `PageHeader`, `BackHeader`, `BottomNav` (with `CountBadge`), `DestinationScaffold`, `PageScaffold`, `CompactRow`, `SwipeRow`, `GoyoMenu*`, `GoyoTabs`, `GoyoChip`, `PersonaDot`, `SectionLabel`, `AddRow` + `InlineAddState` + `KeyboardBar`, `TitleBodyEditor`, `Toast`/`Toaster`, `OneTimeHint`, `PagerDots`, `BottomBar`, `SplitButton`, `GoyoButton`, `GoyoIconButton`, `GoyoTextField`, `GoyoSwitch` |
-| `ui/GoyoApp.kt` | The shell. It provides the store, the navigator and the toaster. Landing is Today. |
+| `ui/components` | Shared pieces: `PageHeader` (☰ · title · search), `SelectionHeader` + `SelectionBar` + `Selection` (multi-select), `BackHeader`, `BottomNav` (with `CountBadge`), `DestinationScaffold`, `PageScaffold`, `CompactRow`, `SwipeRow`, `GoyoMenu*`, `GoyoTabs`, `GoyoChip`, `PersonaDot`, `SectionLabel`, `AddRow` + `InlineAddState` + `KeyboardBar`, `TitleBodyEditor`, `Toast`/`Toaster`, `OneTimeHint`, `PagerDots`, `BottomBar`, `SplitButton`, `GoyoButton`, `GoyoIconButton`, `GoyoTextField`, `GoyoSwitch` |
+| `ui/GoyoApp.kt` | The shell. It provides the store, the navigator and the toaster, and shows Settings, search and the ☰ drawer over the destinations. Landing is Today. |
 | `data` | The in-memory model and `GoyoStore`, which has one sub-store per destination. There is no persistence. |
-| `feature/<name>` | One package per destination. |
+| `feature/<name>` | One package per destination, plus `shell` (the drawer), `search` and `settings`. |
 
 ## Build and screenshots
 

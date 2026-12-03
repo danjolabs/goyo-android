@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -51,27 +52,60 @@ enum class Destination(val label: String, val icon: ImageVector) {
 }
 
 /**
- * `.mhead`: a destination's top bar. 56 tall, 22 bold title, then search and settings on the right.
- * [actions] replaces the default search · settings pair.
+ * `.mhead`: a top-level screen's top bar. 56 tall: ☰ (opens the drawer), the 22 bold title, and search on the
+ * right (opens the search screen). No settings icon: Settings is at the drawer's foot. By default ☰ and search
+ * go to the [LocalAppNavigator].
  */
 @Composable
 fun PageHeader(
     title: String,
     modifier: Modifier = Modifier,
-    onSearch: () -> Unit = {},
-    onSettings: () -> Unit = {},
-    actions: (@Composable RowScope.() -> Unit)? = null,
+    onMenu: (() -> Unit)? = null,
+    onSearch: (() -> Unit)? = null,
 ) {
+    val nav = LocalAppNavigator.current
     Row(
-        modifier.fillMaxWidth().height(GoyoDimens.headerHeight).padding(start = 16.dp, end = 4.dp),
+        modifier.fillMaxWidth().height(GoyoDimens.headerHeight).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        GoyoIconButton(Lucide.Menu, "Open menu", onMenu ?: { nav.drawerOpen = true })
         Text(title, style = Goyo.type.pageTitle, color = Goyo.colors.foreground, modifier = Modifier.weight(1f))
-        if (actions != null) {
-            actions()
-        } else {
-            GoyoIconButton(Lucide.Search, "Search", onSearch)
-            GoyoIconButton(Lucide.Settings, "Settings", onSettings)
+        GoyoIconButton(Lucide.Search, "Search", onSearch ?: nav::openSearch)
+    }
+}
+
+/**
+ * `.mhead.selhead`: the top bar while rows are selected, on a muted fill: ✕ (leave selection) · "N selected" ·
+ * select all.
+ */
+@Composable
+fun SelectionHeader(count: Int, onClose: () -> Unit, onSelectAll: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().background(Goyo.colors.muted).height(GoyoDimens.headerHeight).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GoyoIconButton(Lucide.X, "Leave selection", onClose)
+        Text("$count selected", Modifier.weight(1f), style = Goyo.type.backTitle, color = Goyo.colors.foreground, maxLines = 1)
+        GoyoIconButton(Lucide.CheckCheck, "Select all", onSelectAll)
+    }
+}
+
+/** `.mselbar`: takes the bottom nav's place while selecting. One outlined destructive Delete on the right. */
+@Composable
+fun SelectionBar(onDelete: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().background(Goyo.colors.background).navigationBarsPadding()) {
+        Hairline()
+        Row(
+            Modifier.fillMaxWidth().height(GoyoDimens.bottomNavHeight - 1.dp).padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Spacer(Modifier.weight(1f))
+            GoyoButton(
+                "Delete", onDelete, Modifier.heightIn(min = GoyoDimens.targetMin),
+                variant = ButtonVariant.DangerOutline, icon = Lucide.Trash2,
+            )
         }
     }
 }

@@ -322,7 +322,9 @@ private fun FieldsCard(state: MemoEditorState) {
             }
         }
         if (drag != null) {
-            val lift = with(LocalDensity.current) { (drag.y - 20.dp.toPx()).roundToInt() }
+            // Under the finger; over "+ Add group" it rides above the finger so the highlighted row stays visible.
+            val above = if (target == DropAt.NewGroup) 76.dp else 20.dp
+            val lift = with(LocalDensity.current) { (drag.y - above.toPx()).roundToInt() }
             val label = drag.field?.label ?: drag.group?.name?.ifBlank { "Group" }.orEmpty()
             val value = drag.field?.value ?: drag.group?.let { "${it.fields.size} fields" }.orEmpty()
             Lift(label, value, Modifier.offset { IntOffset(0, lift) }.padding(horizontal = 8.dp))

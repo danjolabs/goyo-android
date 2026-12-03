@@ -45,6 +45,9 @@ class TaskStore(private val store: GoyoStore) {
         return { items.add(i.coerceAtMost(items.size), removed) }
     }
 
+    /** Removes all of [ids] with their subtasks (multi-select Delete) and returns one undo for the batch. */
+    fun deleteAll(ids: Collection<Long>): () -> Unit = items.removeAllWithUndo { it.id in ids }
+
     /** Applies [change] to the task and returns an undo that puts the old version back. */
     fun update(id: Long, change: (Task) -> Task): () -> Unit {
         val i = items.indexOfFirst { it.id == id }

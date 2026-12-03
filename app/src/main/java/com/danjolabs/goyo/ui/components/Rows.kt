@@ -3,7 +3,9 @@ package com.danjolabs.goyo.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +33,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -119,33 +122,52 @@ fun SwipeRow(
 }
 
 /**
- * `.mrow`: the compact 2 × 2 row the inbox and the memo list share. Line 1 is [title] · ⋮, line 2 is [body] · [time];
- * title and body truncate with "…". The ⋮ draws 20 px but keeps a 48 × 48 target; [menu] is anchored to it and
- * [menuOpen] draws it pressed (`.kebab.on`). A 1 px rule closes the row.
+ * `.mrow`: the compact 2 × 2 row the inbox, the memo list and search results share. Line 1 is [title] · ⋮, line 2
+ * is [body] · [time]; title and body truncate with "…". The ⋮ draws 20 px but keeps a 48 × 48 target; [menu] is
+ * anchored to it and [menuOpen] draws it pressed (`.kebab.on`). No [onMenu]: no ⋮. A 1 px rule closes the row.
+ *
+ * Multi-select: [picked] non-null puts a checkbox on the left (square, or square-check when picked), hides the ⋮
+ * and shades a picked row (`.mrow.picked`). [onLongClick] is how selecting starts.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CompactRow(
     title: AnnotatedString,
     body: String,
     time: String,
     onClick: () -> Unit,
-    onMenu: () -> Unit,
+    onMenu: (() -> Unit)?,
     modifier: Modifier = Modifier,
     menuOpen: Boolean = false,
     selected: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
+    picked: Boolean? = null,
+    onLongClick: (() -> Unit)? = null,
     menu: @Composable () -> Unit = {},
 ) {
     val c = Goyo.colors
-    Column(modifier.fillMaxWidth().background(if (selected) c.rowSelectedBg else c.background)) {
+    val bg = when {
+        picked == true -> c.accent
+        selected -> c.rowSelectedBg
+        else -> c.background
+    }
+    Column(modifier.fillMaxWidth().background(bg)) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = GoyoDimens.rowMinHeight)
-                .clickable(onClick = onClick)
+                .combinedClickable(onLongClick = onLongClick, onClick = onClick)
+                .semantics { if (picked != null) this.selected = picked }
                 .padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (picked != null) {
+                GoyoIcon(
+                    if (picked) Lucide.SquareCheck else Lucide.Square, null, size = 22.dp,
+                    tint = if (picked) c.foreground else c.mutedForeground,
+                )
+                HGap(12.dp)
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     leading?.invoke()
@@ -155,7 +177,7 @@ fun CompactRow(
             }
             HGap(12.dp)
             Column(horizontalAlignment = Alignment.End) {
-                Box {
+                if (onMenu != null && picked == null) Box {
                     // Lays out 22 tall in the grid but takes touches over 48 × 48 (the canvas's negative margins).
                     Box(
                         Modifier
@@ -181,8 +203,8 @@ fun CompactRow(
                     menu()
                 }
                 Text(
-                    time, Modifier.padding(end = 14.dp, top = 2.dp), style = Goyo.type.rowTime, color = c.mutedForeground,
-                    maxLines = 1,
+                    time, Modifier.padding(end = 14.dp, top = if (onMenu != null && picked == null) 2.dp else 20.dp),
+                    style = Goyo.type.rowTime, color = c.mutedForeground, maxLines = 1,
                 )
             }
         }
@@ -197,13 +219,15 @@ fun CompactRow(
     body: String,
     time: String,
     onClick: () -> Unit,
-    onMenu: () -> Unit,
+    onMenu: (() -> Unit)?,
     modifier: Modifier = Modifier,
     menuOpen: Boolean = false,
     selected: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
+    picked: Boolean? = null,
+    onLongClick: (() -> Unit)? = null,
     menu: @Composable () -> Unit = {},
-) = CompactRow(AnnotatedString(title), body, time, onClick, onMenu, modifier, menuOpen, selected, leading, menu)
+) = CompactRow(AnnotatedString(title), body, time, onClick, onMenu, modifier, menuOpen, selected, leading, picked, onLongClick, menu)
 
 /**
  * `.tabs.full`: tabs padded 12 above and below as on the canvas (no 48 dp minimum), sharing the full width with a 2 px foreground underline on the selected one and a 1 px rule

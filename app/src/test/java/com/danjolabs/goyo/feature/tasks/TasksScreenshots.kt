@@ -101,7 +101,7 @@ class TasksScreenshots {
         rule.shoot("03-mobile-tree-editor-a")
     }
 
-    // Drag frames. b–e start from a tree with no sequence; f from Pay the fee → Book a visit; g from all three.
+    // Drag frames. b–f start from a tree with no sequence; g from Pay the fee → Book a visit; h from all three.
 
     @Test fun dragB_longPressLifts() {
         rule.setGoyo(passportStore(Chain.None)) { TasksScreen(initialTaskId = PASSPORT) }
@@ -121,26 +121,32 @@ class TasksScreenshots {
         rule.shoot("03-mobile-drag-d")
     }
 
-    @Test fun dragE_droppedUndoToast() {
+    @Test fun dragE_beforeZone() {
+        rule.setGoyo(passportStore(Chain.None)) { TasksScreen(initialTaskId = PASSPORT) }
+        lift(PICK, at(VISIT, dy = (-12).dp, centreX = true))
+        rule.shoot("03-mobile-drag-e")
+    }
+
+    @Test fun dragF_droppedUndoToast() {
         val store = passportStore(Chain.None)
         val toaster = Toaster()
         rule.setGoyo(store, toaster = toaster) { TasksScreen(initialTaskId = PASSPORT) }
         lift(VISIT, at(PAY, dy = 14.dp, centreX = true), release = true)
         rule.waitForIdle()
         check(toaster.current != null) { "the Undo toast is gone before the capture" }
-        rule.shoot("03-mobile-drag-e")
-    }
-
-    @Test fun dragF_extendSequence() {
-        rule.setGoyo(passportStore(Chain.Two)) { TasksScreen(initialTaskId = PASSPORT) }
-        lift(PICK, at(VISIT, dy = 14.dp, centreX = true))
         rule.shoot("03-mobile-drag-f")
     }
 
-    @Test fun dragG_leaveSequence() {
+    @Test fun dragG_extendSequence() {
+        rule.setGoyo(passportStore(Chain.Two)) { TasksScreen(initialTaskId = PASSPORT) }
+        lift(PICK, at(VISIT, dy = 14.dp, centreX = true))
+        rule.shoot("03-mobile-drag-g")
+    }
+
+    @Test fun dragH_leaveSequence() {
         rule.setGoyo(passportStore(Chain.Three)) { TasksScreen(initialTaskId = PASSPORT) }
         lift(VISIT, at(PAY, dy = (-12).dp))
-        rule.shoot("03-mobile-drag-g")
+        rule.shoot("03-mobile-drag-h")
     }
 
     // --- helpers

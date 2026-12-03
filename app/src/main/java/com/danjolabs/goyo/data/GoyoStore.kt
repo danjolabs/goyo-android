@@ -1,6 +1,10 @@
 package com.danjolabs.goyo.data
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.staticCompositionLocalOf
 import java.time.Clock
@@ -28,6 +32,12 @@ class GoyoStore(val clock: Clock = Clock.systemDefaultZone()) {
     /** One-time hints the user has closed (design README, "one-time tab hints"). */
     val dismissedHints: SnapshotStateList<String> = mutableStateListOf()
 
+    /** The drawer's persona filter (null = All). The Tasks chips show and set the same filter. */
+    var personaFilter by mutableStateOf<Long?>(null)
+
+    /** Sync changes waiting for a decision (the drawer's "N to review"). The prototype has no sync; samples set 2. */
+    var syncToReview by mutableIntStateOf(0)
+
     companion object {
         /** The canvas "today": Thu 3 Dec 2026, 10:00 in Seoul. Screenshot tests use it to match the frames. */
         val CanvasClock: Clock = Clock.fixed(
@@ -41,8 +51,20 @@ class GoyoStore(val clock: Clock = Clock.systemDefaultZone()) {
                 inbox.seed()
                 tasks.seed()
                 memos.seed()
+                syncToReview = 2
             }
     }
+}
+
+/**
+ * Removes every element matching [predicate] and returns an undo that puts them back where they were
+ * (one Undo toast for a multi-select delete).
+ */
+internal fun <T> SnapshotStateList<T>.removeAllWithUndo(predicate: (T) -> Boolean): () -> Unit {
+    val removed = withIndex().filter { predicate(it.value) }.map { it.index to it.value }
+    if (removed.isEmpty()) return {}
+    removed.asReversed().forEach { (i, _) -> removeAt(i) }
+    return { removed.forEach { (i, v) -> if (v !in this) add(i.coerceAtMost(size), v) } }
 }
 
 val LocalGoyoStore = staticCompositionLocalOf<GoyoStore> { error("No GoyoStore provided") }

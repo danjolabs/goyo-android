@@ -30,6 +30,9 @@ class InboxStore(private val store: GoyoStore) {
         return { if (indexOf(removed.id) < 0) items.add(i.coerceAtMost(items.size), removed) }
     }
 
+    /** Removes all of [ids] (multi-select Delete) and returns one undo for the batch. */
+    fun deleteAll(ids: Collection<Long>): () -> Unit = items.removeAllWithUndo { it.id in ids }
+
     /** Move to with defaults (handoff §4: the Move to panels aren't designed yet). Returns an undo. */
     fun moveTo(id: Long, target: MoveTarget): () -> Unit {
         val item = get(id) ?: return {}
