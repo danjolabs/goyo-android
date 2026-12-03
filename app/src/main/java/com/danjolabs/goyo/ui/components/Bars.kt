@@ -1,0 +1,244 @@
+package com.danjolabs.goyo.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.theme.Goyo
+import com.danjolabs.goyo.ui.theme.GoyoDimens
+
+/** The five destinations, in the order the sidebar and bottom nav show them (design README, "Memos after Tasks"). */
+enum class Destination(val label: String, val icon: ImageVector) {
+    Today("Today", Lucide.Sun),
+    Inbox("Inbox", Lucide.Inbox),
+    Tasks("Tasks", Lucide.ListChecks),
+    Memos("Memos", Lucide.NotebookPen),
+    Agenda("Agenda", Lucide.CalendarDays),
+}
+
+/**
+ * `.mhead`: a destination's top bar. 56 tall, 22 bold title, then search and settings on the right.
+ * [actions] replaces the default search · settings pair.
+ */
+@Composable
+fun PageHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    onSearch: () -> Unit = {},
+    onSettings: () -> Unit = {},
+    actions: (@Composable RowScope.() -> Unit)? = null,
+) {
+    Row(
+        modifier.fillMaxWidth().height(GoyoDimens.headerHeight).padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = Goyo.type.pageTitle, color = Goyo.colors.foreground, modifier = Modifier.weight(1f))
+        if (actions != null) {
+            actions()
+        } else {
+            GoyoIconButton(Lucide.Search, "Search", onSearch)
+            GoyoIconButton(Lucide.Settings, "Settings", onSettings)
+        }
+    }
+}
+
+/**
+ * `.ihead`: a page's top bar with ← back. [center] is for the item page's "n of N" position;
+ * otherwise [title] sits next to the arrow (`.mhead h1.sm`, 17 semibold).
+ */
+@Composable
+fun BackHeader(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    center: String? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    Row(
+        modifier.fillMaxWidth().height(GoyoDimens.headerHeight).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        GoyoIconButton(Lucide.ArrowLeft, "Back", onBack)
+        when {
+            center != null -> Text(
+                center, Modifier.weight(1f), style = Goyo.type.position, color = Goyo.colors.mutedForeground,
+                textAlign = TextAlign.Center,
+            )
+            title != null -> Text(
+                title, Modifier.weight(1f), style = Goyo.type.backTitle, color = Goyo.colors.foreground,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            else -> Spacer(Modifier.weight(1f))
+        }
+        actions()
+    }
+}
+
+/**
+ * `.badge-count`: the inbox count on the Inbox icon's top-right corner. Neutral fill, never red
+ * (IA §1 principle 4); a 2 px ring in the colour behind it ([ring]).
+ */
+@Composable
+fun CountBadge(count: Int, ring: Color, modifier: Modifier = Modifier) {
+    if (count <= 0) return
+    val c = Goyo.colors
+    Box(
+        modifier
+            .clip(CircleShape)
+            .background(ring)
+            .padding(2.dp)
+            .clip(CircleShape)
+            .background(c.badgeCountBg)
+            .defaultMinSize(minWidth = 16.dp)
+            .height(16.dp)
+            .padding(horizontal = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(if (count > 99) "99+" else "$count", style = Goyo.type.badge, color = c.badgeCountFg)
+    }
+}
+
+/**
+ * `.mnav`: the bottom nav. 72 tall with a top border; each item is an icon in a pill (muted fill when active)
+ * over a 12 px label. Inbox carries [inboxCount] as a [CountBadge]; the label stays "Inbox".
+ */
+@Composable
+fun BottomNav(
+    selected: Destination,
+    inboxCount: Int,
+    onSelect: (Destination) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = Goyo.colors
+    Column(modifier.fillMaxWidth().background(c.background).navigationBarsPadding()) {
+        Hairline()
+        Row(Modifier.fillMaxWidth().height(GoyoDimens.bottomNavHeight - 1.dp).padding(top = 8.dp, bottom = 12.dp)) {
+            Destination.entries.forEach { d ->
+                val on = d == selected
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Tab,
+                        ) { onSelect(d) }
+                        .semantics {
+                            this.selected = on
+                            if (d == Destination.Inbox && inboxCount > 0) contentDescription = "Inbox, $inboxCount to triage"
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    val pillBg = if (on) c.muted else Color.Transparent
+                    Box(
+                        Modifier.clip(CircleShape).background(pillBg).padding(horizontal = 16.dp, vertical = 4.dp),
+                    ) {
+                        GoyoIcon(d.icon, null, tint = if (on) c.foreground else c.mutedForeground)
+                        if (d == Destination.Inbox) {
+                            // top: -6px, right: -9px on the canvas, measured from the 20 px icon; the ring adds 2.
+                            CountBadge(
+                                inboxCount, ring = pillBg.takeIf { on } ?: c.background,
+                                Modifier.align(Alignment.TopEnd).offset(x = 11.dp + 0.dp, y = (-8).dp).widthIn(min = 20.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        d.label,
+                        style = Goyo.type.navLabel.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
+                        color = if (on) c.foreground else c.mutedForeground,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * `.ipage .ibar`: a fixed bar at the bottom of a page (item page, memo page). 72 tall, top border,
+ * icon buttons spread across it.
+ */
+@Composable
+fun BottomBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().background(Goyo.colors.background).navigationBarsPadding()) {
+        Hairline()
+        Row(
+            Modifier.fillMaxWidth().height(GoyoDimens.itemBarHeight - 1.dp).padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides Goyo.colors.foreground) { content() }
+        }
+    }
+}
+
+/**
+ * The item bar's split button: a primary [label] half that acts in one tap and a ▾ half that opens a menu
+ * (`[Task | ▾]`, `--button-primary-*`). Both halves are at least 48 dp tall.
+ */
+@Composable
+fun SplitButton(
+    label: String,
+    icon: ImageVector?,
+    onClick: () -> Unit,
+    onMenu: () -> Unit,
+    modifier: Modifier = Modifier,
+    menuContentDescription: String = "More targets",
+) {
+    val c = Goyo.colors
+    Row(
+        modifier.height(GoyoDimens.targetMin).clip(RoundedCornerShape(GoyoDimens.radius)).background(c.primary),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides c.primaryForeground) {
+            Row(
+                Modifier.height(GoyoDimens.targetMin).clickable(role = Role.Button, onClick = onClick).padding(start = 14.dp, end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (icon != null) GoyoIcon(icon, null, size = 18.dp)
+                Text(label, style = Goyo.type.button)
+            }
+            Box(Modifier.size(1.dp, 24.dp).background(c.primaryForegroundFaint))
+            Box(
+                Modifier.size(40.dp, GoyoDimens.targetMin).clickable(role = Role.Button, onClickLabel = menuContentDescription, onClick = onMenu),
+                contentAlignment = Alignment.Center,
+            ) { GoyoIcon(Lucide.ChevronDown, menuContentDescription, size = 18.dp) }
+        }
+    }
+}
