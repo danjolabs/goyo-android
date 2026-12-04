@@ -51,7 +51,7 @@ fun GoyoApp(store: GoyoStore, start: Destination = Destination.Today, navigator:
                             Destination.Inbox -> InboxScreen()
                             Destination.Tasks -> TasksScreen()
                             Destination.Memos -> MemosScreen()
-                            Destination.Today, Destination.Agenda -> PlaceholderScreen(d)
+                            Destination.Today, Destination.Appointments -> PlaceholderScreen(d)
                         }
                     }
                 }

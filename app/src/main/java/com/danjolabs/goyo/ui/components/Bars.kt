@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,12 +45,15 @@ import com.danjolabs.goyo.ui.icons.Lucide
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
-/** The five destinations, in the order the sidebar and bottom nav show them: Inbox, Tasks, Today, Agenda, Memos. */
+/**
+ * The five destinations, in the order the bottom nav shows them: Inbox, Tasks, Today (the centre home button),
+ * Appointments, Memos. Appointments was Agenda (design README, "Appointments (was Agenda), mobile").
+ */
 enum class Destination(val label: String, val icon: ImageVector) {
     Inbox("Inbox", Lucide.Inbox),
     Tasks("Tasks", Lucide.ListChecks),
-    Today("Today", Lucide.Sun),
-    Agenda("Agenda", Lucide.CalendarDays),
+    Today("Today", Lucide.House),
+    Appointments("Appointments", Lucide.CalendarCheck),
     Memos("Memos", Lucide.NotebookPen),
 }
 
@@ -168,8 +174,10 @@ fun CountBadge(count: Int, ring: Color, modifier: Modifier = Modifier) {
 }
 
 /**
- * `.mnav`: the bottom nav. 72 tall with a top border; each item is an icon in a pill (muted fill when active)
- * over a 12 px label. Inbox carries [inboxCount] as a [CountBadge]; the label stays "Inbox".
+ * `.mnav.icons`: the bottom nav. 72 tall with a top border, icons only: each label is the accessibility name (and
+ * there is no tooltip on Android). Each item is a 22 px icon in a pill (muted fill when active). Today sits in the
+ * centre as a 52 px round home button (`.mi.home .hbtn`): filled with `--primary` while Today is open, muted with a
+ * border ring otherwise. Inbox carries [inboxCount] as a [CountBadge].
  */
 @Composable
 fun BottomNav(
@@ -181,12 +189,16 @@ fun BottomNav(
     val c = Goyo.colors
     Column(modifier.fillMaxWidth().background(c.background).navigationBarsPadding()) {
         Hairline()
-        Row(Modifier.fillMaxWidth().height(GoyoDimens.bottomNavHeight - 1.dp).padding(top = 8.dp, bottom = 12.dp)) {
+        Row(
+            Modifier.fillMaxWidth().height(GoyoDimens.bottomNavHeight - 1.dp).padding(top = 8.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Destination.entries.forEach { d ->
                 val on = d == selected
-                Column(
+                Box(
                     Modifier
                         .weight(1f)
+                        .fillMaxHeight()
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -194,33 +206,45 @@ fun BottomNav(
                         ) { onSelect(d) }
                         .semantics {
                             this.selected = on
-                            if (d == Destination.Inbox && inboxCount > 0) contentDescription = "Inbox, $inboxCount to triage"
+                            contentDescription = if (d == Destination.Inbox && inboxCount > 0) "Inbox, $inboxCount to triage" else d.label
                         },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    val pillBg = if (on) c.muted else Color.Transparent
-                    // The pill's fill is drawn, not clipped, so the badge can overflow its top edge.
-                    Box(
-                        Modifier.background(pillBg, CircleShape).padding(horizontal = 16.dp, vertical = 4.dp),
-                    ) {
-                        GoyoIcon(d.icon, null, tint = if (on) c.foreground else c.mutedForeground)
-                        if (d == Destination.Inbox) {
-                            // top: -6px, right: -9px on the canvas, measured from the 20 px icon; the ring adds 2.
-                            CountBadge(
-                                inboxCount, ring = pillBg.takeIf { on } ?: c.background,
-                                Modifier.align(Alignment.TopEnd).offset(x = 11.dp + 0.dp, y = (-8).dp).widthIn(min = 20.dp),
-                            )
+                    if (d == Destination.Today) {
+                        HomeButton(on)
+                    } else {
+                        val pillBg = if (on) c.muted else Color.Transparent
+                        // The pill's fill is drawn, not clipped, so the badge can overflow its top edge.
+                        Box(Modifier.background(pillBg, CircleShape).padding(horizontal = 20.dp, vertical = 6.dp)) {
+                            GoyoIcon(d.icon, null, size = 22.dp, tint = if (on) c.foreground else c.mutedForeground)
+                            if (d == Destination.Inbox) {
+                                // top: -6px, right: -9px on the canvas, measured from the icon; the ring adds 2.
+                                CountBadge(
+                                    inboxCount, ring = pillBg.takeIf { on } ?: c.background,
+                                    Modifier.align(Alignment.TopEnd).offset(x = 11.dp, y = (-8).dp).widthIn(min = 20.dp),
+                                )
+                            }
                         }
                     }
-                    Text(
-                        d.label,
-                        style = Goyo.type.navLabel.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
-                        color = if (on) c.foreground else c.mutedForeground,
-                    )
                 }
             }
         }
+    }
+}
+
+/** `.mi.home .hbtn`: the centre Today button. 52 round, 24 px house icon. */
+@Composable
+private fun HomeButton(on: Boolean) {
+    val c = Goyo.colors
+    Box(
+        Modifier
+            .size(52.dp)
+            .then(if (on) Modifier.shadow(4.dp, CircleShape) else Modifier)
+            .background(if (on) c.primary else c.muted, CircleShape)
+            .then(if (on) Modifier else Modifier.border(1.5.dp, c.border, CircleShape)),
+        contentAlignment = Alignment.Center,
+    ) {
+        GoyoIcon(Lucide.House, null, size = 24.dp, tint = if (on) c.primaryForeground else c.foreground)
     }
 }
 

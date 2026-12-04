@@ -17,7 +17,7 @@ import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.PageHeader
 import com.danjolabs.goyo.ui.theme.Goyo
 
-/** Today and Agenda aren't designed yet (handoff §4); they show a placeholder behind the nav. */
+/** Placeholder for a destination not built yet; Today and Appointments are being built on their own branches. */
 @Composable
 fun PlaceholderScreen(destination: Destination) {
     val store = LocalGoyoStore.current

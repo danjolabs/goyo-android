@@ -18,7 +18,7 @@ data class SearchHit(val store: SearchStore, val id: Long, val title: String, va
 
 /**
  * Search over the in-memory stores, case-insensitive. The search screen shows the current screen's store first
- * ([scopeOf]) and offers "Search everywhere"; Today and Agenda start everywhere.
+ * ([scopeOf]) and offers "Search everywhere"; Today and Appointments start everywhere.
  */
 object Search {
     private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
@@ -27,7 +27,7 @@ object Search {
         Destination.Inbox -> SearchStore.Inbox
         Destination.Tasks -> SearchStore.Tasks
         Destination.Memos -> SearchStore.Memos
-        Destination.Today, Destination.Agenda -> null
+        Destination.Today, Destination.Appointments -> null
     }
 
     fun find(store: GoyoStore, query: String, where: SearchStore): List<SearchHit> {
