@@ -10,7 +10,21 @@ import com.danjolabs.goyo.ui.components.SelectionBar
 import com.danjolabs.goyo.ui.components.SelectionHeader
 import com.danjolabs.goyo.ui.components.count
 import com.danjolabs.goyo.ui.components.rememberSelection
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.zIndex
+import com.danjolabs.goyo.ui.components.ListDrag
+import com.danjolabs.goyo.ui.components.StickyAddList
+import com.danjolabs.goyo.ui.components.addRowItem
+import com.danjolabs.goyo.ui.components.detectLongPressDrag
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -85,9 +99,11 @@ fun MemosScreen() {
 }
 
 /**
- * The list (`04-mobile-list-a`): pinned memos first (pin icon before the title), then the rest, each by last used,
- * then "+ Add memo". No headings and no search box: search is the top bar's icon.
- * Multi-select (`04-mobile-multi-select-*`) works as in the inbox.
+ * The list (`04-mobile-list-a`): pinned memos first (pin icon before the title), then the rest. Each part keeps a
+ * fixed order, oldest first like the inbox, so a new memo lands right above "+ Add memo"; long-press and drag a row
+ * to move it within its part. The add row follows the last memo and sticks above the nav when the list is longer
+ * than the screen ([StickyAddList]). No headings and no search box: search is the top bar's icon.
+ * Multi-select (`04-mobile-multi-select-*`) works as in Tasks: long-press a row and let go.
  */
 @Composable
 internal fun MemoList(
@@ -100,12 +116,20 @@ internal fun MemoList(
     val toaster = LocalToaster.current
     val copy = rememberCopier()
     var menuFor by remember { mutableStateOf(initialMenuFor) }
-    val adding = rememberInlineAddState { store.memos.addFromText(it, "") }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val adding = rememberInlineAddState {
+        store.memos.addFromText(it, "")
+        scope.launch { listState.animateScrollToItem(store.memos.items.size) }
+    }
     val now = store.now()
     val selecting = selection.active
     BackHandler(selecting) { selection.clear() }
     LaunchedEffect(selecting) { if (selecting) { adding.cancel(); menuFor = null } }
     val memos = store.memos.pinned + store.memos.others
+    val drag = remember(listState) { ListDrag(listState) }
+    val haptics = LocalHapticFeedback.current
+    val dragKeys by rememberUpdatedState(memos.associate { it.id to if (it.pinned) "pinned" else "others" })
 
     fun deleteSelected() {
         val ids = selection.ids.toList()
@@ -128,38 +152,73 @@ internal fun MemoList(
         keyboardBar = if (adding.editing) ({ InlineAddKeyboardBar(adding) }) else null,
         bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
     ) {
-        LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
-            items(memos, key = { it.id }) { m ->
-                CompactRow(
-                    title = m.title,
-                    body = m.rowBody,
-                    time = MemoFormats.lastUsed(m.lastUsed, now),
-                    onClick = { if (selecting) selection.toggle(m.id) else onOpen(m.id) },
-                    onMenu = { menuFor = m.id },
-                    menuOpen = menuFor == m.id,
-                    picked = selection.picked(m.id),
-                    onLongClick = { selection.toggle(m.id) },
-                    leading = if (m.pinned) ({
-                        GoyoIcon(Lucide.Pin, "Pinned", size = 13.dp, tint = Goyo.colors.mutedForeground)
-                        HGap(4.dp)
-                    }) else null,
-                    menu = {
-                        MemoMenu(
-                            memo = m,
-                            expanded = menuFor == m.id,
-                            onDismiss = { menuFor = null },
-                            onCopyAll = { copy(m.title, m.copyAllText()); store.memos.touch(m.id); copiedToast(toaster, m.title) },
-                            onEdit = { onEdit(m.id) },
-                            onDelete = { deleteWithUndo(m, toaster, store.memos::delete) },
-                            onPin = { store.memos.togglePin(m.id) },
-                        )
-                    },
-                )
+        StickyAddList(
+            listState, addKey = if (selecting) null else ADD_KEY, addIndex = memos.size, state = adding,
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            addRow = { AddRow("Add memo", adding, it) },
+        ) { pinned ->
+            LazyColumn(Modifier.fillMaxSize(), state = listState) {
+                items(memos, key = { it.id }) { m ->
+                    val dragging = drag.key == m.id
+                    val key = dragKeys.getValue(m.id)
+                    CompactRow(
+                        title = m.title,
+                        body = m.rowBody,
+                        time = MemoFormats.lastUsed(m.lastUsed, now),
+                        onClick = { if (selecting) selection.toggle(m.id) else onOpen(m.id) },
+                        onMenu = { menuFor = m.id },
+                        menuOpen = menuFor == m.id,
+                        picked = selection.picked(m.id),
+                        lifted = dragging,
+                        modifier = if (dragging) {
+                            Modifier.zIndex(1f).graphicsLayer { translationY = drag.displacement }
+                        } else {
+                            Modifier.animateItem()
+                        },
+                        gesture = Modifier.pointerInput(m.id, key) {
+                            detectLongPressDrag(
+                                onStart = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    menuFor = null
+                                    drag.start(m.id, key)
+                                },
+                                onDrag = { _, d ->
+                                    drag.drag(d.y, { dragKeys[it] }) { from, to ->
+                                        val first = listState.firstVisibleItemIndex
+                                        val firstOffset = listState.firstVisibleItemScrollOffset
+                                        store.memos.reorder(from, to)
+                                        // Keep the list still when the first visible row is the one that moved.
+                                        scope.launch { listState.scrollToItem(first, firstOffset) }
+                                    }
+                                },
+                                onEnd = { drag.end() },
+                                onRelease = { selection.toggle(m.id) },
+                            )
+                        },
+                        leading = if (m.pinned) ({
+                            GoyoIcon(Lucide.Pin, "Pinned", size = 13.dp, tint = Goyo.colors.mutedForeground)
+                            HGap(4.dp)
+                        }) else null,
+                        menu = {
+                            MemoMenu(
+                                memo = m,
+                                expanded = menuFor == m.id,
+                                onDismiss = { menuFor = null },
+                                onCopyAll = { copy(m.title, m.copyAllText()); store.memos.touch(m.id); copiedToast(toaster, m.title) },
+                                onEdit = { onEdit(m.id) },
+                                onDelete = { deleteWithUndo(m, toaster, store.memos::delete) },
+                                onPin = { store.memos.togglePin(m.id) },
+                            )
+                        },
+                    )
+                }
+                if (!selecting) addRowItem(ADD_KEY, pinned) { AddRow("Add memo", adding, it) }
             }
-            if (!selecting) item(key = "add") { AddRow("Add memo", adding) }
         }
     }
 }
+
+private const val ADD_KEY = "add"
 
 /** The ⋮ menu (`memoMenu`): Unpin or Pin, Copy all, then Edit and Delete. */
 @Composable

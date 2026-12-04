@@ -15,12 +15,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -198,5 +202,61 @@ fun TitleBodyEditor(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             fillHeight = true,
         )
+    }
+}
+
+/**
+ * Keeps a list's "+ Add …" row in reach, like CSS `position: sticky; bottom: 0`. The row sits in the list right
+ * after its rows ([addRowItem]); while that spot is below the visible part of the list, [StickyAddList] draws the
+ * row pinned to the list's bottom edge instead, just above the bottom nav, so a long list needn't be scrolled
+ * to its end. [addKey] is the add row's item key and [addIndex] its index in the list; a null [addKey] means the
+ * list has no add row (multi-select).
+ *
+ * While [state] edits, the row stays where editing started, so its text field (and the keyboard) isn't torn down
+ * when the list moves under it.
+ */
+@Composable
+fun StickyAddList(
+    listState: LazyListState,
+    addKey: Any?,
+    addIndex: Int,
+    state: InlineAddState,
+    modifier: Modifier = Modifier,
+    addRow: @Composable (Modifier) -> Unit,
+    list: @Composable (pinned: Boolean) -> Unit,
+) {
+    val below by remember(listState, addKey, addIndex) {
+        derivedStateOf {
+            if (addKey == null) return@derivedStateOf false
+            val info = listState.layoutInfo
+            val visible = info.visibleItemsInfo
+            val item = visible.firstOrNull { it.key == addKey }
+            when {
+                item != null -> item.offset + item.size > info.viewportEndOffset
+                visible.isEmpty() -> false
+                else -> addIndex > visible.last().index
+            }
+        }
+    }
+    val atEditStart = remember(state.editing) { below }
+    val pinned = addKey != null && if (state.editing) atEditStart else below
+    Box(modifier) {
+        list(pinned)
+        if (pinned) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Goyo.colors.background)) {
+                Hairline()
+                addRow(Modifier)
+            }
+        }
+    }
+}
+
+/**
+ * The add row's own item in a [StickyAddList]. While [pinned] the row is drawn at the list's bottom edge, so the
+ * item keeps only its space.
+ */
+fun LazyListScope.addRowItem(key: Any, pinned: Boolean, modifier: @Composable LazyItemScope.() -> Modifier = { Modifier }, row: @Composable (Modifier) -> Unit) {
+    item(key = key, contentType = "add") {
+        if (pinned) Spacer(modifier().fillMaxWidth().height(GoyoDimens.targetMin)) else row(modifier())
     }
 }

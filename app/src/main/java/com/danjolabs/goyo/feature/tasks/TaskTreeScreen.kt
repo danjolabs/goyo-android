@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.tasks
 
+import com.danjolabs.goyo.ui.components.detectLongPressDrag
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

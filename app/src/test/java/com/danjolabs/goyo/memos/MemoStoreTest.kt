@@ -73,6 +73,17 @@ class MemoStoreTest {
         assertEquals(store.now(), memos.get(206)!!.lastUsed)
     }
 
+    @Test fun fixedOrderAndReorder() {
+        memos.touch(206) // using a memo doesn't move it
+        val added = memos.addFromText("New", "")
+        assertEquals(listOf(203L, 204, 205, 206, added.id), memos.others.map { it.id })
+        memos.reorder(added.id, 203) // up: lands above the target
+        assertEquals(listOf(added.id, 203L, 204, 205, 206), memos.others.map { it.id })
+        memos.reorder(203, 205) // down: lands below the target
+        assertEquals(listOf(added.id, 204L, 205, 203, 206), memos.others.map { it.id })
+        assertEquals(listOf(201L, 202), memos.pinned.map { it.id })
+    }
+
     @Test fun copyAll() {
         assertEquals(
             "Bank: Shinhan\nAccount: 110-123-456789\nHolder: Heo J.\n\nBefore transfers\n- [x] Check the daily limit\n- [ ] OTP card in the drawer",

@@ -128,6 +128,9 @@ fun SwipeRow(
  *
  * Multi-select: [picked] non-null puts a checkbox on the left (square, or square-check when picked), hides the ⋮
  * and shades a picked row (`.mrow.picked`). [onLongClick] is how selecting starts.
+ *
+ * Reorder: [gesture] goes on the row after its click handler, so a long-press drag can swallow the tap (as in
+ * `TaskRow`). [lifted] draws the row raised while it is dragged.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -143,6 +146,8 @@ fun CompactRow(
     leading: (@Composable () -> Unit)? = null,
     picked: Boolean? = null,
     onLongClick: (() -> Unit)? = null,
+    gesture: Modifier = Modifier,
+    lifted: Boolean = false,
     menu: @Composable () -> Unit = {},
 ) {
     val c = Goyo.colors
@@ -151,12 +156,13 @@ fun CompactRow(
         selected -> c.rowSelectedBg
         else -> c.background
     }
-    Column(modifier.fillMaxWidth().background(bg)) {
+    Column(modifier.fillMaxWidth().then(if (lifted) Modifier.shadow(12.dp) else Modifier).background(bg)) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = GoyoDimens.rowMinHeight)
                 .combinedClickable(onLongClick = onLongClick, onClick = onClick)
+                .then(gesture)
                 .semantics { if (picked != null) this.selected = picked }
                 .padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -226,8 +232,10 @@ fun CompactRow(
     leading: (@Composable () -> Unit)? = null,
     picked: Boolean? = null,
     onLongClick: (() -> Unit)? = null,
+    gesture: Modifier = Modifier,
+    lifted: Boolean = false,
     menu: @Composable () -> Unit = {},
-) = CompactRow(AnnotatedString(title), body, time, onClick, onMenu, modifier, menuOpen, selected, leading, picked, onLongClick, menu)
+) = CompactRow(AnnotatedString(title), body, time, onClick, onMenu, modifier, menuOpen, selected, leading, picked, onLongClick, gesture, lifted, menu)
 
 /**
  * `.tabs.full`: tabs padded 12 above and below as on the canvas (no 48 dp minimum), sharing the full width with a 2 px foreground underline on the selected one and a 1 px rule
@@ -243,7 +251,8 @@ fun GoyoTabs(items: List<String>, selected: Int, onSelect: (Int) -> Unit, modifi
                 Box(
                     Modifier
                         .weight(1f)
-                        .clickable(role = androidx.compose.ui.semantics.Role.Tab) { onSelect(i) },
+                        .clickable(role = androidx.compose.ui.semantics.Role.Tab) { onSelect(i) }
+                        .semantics { this.selected = on },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

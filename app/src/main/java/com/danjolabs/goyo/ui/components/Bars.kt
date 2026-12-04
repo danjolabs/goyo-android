@@ -42,13 +42,13 @@ import com.danjolabs.goyo.ui.icons.Lucide
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
-/** The five destinations, in the order the sidebar and bottom nav show them (design README, "Memos after Tasks"). */
+/** The five destinations, in the order the sidebar and bottom nav show them: Inbox, Tasks, Today, Agenda, Memos. */
 enum class Destination(val label: String, val icon: ImageVector) {
-    Today("Today", Lucide.Sun),
     Inbox("Inbox", Lucide.Inbox),
     Tasks("Tasks", Lucide.ListChecks),
-    Memos("Memos", Lucide.NotebookPen),
+    Today("Today", Lucide.Sun),
     Agenda("Agenda", Lucide.CalendarDays),
+    Memos("Memos", Lucide.NotebookPen),
 }
 
 /**
