@@ -3,6 +3,7 @@ package com.danjolabs.goyo.feature.search
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.TaskState
 import com.danjolabs.goyo.data.plain
+import com.danjolabs.goyo.feature.appointments.AppointmentFormats
 import com.danjolabs.goyo.feature.inbox.InboxFormats
 import com.danjolabs.goyo.feature.memos.MemoFormats
 import com.danjolabs.goyo.ui.Formats
@@ -10,15 +11,15 @@ import com.danjolabs.goyo.ui.components.Destination
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** The stores search looks in, in the order "everywhere" lists them (spec §10: Memos, Plans, Tasks, Inbox). */
-enum class SearchStore(val label: String) { Memos("Memos"), Plans("Plans"), Tasks("Tasks"), Inbox("Inbox") }
+/** The stores search looks in, in the order "everywhere" lists them (spec §10: Memos, Appointments, Tasks, Inbox). */
+enum class SearchStore(val label: String) { Memos("Memos"), Appointments("Appointments"), Tasks("Tasks"), Inbox("Inbox") }
 
 /** One result row: title, a line under it, and a time or state on the right. */
 data class SearchHit(val store: SearchStore, val id: Long, val title: String, val body: String, val end: String)
 
 /**
  * Search over the in-memory stores, case-insensitive. The search screen shows the current screen's store first
- * ([scopeOf]) and offers "Search everywhere"; Today and Appointments start everywhere.
+ * ([scopeOf]) and offers "Search everywhere"; Today starts everywhere.
  */
 object Search {
     private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
@@ -27,7 +28,8 @@ object Search {
         Destination.Inbox -> SearchStore.Inbox
         Destination.Tasks -> SearchStore.Tasks
         Destination.Memos -> SearchStore.Memos
-        Destination.Today, Destination.Appointments -> null
+        Destination.Appointments -> SearchStore.Appointments
+        Destination.Today -> null
     }
 
     fun find(store: GoyoStore, query: String, where: SearchStore): List<SearchHit> {
@@ -41,8 +43,14 @@ object Search {
                 val line = m.copyAllText().lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() && has(it) }
                 SearchHit(where, m.id, m.title, line?.let(::plain) ?: m.firstLine, MemoFormats.lastUsed(m.lastUsed, now))
             }
-            SearchStore.Plans -> store.plans.items.filter { has(it.title) || has(it.body) }.map { p ->
-                SearchHit(where, p.id, p.title, InboxFormats.firstLine(p.body), p.start?.let { Formats.listTime(it, now) }.orEmpty())
+            // Appointment groups, matched on the title, the category or a visit's note; they open on the group page.
+            SearchStore.Appointments -> store.appointments.groups.mapNotNull { g ->
+                val cat = store.appointments.category(g.categoryId)?.name.orEmpty()
+                val visits = store.appointments.visits(g.id)
+                val note = (visits.upcoming + visits.past).firstOrNull { has(it.note) }?.note
+                if (!has(g.title) && !has(cat) && note == null) return@mapNotNull null
+                val today = store.today()
+                SearchHit(where, g.id, g.title, note ?: cat, visits.next?.let { AppointmentFormats.day(it.date, today) }.orEmpty())
             }
             SearchStore.Tasks -> store.tasks.items.filter { t -> has(t.title) || has(t.note) || t.subtasks.any { has(it.title) } }
                 .sortedBy { it.order }

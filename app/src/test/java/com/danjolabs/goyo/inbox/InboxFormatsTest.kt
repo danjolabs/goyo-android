@@ -38,7 +38,7 @@ class InboxFormatsTest {
 
     @Test fun toastsNameTheStore() {
         assertEquals("Moved to Tasks", InboxFormats.moved(MoveTarget.Task))
-        assertEquals("Moved to Plans", InboxFormats.moved(MoveTarget.Plan))
+        assertEquals("Moved to Appointments", InboxFormats.moved(MoveTarget.Appointment))
         assertEquals("Moved to Memos", InboxFormats.moved(MoveTarget.Memo))
         assertEquals("Deleted “Groceries”", InboxFormats.deleted(InboxItem(4, "Groceries", "", now)))
     }

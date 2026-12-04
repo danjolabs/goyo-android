@@ -52,11 +52,18 @@ class InboxStoreTest {
         assertEquals(1L, inbox.items.last().id)
     }
 
-    @Test fun moveToPlanAndMemo() {
-        inbox.moveTo(2, MoveTarget.Plan)
+    @Test fun moveToAppointmentAndMemo() {
+        val groupsBefore = store.appointments.groups.size
+        val undo = inbox.moveTo(2, MoveTarget.Appointment)
         inbox.moveTo(3, MoveTarget.Memo)
         assertEquals(listOf(4L, 1L), inbox.items.map { it.id })
-        assertEquals("Busan trip in spring? Check the cherry blossom forecast first", store.plans.items.single().title)
+        // Defaults until triage asks for a group and a date: a new, unscheduled group in "Unsorted".
+        val group = store.appointments.groups.last()
+        assertEquals("Busan trip in spring? Check the cherry blossom forecast first", group.title)
+        assertEquals("Unsorted", store.appointments.category(group.categoryId)?.name)
+        undo()
+        assertEquals(groupsBefore, store.appointments.groups.size)
+        assertTrue(store.appointments.categories.none { it.name == "Unsorted" })
         assertEquals("Wi-Fi password at the studio", store.memos.items.last().title)
     }
 
