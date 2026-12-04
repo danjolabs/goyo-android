@@ -17,6 +17,7 @@ import com.danjolabs.goyo.feature.inbox.InboxScreen
 import com.danjolabs.goyo.feature.memos.MemosScreen
 import com.danjolabs.goyo.feature.placeholder.PlaceholderScreen
 import com.danjolabs.goyo.feature.tasks.TasksScreen
+import com.danjolabs.goyo.feature.today.TodayScreen
 import com.danjolabs.goyo.ui.components.AppNavigator
 import com.danjolabs.goyo.ui.components.Destination
 import com.danjolabs.goyo.ui.components.LocalAppNavigator
@@ -51,7 +52,8 @@ fun GoyoApp(store: GoyoStore, start: Destination = Destination.Today, navigator:
                             Destination.Inbox -> InboxScreen()
                             Destination.Tasks -> TasksScreen()
                             Destination.Memos -> MemosScreen()
-                            Destination.Today, Destination.Appointments -> PlaceholderScreen(d)
+                            Destination.Today -> TodayScreen()
+                            Destination.Appointments -> PlaceholderScreen(d)
                         }
                     }
                 }
