@@ -33,7 +33,7 @@ internal object InboxFormats {
     /** The Undo toast after Move to names the store (spec §4.2). */
     fun moved(target: MoveTarget): String = when (target) {
         MoveTarget.Task -> "Moved to Tasks"
-        MoveTarget.Plan -> "Moved to Plans"
+        MoveTarget.Appointment -> "Moved to Appointments"
         MoveTarget.Memo -> "Moved to Memos"
     }
 

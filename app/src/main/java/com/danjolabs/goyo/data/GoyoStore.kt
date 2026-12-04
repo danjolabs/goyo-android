@@ -26,7 +26,7 @@ class GoyoStore(val clock: Clock = Clock.systemDefaultZone()) {
 
     val tasks = TaskStore(this)
     val memos = MemoStore(this)
-    val plans = PlanStore(this)
+    val appointments = AppointmentStore(this)
     val inbox = InboxStore(this)
 
     /** One-time hints the user has closed (design README, "one-time tab hints"). */
@@ -51,6 +51,7 @@ class GoyoStore(val clock: Clock = Clock.systemDefaultZone()) {
                 inbox.seed()
                 tasks.seed()
                 memos.seed()
+                appointments.seed()
                 syncToReview = 2
             }
     }
@@ -68,15 +69,3 @@ internal fun <T> SnapshotStateList<T>.removeAllWithUndo(predicate: (T) -> Boolea
 }
 
 val LocalGoyoStore = staticCompositionLocalOf<GoyoStore> { error("No GoyoStore provided") }
-
-/** Plans exist only as a Move to target in this pass (Agenda is out of scope). */
-class PlanStore(private val store: GoyoStore) {
-    val items: SnapshotStateList<Plan> = mutableStateListOf()
-
-    fun addFromText(title: String, body: String): Plan =
-        Plan(store.nextId(), title, body, start = null).also { items.add(it) }
-
-    fun remove(id: Long) {
-        items.removeAll { it.id == id }
-    }
-}

@@ -52,7 +52,7 @@ import com.danjolabs.goyo.ui.theme.GoyoDimens
 /**
  * The search screen (`12-mobile-drawer-and-search-b`), opened by the top bar's search icon on [from]. A focused
  * pill search bar with ← and ✕ and the keyboard up; results from [from]'s store as you type, then a
- * "Search everywhere for “…”" row that switches to every store (Memos, Plans, Tasks, Inbox). Tapping a result
+ * "Search everywhere for “…”" row that switches to every store (Memos, Appointments, Tasks, Inbox). Tapping a result
  * opens it in its destination.
  */
 @Composable
@@ -71,7 +71,7 @@ fun SearchScreen(from: Destination, onClose: () -> Unit, initialQuery: String = 
             SearchStore.Memos -> nav.open(Destination.Memos, OpenRequest.Memo(hit.id))
             SearchStore.Tasks -> nav.open(Destination.Tasks, OpenRequest.Task(hit.id))
             SearchStore.Inbox -> nav.open(Destination.Inbox, OpenRequest.InboxItem(hit.id))
-            SearchStore.Plans -> return // Agenda isn't built yet: plans can't open.
+            SearchStore.Appointments -> nav.open(Destination.Appointments, OpenRequest.AppointmentGroup(hit.id))
         }
         onClose()
     }

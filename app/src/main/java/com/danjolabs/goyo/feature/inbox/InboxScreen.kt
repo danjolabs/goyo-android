@@ -197,6 +197,6 @@ private fun InboxRow(
 internal fun MoveToItems(onMove: (MoveTarget) -> Unit) {
     GoyoMenuGroup("Move to")
     GoyoMenuItem("Task", { onMove(MoveTarget.Task) }, Lucide.ListChecks)
-    GoyoMenuItem("Plan", { onMove(MoveTarget.Plan) }, Lucide.CalendarDays)
+    GoyoMenuItem("Appointment", { onMove(MoveTarget.Appointment) }, Lucide.CalendarCheck)
     GoyoMenuItem("Memo", { onMove(MoveTarget.Memo) }, Lucide.NotebookPen)
 }
