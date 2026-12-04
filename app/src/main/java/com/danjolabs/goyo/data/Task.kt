@@ -2,6 +2,7 @@ package com.danjolabs.goyo.data
 
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 /*
  * Owned by the tasks branch. Keep `TaskStore.addFromText` working: the inbox's Move to → Task calls it.
@@ -21,6 +22,11 @@ data class Task(
     val personaId: Long,
     /** End of this day is the commitment. Null = no deadline. */
     val deadline: LocalDate? = null,
+    /**
+     * A time on the [deadline] day the task is due by ("Send invoice to Acme 17:00"). Null = any time that day.
+     * Only meaningful with a deadline. Today draws a timed task on its hour line, the rest in its Due strip.
+     */
+    val dueTime: LocalTime? = null,
     val completedAt: LocalDateTime? = null,
     /** When it was archived. Null = not archived. Never set together with [completedAt]. */
     val archivedAt: LocalDateTime? = null,
