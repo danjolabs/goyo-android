@@ -128,20 +128,3 @@ object OverviewTasks {
     fun deadlineDays(tasks: List<Task>): Set<LocalDate> =
         tasks.filter { !it.archived }.mapNotNull { it.deadline }.toSet()
 }
-
-/**
- * Stand-ins for events until the Appointments model lands (canvas `hevents`: "Events · layout to be decided").
- * Hours are fractional (15.5 = 15:30). The canvas draws an all-day placeholder on today only, and an evening one
- * on the other days (`01-mobile-week-month-c`).
- */
-object EventPlaceholders {
-    data class Block(val from: Float, val to: Float, val label: String)
-
-    fun blocks(day: LocalDate, today: LocalDate): List<Block> = buildList {
-        add(Block(10f, 11f, "placeholder"))
-        add(Block(15f, 15.5f, ""))
-        if (day != today) add(Block(19f, 20.5f, "placeholder"))
-    }
-
-    fun hasAllDay(day: LocalDate, today: LocalDate): Boolean = day == today
-}
