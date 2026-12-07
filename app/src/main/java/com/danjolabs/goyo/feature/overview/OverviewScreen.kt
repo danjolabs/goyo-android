@@ -2,12 +2,13 @@ package com.danjolabs.goyo.feature.overview
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,17 +22,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -107,7 +113,16 @@ fun OverviewScreen(state: OverviewState = rememberOverviewState()) {
         )
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             // Open, the carousel and its hairline take half the width, as the old 1:1 split did.
-            val carouselWidth = (maxWidth + GoyoDimens.hairline) / 2
+            val fullWidth = maxWidth
+            val carouselWidth = (fullWidth + GoyoDimens.hairline) / 2
+            // How far open the carousel is. Its width, and in the day column the tasks' fade, the Due strip's height
+            // and the blocks' move between the left half and the full width, all follow this one value, so they
+            // move together.
+            val carousel by animateFloatAsState(
+                if (state.carouselOpen) 1f else 0f,
+                spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.001f),
+                label = "carousel",
+            )
             Row(Modifier.fillMaxSize()) {
                 DayColumn(
                     state, day, now,
@@ -116,17 +131,24 @@ fun OverviewScreen(state: OverviewState = rememberOverviewState()) {
                     untimed = OverviewTasks.untimed(tasks, day),
                     // Open, the carousel lists the day's tasks, so the day column leaves them out.
                     showTasks = !state.carouselOpen,
+                    tasksShown = 1f - carousel,
+                    restWidth = if (state.carouselOpen) fullWidth - carouselWidth else fullWidth,
                     onOpenAppointment = openAppointment,
                     onOpenTask = openTask,
                     onShowAllTasks = { scope.launch { state.openTasks() } },
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
-                AnimatedVisibility(
-                    state.carouselOpen,
-                    enter = expandHorizontally() + fadeIn(),
-                    exit = shrinkHorizontally() + fadeOut(),
-                ) {
-                    Row(Modifier.width(carouselWidth).fillMaxHeight()) {
+                if (carousel > 0f) {
+                    Row(
+                        Modifier
+                            .width(carouselWidth * carousel)
+                            .fillMaxHeight()
+                            .clipToBounds()
+                            .alpha(carousel)
+                            // Revealed from its right edge, as it slides in from the side.
+                            .wrapContentWidth(Alignment.End, unbounded = true)
+                            .requiredWidth(carouselWidth),
+                    ) {
                         Box(Modifier.width(GoyoDimens.hairline).fillMaxHeight().background(Goyo.colors.border))
                         OverviewCarousel(
                             state,

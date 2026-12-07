@@ -3,6 +3,8 @@ package com.danjolabs.goyo.overview
 import com.danjolabs.goyo.data.AppointmentGroup
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.Task
+import com.danjolabs.goyo.feature.overview.BlockLine
+import com.danjolabs.goyo.feature.overview.BlockText
 import com.danjolabs.goyo.feature.appointments.personaColor
 import com.danjolabs.goyo.feature.overview.DAY_TASK_LAYOUT
 import com.danjolabs.goyo.feature.overview.DayAppointments
@@ -13,6 +15,7 @@ import com.danjolabs.goyo.feature.overview.OverviewAppointments
 import com.danjolabs.goyo.feature.overview.OverviewCalendar
 import com.danjolabs.goyo.feature.overview.OverviewFormats
 import com.danjolabs.goyo.feature.overview.OverviewTasks
+import com.danjolabs.goyo.feature.overview.TASK_ROW_DP
 import com.danjolabs.goyo.feature.overview.WeekDots
 import com.danjolabs.goyo.ui.theme.PersonaColor
 import org.junit.Assert.assertEquals
@@ -266,17 +269,67 @@ class OverviewModelTest {
     @Test fun splitOnOverlapSplitsOnlyWhereATaskFallsInABlock() {
         appts.addVisit(311, d(11), LocalTime.of(14, 0)) // 치과 14:00, nominal hour to 15:00
         val inBlock = timedTask("In 피부과", d(11), LocalTime.of(10, 45))
-        val atEnd = timedTask("At 피부과's end", d(11), LocalTime.of(11, 15)) // the end is not in it
+        val after = timedTask("After 피부과", d(11), LocalTime.of(11, 30)) // its row starts below the block's end
         val inNominal = timedTask("In the nominal hour", d(11), LocalTime.of(14, 59))
         val atStart = timedTask("At 치과's start", d(11), LocalTime.of(14, 0))
-        val g = grid(d(11), listOf(inBlock, atEnd, inNominal, atStart), DayTaskLayout.SplitOnOverlap)
+        val g = grid(d(11), listOf(inBlock, after, inNominal, atStart), DayTaskLayout.SplitOnOverlap)
         assertEquals(listOf(true, false, true, true), g.tasks.map { it.half })
         assertEquals(listOf("피부과 - DDD 피부과" to true, "치과 - AAA 치과" to true), g.blocks.map { it.slot.item.title to it.half })
         // Without the tasks in 치과, it takes the full width.
-        val g2 = grid(d(11), listOf(inBlock, atEnd), DayTaskLayout.SplitOnOverlap)
+        val g2 = grid(d(11), listOf(inBlock, after), DayTaskLayout.SplitOnOverlap)
         assertEquals(listOf(true, false), g2.blocks.map { it.half })
         // No tasks at all: every block full width.
         assertTrue(grid(d(11), emptyList(), DayTaskLayout.SplitOnOverlap).blocks.none { it.half })
+    }
+
+    @Test fun aTaskWhoseRowReachesIntoABlockSplits() {
+        // 피부과 ends 11:15; a task at its end has the upper half of its row in the block.
+        val atEnd = timedTask("At 피부과's end", d(11), LocalTime.of(11, 15))
+        val g = grid(d(11), listOf(atEnd), DayTaskLayout.SplitOnOverlap)
+        assertTrue(g.tasks.single().half && g.blocks.single().half)
+    }
+
+    @Test fun tasksAtTheSameTimeStack() {
+        val row = TASK_ROW_DP.toFloat()
+        assertEquals(listOf(0f, row, 2 * row), DayGridLayout.rowDrops(listOf(17 * 60, 17 * 60, 17 * 60)))
+        // 15 minutes is 13 dp: the second row moves down by the 11 dp it would overlap.
+        assertEquals(listOf(0f, row - 13f), DayGridLayout.rowDrops(listOf(17 * 60, 17 * 60 + 15)))
+        // Far enough apart: no change; a stack pushes the next one down only if it reaches it.
+        assertEquals(listOf(0f, 0f), DayGridLayout.rowDrops(listOf(9 * 60, 10 * 60)))
+        val drops = DayGridLayout.rowDrops(listOf(17 * 60, 17 * 60, 17 * 60 + 30, 19 * 60))
+        assertEquals(listOf(0f, row, row * 2 - 26f, 0f), drops)
+    }
+
+    @Test fun aStackedTaskPushedIntoABlockSplits() {
+        appts.addVisit(311, d(11), LocalTime.of(17, 30)) // 치과 17:30–18:30
+        val first = timedTask("First", d(11), LocalTime.of(17, 0))
+        val second = timedTask("Second", d(11), LocalTime.of(17, 0))
+        val third = timedTask("Third", d(11), LocalTime.of(17, 0))
+        val g = grid(d(11), listOf(first, second, third), DayTaskLayout.SplitOnOverlap)
+        // Each row 24 dp below the last: the second's reaches past 17:30, so it and the third overlap 치과.
+        assertEquals(listOf(0f, 24f, 48f), g.tasks.map { it.drop })
+        assertEquals(listOf(false, true, true), g.tasks.map { it.half })
+        assertEquals(listOf(false, true), g.blocks.map { it.half })
+    }
+
+    @Test fun aNarrowBlockShowsTheTimeThenTheTitle() {
+        fun lines(text: Float, title: Float = 120f, time: Float = 70f, fit: Int = 2, note: Boolean = true) =
+            BlockText.lines(text, title, time, gap = 4f, linesThatFit = fit, hasNote = note)
+        // Wide: the title (cut) beside the time, then the note.
+        assertEquals(listOf(BlockLine.TitleAndTime, BlockLine.Note), lines(300f))
+        assertEquals(listOf(BlockLine.TitleAndTime, BlockLine.Note), lines(70f + 4f + BlockText.MIN_TITLE_DP))
+        assertEquals(listOf(BlockLine.TitleAndTime), lines(300f, note = false))
+        // A short title that fits whole beside the time keeps the block wide.
+        assertEquals(listOf(BlockLine.TitleAndTime, BlockLine.Note), lines(110f, title = 30f))
+        // Narrow: the time, then the title; no note.
+        assertEquals(listOf(BlockLine.Time, BlockLine.Title), lines(70f + 4f + BlockText.MIN_TITLE_DP - 1f))
+        assertEquals(listOf(BlockLine.Time, BlockLine.Title), lines(50f))
+        // Too short for two lines: the first line only.
+        assertEquals(listOf(BlockLine.TitleAndTime), lines(300f, fit = 1))
+        assertEquals(listOf(BlockLine.Time), lines(50f, fit = 1))
+        // Too thin for any text: a bare block.
+        assertEquals(listOf(BlockLine.Time, BlockLine.Title), lines(BlockText.MIN_TEXT_DP))
+        assertEquals(emptyList<BlockLine>(), lines(BlockText.MIN_TEXT_DP - 1f))
     }
 
     @Test fun splitOnOverlapKeepsOverlappingBlocksTogether() {

@@ -267,7 +267,7 @@ object OverviewAppointments {
 /**
  * How the day column (with the carousel closed) shares the grid's item area between appointment blocks and timed
  * tasks. [AlwaysSplit] ("a"): blocks always in the left half, tasks always in the right. [SplitOnOverlap] ("c"):
- * everything takes the full width unless a task's time falls in a block, and then only those split.
+ * everything takes the full width unless a task's row overlaps a block, and then only those split.
  */
 enum class DayTaskLayout { AlwaysSplit, SplitOnOverlap }
 
@@ -277,38 +277,133 @@ val DAY_TASK_LAYOUT: DayTaskLayout = DayTaskLayout.SplitOnOverlap
 /** An appointment block on the grid: its [slot], in the item area's left [half] or across all of it. */
 data class PlacedBlock(val slot: TimedSlot, val half: Boolean)
 
-/** A timed task on the grid: in the item area's right [half] or across all of it. */
-data class PlacedTask(val task: Task, val half: Boolean)
+/**
+ * A timed task on the grid: in the item area's right [half] or across all of it, its row [drop] dp below where its
+ * time puts it ([DayGridLayout.rowDrops]), so it doesn't cover the task before it.
+ */
+data class PlacedTask(val task: Task, val half: Boolean, val drop: Float = 0f)
 
 /** Everything on a day's hour grid, placed ([DayGridLayout.of]). */
 data class DayGrid(val blocks: List<PlacedBlock>, val tasks: List<PlacedTask>)
 
+/** How tall a timed task's row is on the grid; it is centred on its time's line. */
+const val TASK_ROW_DP = 24
+
 /** Where blocks and timed tasks go on the day column's grid. Plain Kotlin, so it is unit tested. */
 object DayGridLayout {
+    /** Where [minute] is on the grid, in dp below 00:00's line. */
+    fun y(minute: Int): Float = minute * HOUR_DP / 60f
+
+    /**
+     * How far each timed task's row is moved down, in dp, given the tasks' times ([minutes], minutes from midnight,
+     * in the order they are drawn: by time, then the custom order). A row is [TASK_ROW_DP] tall and centred on its
+     * time's line; one whose row would overlap the row before it moves down to just below it, which can push the
+     * ones after it down in turn. The task keeps its time; only its row sits lower.
+     */
+    fun rowDrops(minutes: List<Int>): List<Float> {
+        var prevBottom = Float.NEGATIVE_INFINITY
+        return minutes.map { m ->
+            val top = y(m) - TASK_ROW_DP / 2f
+            val shown = maxOf(top, prevBottom)
+            prevBottom = shown + TASK_ROW_DP
+            shown - top
+        }
+    }
+
     /**
      * Places [slots] and [tasks] ([tasks] null: no tasks, the carousel is open, and the blocks take the whole area).
+     * Timed tasks are stacked ([rowDrops]) by time, then in the order given, whichever half they end up in.
      *
      * [DayTaskLayout.AlwaysSplit]: with tasks, every block is in the left half and every task in the right.
      *
-     * [DayTaskLayout.SplitOnOverlap]: a task whose time falls in a block (its start ≤ the time < its end, the
-     * nominal hour when it has none; [DayAppointment.startMinute], [DayAppointment.endMinute]) goes in the right
-     * half, and that block in the left, with the blocks that overlap it (its [TimedSlot.run]), so they keep sharing
-     * one set of lanes. Every other block and task takes the full width (blocks still split among the ones they
-     * overlap).
+     * [DayTaskLayout.SplitOnOverlap]: a task whose row as drawn (after [rowDrops], [TASK_ROW_DP] tall) overlaps a
+     * block (from its start to its end, the nominal hour when it has none; [DayAppointment.startMinute],
+     * [DayAppointment.endMinute]) goes in the right half, and that block in the left, with the blocks that overlap it
+     * (its [TimedSlot.run]), so they keep sharing one set of lanes. Every other block and task takes the full width
+     * (blocks still split among the ones they overlap).
      */
     fun of(slots: List<TimedSlot>, tasks: List<Task>?, layout: DayTaskLayout = DAY_TASK_LAYOUT): DayGrid {
         if (tasks == null) return DayGrid(slots.map { PlacedBlock(it, half = false) }, emptyList())
+        val minutes = tasks.map { t -> t.dueTime?.let { it.toSecondOfDay() / 60 } }
+        val byTime = minutes.indices.filter { minutes[it] != null }.sortedBy { minutes[it] } // stable: custom order kept
+        val dropOf = FloatArray(tasks.size)
+        rowDrops(byTime.map { minutes[it]!! }).forEachIndexed { k, drop -> dropOf[byTime[k]] = drop }
         if (layout == DayTaskLayout.AlwaysSplit) {
-            return DayGrid(slots.map { PlacedBlock(it, half = true) }, tasks.map { PlacedTask(it, half = true) })
+            return DayGrid(
+                slots.map { PlacedBlock(it, half = true) },
+                tasks.mapIndexed { i, t -> PlacedTask(t, half = true, dropOf[i]) },
+            )
         }
         val splitRuns = mutableSetOf<Int>()
-        val placedTasks = tasks.map { t ->
-            val minute = t.dueTime?.let { it.toSecondOfDay() / 60 }
-            val hit = minute?.let { m -> slots.filter { it.item.startMinute <= m && m < it.item.endMinute } }.orEmpty()
+        val placedTasks = tasks.mapIndexed { i, t ->
+            val hit = minutes[i]?.let { m ->
+                val top = y(m) - TASK_ROW_DP / 2f + dropOf[i]
+                val bottom = top + TASK_ROW_DP
+                slots.filter { top < y(it.item.endMinute) && bottom > y(it.item.startMinute) }
+            }.orEmpty()
             hit.forEach { splitRuns += it.run }
-            PlacedTask(t, half = hit.isNotEmpty())
+            PlacedTask(t, half = hit.isNotEmpty(), dropOf[i])
         }
         return DayGrid(slots.map { PlacedBlock(it, half = it.run in splitRuns) }, placedTasks)
+    }
+}
+
+/** A line of text in a timed appointment's block ([BlockText.lines]). */
+enum class BlockLine {
+    /** The group's title in bold (cut with "…") with the time after it, which always shows. */
+    TitleAndTime,
+
+    /** The appointment's note, cut with "…". */
+    Note,
+
+    /** The time alone: "14:00–15:30". */
+    Time,
+
+    /** The group's title alone in bold, cut with "…". */
+    Title,
+}
+
+/** What a timed appointment's block says. Plain Kotlin, so it is unit tested. */
+object BlockText {
+    /**
+     * The least room, in dp, the title needs beside the time on one line; with less, the block is narrow. About four
+     * Hangul or seven Latin letters at caption size.
+     */
+    const val MIN_TITLE_DP = 48f
+
+    /**
+     * The least width, in dp, a block's text needs to show anything; with less, the block is a bare tint and accent
+     * bar. Four overlapping blocks in the left half (about 26 dp of text) are unreadable; three with the carousel
+     * open (about 34 dp) still read.
+     */
+    const val MIN_TEXT_DP = 30f
+
+    /**
+     * The block's lines, top to bottom, given the width its text has ([textWidth]), the widths its title and time
+     * would take on one line ([titleWidth], [timeWidth]) with [gap] between them, and how many lines its height has
+     * room for ([linesThatFit]). All in dp.
+     *
+     * The block is **narrow** when the room the time leaves for the title on its line is less than the whole title
+     * and less than [MIN_TITLE_DP]. A wide block shows the title and time, then the note ([hasNote]); a narrow one
+     * the time, then the title, and no note. A block too short for two lines shows its first line only, and one whose
+     * text is narrower than [MIN_TEXT_DP] shows nothing.
+     */
+    fun lines(
+        textWidth: Float,
+        titleWidth: Float,
+        timeWidth: Float,
+        gap: Float,
+        linesThatFit: Int,
+        hasNote: Boolean,
+    ): List<BlockLine> {
+        if (textWidth < MIN_TEXT_DP) return emptyList()
+        val room = textWidth - timeWidth - gap
+        val narrow = room < minOf(titleWidth, MIN_TITLE_DP)
+        val two = linesThatFit >= 2
+        return when {
+            narrow -> listOfNotNull(BlockLine.Time, BlockLine.Title.takeIf { two })
+            else -> listOfNotNull(BlockLine.TitleAndTime, BlockLine.Note.takeIf { two && hasNote })
+        }
     }
 }
 

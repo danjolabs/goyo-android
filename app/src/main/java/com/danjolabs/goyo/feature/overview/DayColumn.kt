@@ -52,6 +52,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.data.Task
 import com.danjolabs.goyo.ui.components.GoyoIcon
@@ -62,6 +63,7 @@ import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlin.math.roundToInt
 
 /** The least width of the day column's gutter (canvas 40 px). */
 private val GUTTER = 40.dp
@@ -96,10 +98,15 @@ private fun hourY(h: Float): Dp = (h * HOUR_DP + GRID_TOP_DP).dp
  * "+N" for the rest, which opens the carousel on Tasks ([onShowAllTasks]).
  *
  * With [showTasks] (the carousel closed), blocks and timed tasks share the grid's item area (right of the gutter)
- * as [DAY_TASK_LAYOUT] says ([DayGridLayout]): by default each takes the full width, and only where a task's time
- * falls in a block do they split, the block in the left half and the task in the right, so the task never covers
- * it. Without (the carousel open, which lists the tasks already), the column shows no tasks and the blocks take the
+ * as [DAY_TASK_LAYOUT] says ([DayGridLayout]): by default each takes the full width, and only where a task's row
+ * overlaps a block do they split, the block in the left half and the task in the right, so the task never covers
+ * it. Tasks at (nearly) the same time stack, each row below the one before ([DayGridLayout.rowDrops]). Without (the carousel open, which lists the tasks already), the column shows no tasks and the blocks take the
  * whole item area. Tapping an appointment opens its group ([onOpenAppointment] gets the group id).
+ *
+ * [showTasks] is where the carousel is headed; [tasksShown] is how far the tasks are shown right now (1 − how far
+ * the carousel is open), so as it moves the tasks fade, the Due strip grows or shrinks, and split blocks move
+ * between the left half and the full width with it, in step. [restWidth] is the column's width once the carousel
+ * stops, which the blocks' text is laid out for.
  */
 @Composable
 fun DayColumn(
@@ -110,6 +117,8 @@ fun DayColumn(
     timed: List<Task>,
     untimed: List<Task>,
     showTasks: Boolean,
+    tasksShown: Float,
+    restWidth: Dp,
     onOpenAppointment: (Long) -> Unit,
     onOpenTask: (Long) -> Unit,
     onShowAllTasks: () -> Unit,
@@ -128,18 +137,36 @@ fun DayColumn(
         }
         Hairline()
         Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
-            val grid = remember(appointments.timed, timed, showTasks) {
-                DayGridLayout.of(OverviewAppointments.lanes(appointments.timed), if (showTasks) timed else null)
+            // Placed as with the tasks shown; where they are hidden, the blocks take the full width instead.
+            val grid = remember(appointments.timed, timed) {
+                DayGridLayout.of(OverviewAppointments.lanes(appointments.timed), timed)
             }
-            HourGrid(state, day, now, grid, onOpenAppointment, onOpenTask, gutter)
+            HourGrid(
+                state, day, now, grid, tasksShown, showTasks, restWidth - gutter - ITEM_END,
+                onOpenAppointment, onOpenTask, gutter,
+            )
         }
-        if (showTasks) {
-            Hairline()
-            Strip("Due", gutter) {
-                DueLine(untimed, onOpenTask, onShowAllTasks, Modifier.weight(1f))
+        if (tasksShown > 0f) {
+            Column(Modifier.revealHeight(tasksShown).alpha(tasksShown)) {
+                Hairline()
+                Strip("Due", gutter) {
+                    DueLine(untimed, onOpenTask, onShowAllTasks, Modifier.weight(1f))
+                }
             }
         }
     }
+}
+
+/** Space between the item area and the column's right edge. */
+private val ITEM_END = 6.dp
+
+/**
+ * Takes [fraction] of the content's height, showing its top part, so the content can grow in from its top edge
+ * (the Due strip as the carousel closes).
+ */
+private fun Modifier.revealHeight(fraction: Float): Modifier = clipToBounds().layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0))
+    layout(placeable.width, (placeable.height * fraction).roundToInt()) { placeable.place(0, 0) }
 }
 
 /** The strip labels, measured for the gutter so neither wraps. */
@@ -236,6 +263,9 @@ private fun HourGrid(
     day: LocalDate,
     now: LocalDateTime,
     grid: DayGrid,
+    tasksShown: Float,
+    showTasks: Boolean,
+    restItemWidth: Dp,
     onOpenAppointment: (Long) -> Unit,
     onOpenTask: (Long) -> Unit,
     gutter: Dp,
@@ -268,17 +298,30 @@ private fun HourGrid(
                 )
             }
             // The item area: from the gutter to 6 dp short of the edge.
-            BoxWithConstraints(Modifier.padding(start = gutter, end = 6.dp).fillMaxWidth()) {
-                val half = maxWidth / 2
+            BoxWithConstraints(Modifier.padding(start = gutter, end = ITEM_END).fillMaxWidth()) {
+                fun blockWidth(area: Dp, split: Float): Dp =
+                    lerp(area - BLOCK_START, area / 2 - BLOCK_START - HALF_GAP, split)
                 grid.blocks.forEach { (s, inHalf) ->
-                    val width = if (inHalf) half - BLOCK_START - HALF_GAP else maxWidth - BLOCK_START
-                    TimedAppointment(s, BLOCK_START, width, onClick = { onOpenAppointment(s.item.group.id) })
+                    // Between the full width (tasks hidden) and the left half (shown), as far as the tasks are shown.
+                    TimedAppointment(
+                        s, BLOCK_START,
+                        areaWidth = blockWidth(maxWidth, if (inHalf) tasksShown else 0f),
+                        // The text is laid out for where the block comes to rest, so it doesn't change from frame to
+                        // frame while the carousel moves.
+                        restAreaWidth = blockWidth(restItemWidth, if (inHalf && showTasks) 1f else 0f),
+                        onClick = { onOpenAppointment(s.item.group.id) },
+                    )
                 }
-                grid.tasks.forEach { (t, inHalf) ->
-                    if (inHalf) {
-                        TimedTask(t, half, maxWidth - half, onClick = { onOpenTask(t.id) })
-                    } else {
-                        TimedTask(t, 0.dp, maxWidth, onClick = { onOpenTask(t.id) })
+                if (tasksShown > 0f) {
+                    // A task in the right half starts where the split blocks end, so it slides in from the right edge
+                    // and out to it as they widen, never over them.
+                    val half = lerp(maxWidth, maxWidth / 2, tasksShown)
+                    grid.tasks.forEach { (t, inHalf, drop) ->
+                        if (inHalf) {
+                            TimedTask(t, half, maxWidth - half, drop.dp, tasksShown, onClick = { onOpenTask(t.id) })
+                        } else {
+                            TimedTask(t, 0.dp, maxWidth, drop.dp, tasksShown, onClick = { onOpenTask(t.id) })
+                        }
                     }
                 }
             }
@@ -293,6 +336,15 @@ private val BLOCK_START = 4.dp
 /** Space above and below a block's text. */
 private val BLOCK_PAD_V = 4.dp
 
+/** Space left and right of a block's text. */
+private val BLOCK_PAD_H = 6.dp
+
+/** The block's accent bar on the left. */
+private val BLOCK_BAR = 3.dp
+
+/** Space between a block's title and its time on one line. */
+private val TITLE_TIME_GAP = 4.dp
+
 /** Space between the appointments' half of the item area and the tasks' half. */
 private val HALF_GAP = 4.dp
 
@@ -304,29 +356,56 @@ private val BLOCK_GAP = 2.dp
  * its start to its end on this day ([DayAppointment.startMinute]–[DayAppointment.endMinute]: from 00:00 or to 24:00
  * where it runs over midnight; [OverviewAppointments.NOMINAL_MINUTES] long when it has no end), 1 px below its line
  * and 3 px short of the end, as the canvas draws `.ph`. A light tint of the persona colour with an accent bar on the
- * left. The first line is the group's full title in bold (as `.ph b`), cut with "…", then the time ("11:00–12:00",
- * "22:00–01:30 +1d", or just the start without an end) after it, which always shows; the note is the second line,
- * cut with "…", and is left out when the block is too short for two lines. Blocks that overlap share the width
- * ([TimedSlot]). A passed one ([com.danjolabs.goyo.data.Appointment.hasPassed]: at its end, or at its start when it
- * has none) is muted.
+ * left. Its text is as [BlockText.lines] says, measured here: a wide block has the group's full title in bold (as
+ * `.ph b`), cut with "…", with the time ("11:00–12:00", "22:00–01:30 +1d", or just the start without an end) after
+ * it, which always shows, and the note on the second line; a narrow one (too little room for the title beside the
+ * time) has the time, then the title. The second line, cut with "…", is left out when the block is too short for
+ * two lines, and a block too thin for any text ([BlockText.MIN_TEXT_DP]) is bare. Blocks that overlap share the width ([TimedSlot]). A passed one
+ * ([com.danjolabs.goyo.data.Appointment.hasPassed]: at its end, or at its start when it has none) is muted.
  */
 @Composable
-private fun TimedAppointment(slot: TimedSlot, areaStart: Dp, areaWidth: Dp, onClick: () -> Unit) {
+private fun TimedAppointment(
+    slot: TimedSlot,
+    areaStart: Dp,
+    areaWidth: Dp,
+    restAreaWidth: Dp,
+    onClick: () -> Unit,
+) {
     val c = Goyo.colors
     val a = slot.item
     val time = a.appointment.start ?: return
     val accent = c.persona(a.color)
     val start = OverviewAppointments.startMinute(a) / 60f
     val end = OverviewAppointments.endMinute(a) / 60f
+    val gap = if (slot.lane < slot.lanes - 1) BLOCK_GAP else 0.dp
     val laneWidth = areaWidth / slot.lanes
+    val blockWidth = laneWidth - gap
+    // What the text is laid out for: the block's width once the carousel stops moving ([areaWidth] at rest).
+    val restBlockWidth = restAreaWidth / slot.lanes - gap
     val height = hourY(end) - hourY(start) - 3.dp
-    val lineHeight = with(LocalDensity.current) { Goyo.type.caption.lineHeight.toDp() }
-    val showNote = a.appointment.note.isNotBlank() && height - BLOCK_PAD_V * 2 >= lineHeight * 2
+    val titleStyle = Goyo.type.caption.copy(fontWeight = FontWeight.SemiBold)
+    val timeStyle = Goyo.type.caption.copy(fontFeatureSettings = "tnum")
+    val timeText = OverviewFormats.timeRange(time, a.appointment.validEnd)
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val lines = remember(a.title, timeText, restBlockWidth, height, titleStyle, timeStyle, density) {
+        fun width(text: String, style: TextStyle): Float =
+            with(density) { measurer.measure(text, style, maxLines = 1, softWrap = false).size.width.toDp().value }
+        val lineHeight = with(density) { titleStyle.lineHeight.toDp() }
+        BlockText.lines(
+            textWidth = (restBlockWidth - BLOCK_BAR - BLOCK_PAD_H * 2).value,
+            titleWidth = width(a.title, titleStyle),
+            timeWidth = width(timeText, timeStyle),
+            gap = TITLE_TIME_GAP.value,
+            linesThatFit = ((height - BLOCK_PAD_V * 2) / lineHeight).toInt(),
+            hasNote = a.appointment.note.isNotBlank(),
+        )
+    }
     val shape = RoundedCornerShape(6.dp)
     Row(
         Modifier
             .offset(x = areaStart + laneWidth * slot.lane, y = hourY(start) + 1.dp)
-            .width(laneWidth - if (slot.lane < slot.lanes - 1) BLOCK_GAP else 0.dp)
+            .width(blockWidth)
             .height(height)
             .alpha(if (a.passed) 0.5f else 1f)
             .clip(shape)
@@ -334,26 +413,27 @@ private fun TimedAppointment(slot: TimedSlot, areaStart: Dp, areaWidth: Dp, onCl
             .background(accent.copy(alpha = if (c.isDark) 0.28f else 0.16f))
             .clickable(role = Role.Button, onClickLabel = "Open appointment", onClick = onClick),
     ) {
-        Box(Modifier.width(3.dp).fillMaxHeight().background(accent))
-        Column(Modifier.weight(1f).padding(horizontal = 6.dp, vertical = BLOCK_PAD_V)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    a.title, Modifier.weight(1f, fill = false),
-                    style = Goyo.type.caption.copy(fontWeight = FontWeight.SemiBold), color = c.foreground,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    OverviewFormats.timeRange(time, a.appointment.validEnd),
-                    style = Goyo.type.caption.copy(fontFeatureSettings = "tnum"), color = c.mutedForeground,
-                    maxLines = 1, softWrap = false,
-                )
-            }
-            if (showNote) {
-                Text(
-                    a.appointment.note,
-                    style = Goyo.type.caption, color = c.mutedForeground,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+        Box(Modifier.width(BLOCK_BAR).fillMaxHeight().background(accent))
+        Column(Modifier.weight(1f).padding(horizontal = BLOCK_PAD_H, vertical = BLOCK_PAD_V)) {
+            lines.forEach { line ->
+                when (line) {
+                    BlockLine.TitleAndTime -> Row(horizontalArrangement = Arrangement.spacedBy(TITLE_TIME_GAP)) {
+                        Text(
+                            a.title, Modifier.weight(1f, fill = false), style = titleStyle, color = c.foreground,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(timeText, style = timeStyle, color = c.mutedForeground, maxLines = 1, softWrap = false)
+                    }
+                    BlockLine.Note -> Text(
+                        a.appointment.note, style = Goyo.type.caption, color = c.mutedForeground,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    BlockLine.Time ->
+                        Text(timeText, style = timeStyle, color = c.mutedForeground, maxLines = 1, softWrap = false)
+                    BlockLine.Title -> Text(
+                        a.title, style = titleStyle, color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -389,18 +469,21 @@ private fun AllDayAppointment(a: DayAppointment, onClick: () -> Unit) {
 /**
  * `.tkt`: a task due at a time. A task has a due point, not a span, so it gets no box: borderless text on its hour
  * line (on the background, so the light hour line stops at it) with a darker line running on after it to the end of
- * its area, [width] wide from [start] (the item area, or its right half where it shares the time with a block). The title is cut with "…"; the time always shows.
+ * its area, [width] wide from [start] (the item area, or its right half where it shares the time with a block). The
+ * row is [TASK_ROW_DP] tall, [drop] below its hour line where it would cover the task before it (the line then runs
+ * on its row). The title is cut with "…"; the time always shows.
  */
 @Composable
-private fun TimedTask(task: Task, start: Dp, width: Dp, onClick: () -> Unit) {
+private fun TimedTask(task: Task, start: Dp, width: Dp, drop: Dp, alpha: Float, onClick: () -> Unit) {
     val c = Goyo.colors
     val time = task.dueTime ?: return
     val ink = c.foreground.copy(alpha = 0.5f)
     Row(
         Modifier
-            .offset(x = start, y = hourY(time.hour + time.minute / 60f) - 12.dp)
+            .offset(x = start, y = hourY(time.hour + time.minute / 60f) - (TASK_ROW_DP / 2).dp + drop)
+            .alpha(alpha)
             .width(width)
-            .height(24.dp)
+            .height(TASK_ROW_DP.dp)
             .drawBehind {
                 val y = size.height / 2
                 drawLine(ink, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.5.dp.toPx())
