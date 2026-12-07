@@ -1,5 +1,9 @@
+@file:UseSerializers(LocalDateSerializer::class, LocalTimeSerializer::class, LocalDateTimeSerializer::class)
+
 package com.danjolabs.goyo.data
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -12,6 +16,7 @@ import java.time.temporal.ChronoUnit
  */
 
 /** One calendar (병원, 검진, 미용). Belongs to one persona; a persona can own several categories. */
+@Serializable
 data class AppointmentCategory(
     val id: Long,
     val name: String,
@@ -19,6 +24,7 @@ data class AppointmentCategory(
 )
 
 /** A titled set of appointments in one category, usually one place ("치과 - AAA 치과"). */
+@Serializable
 data class AppointmentGroup(
     val id: Long,
     val title: String,
@@ -29,6 +35,7 @@ data class AppointmentGroup(
  * One appointment: a wall-clock date with an optional time and a note (spec §5.1). It never repeats and is never
  * completed: it happens or passes ([hasPassed]). Duration is left out of this prototype.
  */
+@Serializable
 data class Appointment(
     val id: Long,
     val groupId: Long,

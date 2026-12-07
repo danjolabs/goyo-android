@@ -102,11 +102,21 @@ class TaskStore(private val store: GoyoStore) {
         update(id) { t -> t.updateSubtask(subtaskId) { it.copy(title = title) } }
     }
 
+    /**
+     * Adds the default persona if there is none: the app needs exactly one ([defaultPersona], task adds, Move to).
+     * An existing persona is promoted first; otherwise a new one is made like the samples' default.
+     */
+    internal fun ensureDefaultPersona() {
+        if (personas.any { it.isDefault }) return
+        if (personas.isNotEmpty()) personas[0] = personas[0].copy(isDefault = true)
+        else personas.add(Persona(store.nextId(), DEFAULT_PERSONA_NAME, DEFAULT_PERSONA_COLOR, isDefault = true))
+    }
+
     /** The canvas's task samples (web-canvas.html, `03-mobile-*`), relative to the store's today. */
     internal fun seed() {
         personas.addAll(
             listOf(
-                Persona(1, "Personal", PersonaColor.Blue, isDefault = true),
+                Persona(1, DEFAULT_PERSONA_NAME, DEFAULT_PERSONA_COLOR, isDefault = true),
                 Persona(2, "Work", PersonaColor.Gray),
                 Persona(3, "Family", PersonaColor.Brown),
             ),
@@ -195,5 +205,11 @@ class TaskStore(private val store: GoyoStore) {
                 ),
             ),
         )
+    }
+
+    companion object {
+        /** The samples' default persona, also the one an empty store starts with. */
+        const val DEFAULT_PERSONA_NAME = "Personal"
+        val DEFAULT_PERSONA_COLOR = PersonaColor.Blue
     }
 }

@@ -1,5 +1,9 @@
+@file:UseSerializers(LocalDateSerializer::class, LocalTimeSerializer::class, LocalDateTimeSerializer::class)
+
 package com.danjolabs.goyo.data
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import com.danjolabs.goyo.ui.theme.PersonaColor
 import java.time.LocalDateTime
 
@@ -8,7 +12,7 @@ const val TITLE_MAX_LENGTH = 255
 
 /*
  * The prototype's model, after quite-task-tracker/docs/concept.md and goyo docs/functional-spec.md.
- * Everything lives in memory (GoyoStore); there is no persistence or sync in this prototype.
+ * Everything lives in memory (GoyoStore) and is saved to one JSON file (GoyoPersistence). There is no sync.
  *
  * Ownership while the screens are built in parallel:
  *   InboxItem ............... inbox branch
@@ -18,6 +22,7 @@ const val TITLE_MAX_LENGTH = 255
  */
 
 /** An inbox item: something captured but not yet decided about. No persona, no structure (concept.md). */
+@Serializable
 data class InboxItem(
     val id: Long,
     val title: String,
@@ -26,6 +31,7 @@ data class InboxItem(
 )
 
 /** A persona categorises a task tree. Exactly one is the default (concept.md, Personas). */
+@Serializable
 data class Persona(
     val id: Long,
     val name: String,

@@ -1,5 +1,10 @@
+@file:UseSerializers(LocalDateSerializer::class, LocalTimeSerializer::class, LocalDateTimeSerializer::class)
+
 package com.danjolabs.goyo.data
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import kotlinx.serialization.SerialName
 import java.time.LocalDateTime
 
 /*
@@ -7,6 +12,7 @@ import java.time.LocalDateTime
  */
 
 /** A memo: fields on top, then a description (design README, "memo = fields + description"). */
+@Serializable
 data class Memo(
     val id: Long,
     val title: String,
@@ -35,15 +41,22 @@ data class Memo(
 }
 
 /** A field entry: a label · value pair, or a named group of pairs. */
+@Serializable
 sealed interface MemoField {
+    @Serializable @SerialName("pair")
     data class Pair(val label: String, val value: String) : MemoField
+    @Serializable @SerialName("group")
     data class Group(val name: String, val pairs: List<Pair>) : MemoField
 }
 
 /** A description line: text, a checkbox, or a gap (a blank line in the source text). */
+@Serializable
 sealed interface MemoLine {
+    @Serializable @SerialName("text")
     data class Text(val text: String) : MemoLine
+    @Serializable @SerialName("check")
     data class Check(val text: String, val done: Boolean) : MemoLine
+    @Serializable @SerialName("gap")
     data object Gap : MemoLine
 }
 

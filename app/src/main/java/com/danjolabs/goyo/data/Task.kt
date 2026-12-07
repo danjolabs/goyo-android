@@ -1,5 +1,9 @@
+@file:UseSerializers(LocalDateSerializer::class, LocalTimeSerializer::class, LocalDateTimeSerializer::class)
+
 package com.danjolabs.goyo.data
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -15,6 +19,7 @@ import java.time.LocalTime
  * [tree] is the structure document from concept.md at depth two: each entry is one subtask (a list of one)
  * or a sequence of 2+ subtasks whose members happen in order. Order is position.
  */
+@Serializable
 data class Task(
     val id: Long,
     val title: String,
@@ -70,6 +75,7 @@ data class Task(
 enum class TaskState { Open, Due, Backlog, Done, Archive }
 
 /** A subtask: content, completion, and an optional planned duration. Subtasks have no subtasks (concept.md). */
+@Serializable
 data class Subtask(
     val id: Long,
     val title: String,
