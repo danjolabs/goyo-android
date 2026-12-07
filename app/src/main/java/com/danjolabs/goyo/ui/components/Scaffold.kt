@@ -26,6 +26,7 @@ sealed interface OpenRequest {
     data class InboxItem(val id: Long) : OpenRequest
     data class Task(val id: Long) : OpenRequest
     data class Memo(val id: Long) : OpenRequest
+    data class AppointmentGroup(val id: Long) : OpenRequest
 
     /** The drawer's "Archived tasks": the Tasks list on its Archived tab. */
     data object ArchivedTasks : OpenRequest

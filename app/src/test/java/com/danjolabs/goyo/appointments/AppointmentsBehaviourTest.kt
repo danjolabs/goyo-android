@@ -1,0 +1,88 @@
+package com.danjolabs.goyo.appointments
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import com.danjolabs.goyo.data.GroupView
+import com.danjolabs.goyo.feature.appointments.AppointmentsScreen
+import com.danjolabs.goyo.screenshot.PHONE
+import com.danjolabs.goyo.screenshot.canvasStore
+import com.danjolabs.goyo.screenshot.setGoyo
+import com.danjolabs.goyo.ui.components.Toaster
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = PHONE)
+class AppointmentsBehaviourTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private val store = canvasStore()
+    private val toaster = Toaster()
+
+    private fun back() = rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+
+    @Test fun openGroupSwitchViewAndBack() {
+        rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
+        rule.onNodeWithText("치과 - AAA 치과").performClick()
+        rule.onNodeWithText("병원 · about every 6 months").assertExists()
+        rule.onNodeWithText("ALL VISITS").assertExists()
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.onNodeWithText("Timeline").performClick()
+        assertEquals(GroupView.Timeline, store.appointments.view)
+        rule.onNodeWithText("TODAY · THU 3 DEC").assertExists()
+        back()
+        // The view is remembered for every group.
+        rule.onNodeWithText("머리 - CCC 헤어").performClick()
+        rule.onNodeWithText("TODAY · THU 3 DEC").assertExists()
+        rule.onNodeWithText("미용 · about every 6 weeks").assertExists()
+    }
+
+    @Test fun deleteGroupThenUndo() {
+        rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
+        rule.onNodeWithText("안과 - BBB 안과").performClick()
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.onNodeWithText("Delete group").performClick()
+        assertNull(store.appointments.group(312))
+        assertEquals("Deleted “안과 - BBB 안과”", toaster.current?.text)
+        rule.onNodeWithText("Add category").assertExists() // back on the list
+        rule.runOnIdle { toaster.current!!.onAction!!.invoke() }
+        assertNotNull(store.appointments.group(312))
+        rule.onNodeWithText("안과 - BBB 안과").assertExists()
+    }
+
+    @Test fun personaFilterShowsOnlyItsCategories() {
+        rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
+        rule.onNodeWithText("Personal").performClick()
+        assertEquals(1L, store.personaFilter)
+        rule.onNodeWithText("머리 - CCC 헤어").assertExists()
+        rule.onNodeWithText("치과 - AAA 치과").assertDoesNotExist()
+        rule.onNodeWithText("Personal").performClick()
+        assertNull(store.personaFilter)
+        rule.onNodeWithText("치과 - AAA 치과").assertExists()
+    }
+
+    @Test fun plusOnCategoryAddsGroup() {
+        rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
+        rule.onNodeWithContentDescription("Add group to 검진").performClick()
+        rule.onNodeWithText("Add group").assertDoesNotExist() // the row is editing, with no label
+        rule.waitForIdle()
+        rule.onNodeWithText("Cancel").assertExists()
+        rule.onAllNodesWithEditable().performTextInput("치과검진 - III 치과")
+        rule.onNodeWithText("Add").performClick()
+        assertEquals("치과검진 - III 치과", store.appointments.groupsIn(302).last().title)
+    }
+
+    private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithEditable() =
+        onNode(androidx.compose.ui.test.hasSetTextAction())
+}

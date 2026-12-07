@@ -5,6 +5,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.danjolabs.goyo.ui.theme.PersonaColor
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 /** Owned by the tasks branch. Keep [addFromText] and [remove]: the inbox's Move to uses them. */
 class TaskStore(private val store: GoyoStore) {
@@ -68,7 +69,9 @@ class TaskStore(private val store: GoyoStore) {
     /** Takes the task off the shelf. The deadline is kept, so it may come back overdue. */
     fun restore(id: Long): () -> Unit = update(id) { it.copy(archivedAt = null) }
 
-    fun setDeadline(id: Long, deadline: LocalDate?): () -> Unit = update(id) { it.copy(deadline = deadline) }
+    /** Clearing the deadline clears the due time with it. */
+    fun setDeadline(id: Long, deadline: LocalDate?): () -> Unit =
+        update(id) { it.copy(deadline = deadline, dueTime = it.dueTime.takeIf { deadline != null }) }
 
     fun setPersona(id: Long, personaId: Long): () -> Unit = update(id) { it.copy(personaId = personaId) }
 
@@ -124,8 +127,9 @@ class TaskStore(private val store: GoyoStore) {
         fun t(
             id: Long, title: String, persona: Long, deadline: LocalDate? = null, tree: List<List<Subtask>> = emptyList(),
             completedAt: LocalDateTime? = null, archivedAt: LocalDateTime? = null, createdDaysAgo: Long = 10,
+            dueTime: LocalTime? = null,
         ) = Task(
-            id, title, personaId = persona, deadline = deadline, completedAt = completedAt, archivedAt = archivedAt,
+            id, title, personaId = persona, deadline = deadline, dueTime = dueTime, completedAt = completedAt, archivedAt = archivedAt,
             createdAt = created(createdDaysAgo), order = ++order, tree = tree,
         )
 
@@ -144,7 +148,7 @@ class TaskStore(private val store: GoyoStore) {
                 t(111, "Return the library books", P, deadline = today.minusDays(3), createdDaysAgo = 21),
                 t(112, "Submit the expense report", W, deadline = today.minusDays(1), createdDaysAgo = 8, tree = steps(1, "Collect the receipts", "Fill in the form")),
                 // Due: today, tomorrow, later
-                t(113, "Send invoice to Acme", W, deadline = today, createdDaysAgo = 4),
+                t(113, "Send invoice to Acme", W, deadline = today, dueTime = LocalTime.of(17, 0), createdDaysAgo = 4),
                 t(114, "Quarterly report draft", W, deadline = today, createdDaysAgo = 15, tree = steps(1, "Pull the numbers", "Write the summary", "Make the charts", "Send for review")),
                 t(115, "Book the car service", P, deadline = today.plusDays(1), createdDaysAgo = 30),
                 t(
@@ -165,8 +169,11 @@ class TaskStore(private val store: GoyoStore) {
                         listOf(s("Publish to the wiki")),
                     ),
                 ),
-                // Done
-                t(121, "Buy bus card", P, completedAt = at(today, 10, 42), createdDaysAgo = 3),
+                // Tomorrow on Today (`01-mobile-week-month-c`): one at a time, one any time that day.
+                t(118, "Call the bank", P, deadline = today.plusDays(1), dueTime = LocalTime.of(11, 0), createdDaysAgo = 5),
+                t(119, "Pick up dry cleaning", F, deadline = today.plusDays(1), createdDaysAgo = 2),
+                // Done. Buy bus card was due today, so Today shows it struck through (`01-mobile-home-a`).
+                t(121, "Buy bus card", P, deadline = today, completedAt = at(today, 10, 42), createdDaysAgo = 3),
                 t(122, "Pay the electricity bill", P, deadline = today.minusDays(1), completedAt = at(today.minusDays(1), 21, 5), createdDaysAgo = 7),
                 t(
                     123, "Prepare the sprint demo", W, deadline = today.minusDays(1), completedAt = at(today.minusDays(1), 16, 30), createdDaysAgo = 9,

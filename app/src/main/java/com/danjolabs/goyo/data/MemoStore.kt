@@ -7,11 +7,14 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 class MemoStore(private val store: GoyoStore) {
     val items: SnapshotStateList<Memo> = mutableStateListOf()
 
-    /** Pinned memos, most recently used first (spec §6.2). */
-    val pinned: List<Memo> get() = items.filter { it.pinned }.sortedByDescending { it.lastUsed }
+    /**
+     * Pinned memos, in their own fixed order: [items] order, which is oldest first like the inbox until moved
+     * with [reorder]. Using a memo doesn't move it.
+     */
+    val pinned: List<Memo> get() = items.filter { it.pinned }
 
-    /** The rest, most recently used first. */
-    val others: List<Memo> get() = items.filter { !it.pinned }.sortedByDescending { it.lastUsed }
+    /** The rest, in the same fixed order. */
+    val others: List<Memo> get() = items.filter { !it.pinned }
 
     fun get(id: Long): Memo? = items.firstOrNull { it.id == id }
 
@@ -46,6 +49,14 @@ class MemoStore(private val store: GoyoStore) {
     private fun edit(id: Long, f: (Memo) -> Memo) {
         val i = items.indexOfFirst { it.id == id }
         if (i >= 0) items[i] = f(items[i])
+    }
+
+    /** Moves [id] to [targetId]'s place: above it when moving up, below it when moving down. */
+    fun reorder(id: Long, targetId: Long) {
+        val from = items.indexOfFirst { it.id == id }
+        val to = items.indexOfFirst { it.id == targetId }
+        if (from < 0 || to < 0 || from == to) return
+        items.add(to, items.removeAt(from))
     }
 
     fun togglePin(id: Long) = edit(id) { it.copy(pinned = !it.pinned) }

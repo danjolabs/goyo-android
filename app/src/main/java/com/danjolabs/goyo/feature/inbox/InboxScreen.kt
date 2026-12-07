@@ -1,7 +1,10 @@
 package com.danjolabs.goyo.feature.inbox
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import com.danjolabs.goyo.ui.components.StickyAddList
+import com.danjolabs.goyo.ui.components.addRowItem
 import androidx.compose.runtime.LaunchedEffect
 import com.danjolabs.goyo.ui.components.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.OpenRequest
@@ -80,8 +83,8 @@ fun InboxScreen(initialPageId: Long? = null, initialEditId: Long? = null) {
 
 /**
  * `02-mobile-list-a…f`: compact rows, ⋮ menu, both swipes, Undo toast and the inline add row. Oldest first, so the
- * newest items sit right above "+ Add item", which stays pinned under the list. The list opens scrolled to the end
- * and follows each new item.
+ * newest items sit right above "+ Add item". The add row follows the last item, and sticks above the nav when the
+ * list is longer than the screen ([StickyAddList]). The list opens scrolled to the end and follows each new item.
  *
  * Multi-select (`02-mobile-multi-select-*`): long-press a row to pick it; the header becomes "N selected", rows show
  * checkboxes instead of ⋮, swipes and "+ Add item" go away, and the nav gives way to the Delete bar.
@@ -90,11 +93,12 @@ fun InboxScreen(initialPageId: Long? = null, initialEditId: Long? = null) {
 internal fun InboxList(onOpen: (Long) -> Unit, onEdit: (Long) -> Unit, selection: Selection = rememberSelection()) {
     val store = LocalGoyoStore.current
     val toaster = LocalToaster.current
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (store.inbox.count - 1).coerceAtLeast(0))
+    // Opens at the end: the add row's index is the item count.
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = store.inbox.count)
     val scope = rememberCoroutineScope()
     val adding = rememberInlineAddState {
         store.inbox.add(it)
-        scope.launch { listState.animateScrollToItem(store.inbox.count - 1) }
+        scope.launch { listState.animateScrollToItem(store.inbox.count) }
     }
     var menuFor by rememberSaveable { mutableStateOf<Long?>(null) }
     val selecting = selection.active
@@ -122,24 +126,33 @@ internal fun InboxList(onOpen: (Long) -> Unit, onEdit: (Long) -> Unit, selection
         keyboardBar = if (adding.editing) ({ InlineAddKeyboardBar(adding) }) else null,
         bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
     ) {
-        LazyColumn(Modifier.weight(1f), state = listState) {
-            items(store.inbox.items, key = { it.id }) { item ->
-                InboxRow(
-                    item = item,
-                    picked = selection.picked(item.id),
-                    menuOpen = menuFor == item.id,
-                    onMenu = { menuFor = if (it) item.id else null },
-                    onOpen = { if (selecting) selection.toggle(item.id) else onOpen(item.id) },
-                    onLongClick = { selection.toggle(item.id) },
-                    onEdit = { onEdit(item.id) },
-                    onDelete = { toaster.show(InboxFormats.deleted(item), store.inbox.delete(item.id)) },
-                    onMove = { target -> toaster.show(InboxFormats.moved(target), store.inbox.moveTo(item.id, target)) },
-                )
+        val rows = store.inbox.items
+        StickyAddList(
+            listState, addKey = if (selecting) null else ADD_KEY, addIndex = rows.size, state = adding,
+            modifier = Modifier.weight(1f),
+            addRow = { AddRow("Add item", adding, it) },
+        ) { pinned ->
+            LazyColumn(Modifier.fillMaxSize(), state = listState) {
+                items(rows, key = { it.id }) { item ->
+                    InboxRow(
+                        item = item,
+                        picked = selection.picked(item.id),
+                        menuOpen = menuFor == item.id,
+                        onMenu = { menuFor = if (it) item.id else null },
+                        onOpen = { if (selecting) selection.toggle(item.id) else onOpen(item.id) },
+                        onLongClick = { selection.toggle(item.id) },
+                        onEdit = { onEdit(item.id) },
+                        onDelete = { toaster.show(InboxFormats.deleted(item), store.inbox.delete(item.id)) },
+                        onMove = { target -> toaster.show(InboxFormats.moved(target), store.inbox.moveTo(item.id, target)) },
+                    )
+                }
+                if (!selecting) addRowItem(ADD_KEY, pinned) { AddRow("Add item", adding, it) }
             }
         }
-        if (!selecting) AddRow("Add item", adding)
     }
 }
+
+private const val ADD_KEY = "add"
 
 @Composable
 private fun InboxRow(
@@ -184,6 +197,6 @@ private fun InboxRow(
 internal fun MoveToItems(onMove: (MoveTarget) -> Unit) {
     GoyoMenuGroup("Move to")
     GoyoMenuItem("Task", { onMove(MoveTarget.Task) }, Lucide.ListChecks)
-    GoyoMenuItem("Plan", { onMove(MoveTarget.Plan) }, Lucide.CalendarDays)
+    GoyoMenuItem("Appointment", { onMove(MoveTarget.Appointment) }, Lucide.CalendarCheck)
     GoyoMenuItem("Memo", { onMove(MoveTarget.Memo) }, Lucide.NotebookPen)
 }

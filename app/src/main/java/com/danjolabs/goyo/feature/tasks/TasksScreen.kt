@@ -2,19 +2,26 @@ package com.danjolabs.goyo.feature.tasks
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.Alignment
+import com.danjolabs.goyo.ui.components.InlineAddState
+import com.danjolabs.goyo.ui.components.ListDrag
+import com.danjolabs.goyo.ui.components.detectLongPressDrag
+import com.danjolabs.goyo.ui.components.StickyAddList
+import com.danjolabs.goyo.ui.components.addRowItem
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -86,9 +93,11 @@ fun TasksScreen(
 }
 
 /**
- * The state tabs. The persona chips show the app-wide persona filter (the drawer's Personas).
+ * The state tabs, side by side in a pager: tap a tab or swipe the list sideways. The persona chips show the
+ * app-wide persona filter (the drawer's Personas).
  * Multi-select (`03-mobile-multi-select-*`): long-press a row and let go (long-press and move still drags);
- * checkboxes replace the complete circles; Delete takes the tasks with their subtasks.
+ * checkboxes replace the complete circles; Delete takes the tasks with their subtasks. Swiping between tabs is off
+ * while selecting or adding.
  */
 @Composable
 private fun TaskListScreen(
@@ -100,14 +109,16 @@ private fun TaskListScreen(
     val store = LocalGoyoStore.current
     val nav = LocalAppNavigator.current
     val toaster = LocalToaster.current
-    var tab by rememberSaveable { mutableStateOf(initialTab) }
+    val pager = rememberPagerState(initialPage = initialTab.ordinal) { TaskTab.entries.size }
+    val tab = TaskTab.entries[pager.currentPage]
     var sort by rememberSaveable { mutableStateOf(SortMode.Custom) }
     val personaId = store.personaFilter
     var sortMenu by remember { mutableStateOf(false) }
     val today = store.today()
+    val scope = rememberCoroutineScope()
     LaunchedEffect(nav.request) {
         if (nav.request == OpenRequest.ArchivedTasks) {
-            tab = TaskTab.Archived
+            pager.scrollToPage(TaskTab.Archived.ordinal)
             nav.request = null
         }
     }
@@ -119,13 +130,6 @@ private fun TaskListScreen(
     val selecting = selection.active
     BackHandler(selecting) { selection.clear() }
     LaunchedEffect(selecting) { if (selecting) add.cancel() }
-
-    val groups = TaskLists.groups(store.tasks.items, tab, sort, personaId, today)
-    val listState = rememberLazyListState()
-    val drag = remember(listState) { ListDrag(listState) }
-    val scope = rememberCoroutineScope()
-    val haptics = LocalHapticFeedback.current
-    val dragKeys by rememberUpdatedState(groups.flatMap { g -> g.tasks.map { it.id to TaskLists.dragKey(it, tab, sort) } }.toMap())
 
     fun deleteSelected() {
         val chosen = selection.ids.mapNotNull(store.tasks::get)
@@ -141,6 +145,7 @@ private fun TaskListScreen(
         inboxCount = store.inbox.count,
         header = {
             if (selecting) {
+                val groups = TaskLists.groups(store.tasks.items, tab, sort, personaId, today)
                 SelectionHeader(selection.count, selection::clear, { selection.selectAll(groups.flatMap { g -> g.tasks.map { it.id } }) })
             } else {
                 PageHeader("Tasks")
@@ -149,7 +154,7 @@ private fun TaskListScreen(
         keyboardBar = if (add.editing) ({ InlineAddKeyboardBar(add) }) else null,
         bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
     ) {
-        GoyoTabs(TaskTab.entries.map { it.label }, tab.ordinal, { tab = TaskTab.entries[it] })
+        GoyoTabs(TaskTab.entries.map { it.label }, pager.currentPage, { scope.launch { pager.animateScrollToPage(it) } })
         TaskFilterBar(
             personas = store.tasks.personas,
             personaId = personaId,
@@ -160,64 +165,122 @@ private fun TaskListScreen(
             onSortMenu = { sortMenu = it },
             chipScroll = chipScroll,
         )
+        HorizontalPager(
+            pager,
+            Modifier.fillMaxWidth().weight(1f),
+            userScrollEnabled = !selecting && !add.editing,
+            key = { TaskTab.entries[it].name },
+            verticalAlignment = Alignment.Top,
+        ) { page ->
+            TaskTabPage(
+                tab = TaskTab.entries[page],
+                sort = sort,
+                personaId = personaId,
+                selection = selection,
+                add = add,
+                onOpen = onOpen,
+            )
+        }
+    }
+}
+
+/** One state tab's list: its one-time hint, the rows by group, and the add row (Open and Due). */
+@Composable
+private fun TaskTabPage(
+    tab: TaskTab,
+    sort: SortMode,
+    personaId: Long?,
+    selection: Selection,
+    add: InlineAddState,
+    onOpen: (Long) -> Unit,
+) {
+    val store = LocalGoyoStore.current
+    val toaster = LocalToaster.current
+    val today = store.today()
+    val selecting = selection.active
+    val groups = TaskLists.groups(store.tasks.items, tab, sort, personaId, today)
+    val listState = rememberLazyListState()
+    val drag = remember(listState) { ListDrag(listState) }
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val dragKeys by rememberUpdatedState(groups.flatMap { g -> g.tasks.map { it.id to TaskLists.dragKey(it, tab, sort) } }.toMap())
+
+    // The add row's key and index in the list, counting section labels.
+    var addKey: String? = null
+    var addIndex = 0
+    if (!selecting) {
+        var i = 0
+        for (g in groups) {
+            if (g.label != null) i++
+            i += g.tasks.size
+            if (g.addRow) { addKey = "add:${g.key}"; addIndex = i; break }
+        }
+    }
+    val addLabel = if (tab == TaskTab.Due) "Add task due today" else "Add task"
+
+    Column(Modifier.fillMaxSize()) {
         tab.hint?.let { OneTimeHint(it, tab.hintKey, store.dismissedHints) }
-        LazyColumn(Modifier.weight(1f), state = listState) {
-            groups.forEach { group ->
-                if (group.label != null) {
-                    item(key = "sec:${group.key}", contentType = "sec") {
-                        SectionLabel(group.label, Modifier.animateItem(), destructive = group.late)
+        StickyAddList(
+            listState, addKey, addIndex, add,
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            addRow = { AddRow(addLabel, add, it) },
+        ) { pinned ->
+            LazyColumn(Modifier.fillMaxSize(), state = listState) {
+                groups.forEach { group ->
+                    if (group.label != null) {
+                        item(key = "sec:${group.key}", contentType = "sec") {
+                            SectionLabel(group.label, Modifier.animateItem(), destructive = group.late)
+                        }
+                    }
+                    items(group.tasks, key = { it.id }, contentType = { "task" }) { task ->
+                        val dragging = drag.key == task.id
+                        val key = dragKeys[task.id]
+                        TaskListRow(
+                            task = task,
+                            tab = tab,
+                            store = store,
+                            toaster = toaster,
+                            onOpen = { if (selecting) selection.toggle(task.id) else onOpen(task.id) },
+                            picked = selection.picked(task.id),
+                            onLongClick = if (key == null) ({ selection.toggle(task.id) }) else null,
+                            lifted = dragging,
+                            modifier = if (dragging) {
+                                Modifier.zIndex(1f).graphicsLayer { translationY = drag.displacement }
+                            } else {
+                                Modifier.animateItem()
+                            },
+                            gesture = if (key == null) Modifier else Modifier.pointerInput(task.id, key) {
+                                detectLongPressDrag(
+                                    onStart = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        drag.start(task.id, key)
+                                    },
+                                    onDrag = { _, d ->
+                                        drag.drag(d.y, { dragKeys[it] }) { from, to ->
+                                            val first = listState.firstVisibleItemIndex
+                                            val firstOffset = listState.firstVisibleItemScrollOffset
+                                            store.tasks.reorder(from, to)
+                                            // Keep the list still when the first visible row is the one that moved.
+                                            scope.launch { listState.scrollToItem(first, firstOffset) }
+                                        }
+                                    },
+                                    onEnd = { drag.end() },
+                                    onRelease = { selection.toggle(task.id) },
+                                )
+                            },
+                        )
+                    }
+                    if (group.addRow && !selecting) {
+                        addRowItem("add:${group.key}", pinned, { Modifier.animateItem() }) { AddRow(addLabel, add, it) }
                     }
                 }
-                items(group.tasks, key = { it.id }, contentType = { "task" }) { task ->
-                    val dragging = drag.key == task.id
-                    val key = dragKeys[task.id]
-                    TaskListRow(
-                        task = task,
-                        tab = tab,
-                        store = store,
-                        toaster = toaster,
-                        onOpen = { if (selecting) selection.toggle(task.id) else onOpen(task.id) },
-                        picked = selection.picked(task.id),
-                        onLongClick = if (key == null) ({ selection.toggle(task.id) }) else null,
-                        lifted = dragging,
-                        modifier = if (dragging) {
-                            Modifier.zIndex(1f).graphicsLayer { translationY = drag.displacement }
-                        } else {
-                            Modifier.animateItem()
-                        },
-                        gesture = if (key == null) Modifier else Modifier.pointerInput(task.id, key) {
-                            detectLongPressDrag(
-                                onStart = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    drag.start(task.id, key)
-                                },
-                                onDrag = { _, d ->
-                                    drag.drag(d.y, { dragKeys[it] }) { from, to ->
-                                        val first = listState.firstVisibleItemIndex
-                                        val firstOffset = listState.firstVisibleItemScrollOffset
-                                        store.tasks.reorder(from, to)
-                                        // Keep the list still when the first visible row is the one that moved.
-                                        scope.launch { listState.scrollToItem(first, firstOffset) }
-                                    }
-                                },
-                                onEnd = { drag.end() },
-                                onRelease = { selection.toggle(task.id) },
-                            )
-                        },
-                    )
-                }
-                if (group.addRow && !selecting) {
-                    item(key = "add:${group.key}", contentType = "add") {
-                        AddRow(if (tab == TaskTab.Due) "Add task due today" else "Add task", add, Modifier.animateItem())
+                if (tab != TaskTab.Due && groups.all { it.tasks.isEmpty() }) {
+                    item(key = "empty") {
+                        Text(
+                            "No tasks in ${tab.label}", Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp),
+                            style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center,
+                        )
                     }
-                }
-            }
-            if (tab != TaskTab.Due && groups.all { it.tasks.isEmpty() }) {
-                item(key = "empty") {
-                    Text(
-                        "No tasks in ${tab.label}", Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp),
-                        style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center,
-                    )
                 }
             }
         }
@@ -281,49 +344,4 @@ private fun TaskListRow(
             else -> null
         },
     )
-}
-
-/**
- * Long-press reorder in a LazyColumn. The dragged row follows the finger; when its centre passes over a row with
- * the same drag key, the two swap in the custom order and the list re-lays out around it.
- */
-@Stable
-private class ListDrag(private val list: LazyListState) {
-    var key by mutableStateOf<Long?>(null)
-        private set
-    private var group: String? = null
-    private var initialOffset = 0
-    private var delta by mutableFloatStateOf(0f)
-
-    private fun info(k: Any?) = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == k }
-
-    /** How far the dragged row is drawn from where the list lays it out. */
-    val displacement: Float
-        get() = info(key)?.let { initialOffset + delta - it.offset } ?: 0f
-
-    fun start(id: Long, dragGroup: String): Boolean {
-        val item = info(id) ?: return false
-        key = id
-        group = dragGroup
-        initialOffset = item.offset
-        delta = 0f
-        return true
-    }
-
-    fun drag(dy: Float, groupOf: (Long) -> String?, onMove: (from: Long, to: Long) -> Unit) {
-        delta += dy
-        val current = info(key) ?: return
-        val middle = current.offset + displacement + current.size / 2f
-        val target = list.layoutInfo.visibleItemsInfo.firstOrNull {
-            it.key != current.key && it.key is Long && middle.toInt() in it.offset..(it.offset + it.size) &&
-                groupOf(it.key as Long) == group
-        } ?: return
-        onMove(current.key as Long, target.key as Long)
-    }
-
-    fun end() {
-        key = null
-        group = null
-        delta = 0f
-    }
 }

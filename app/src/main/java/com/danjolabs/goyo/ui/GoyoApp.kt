@@ -13,10 +13,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.LocalGoyoStore
+import com.danjolabs.goyo.feature.appointments.AppointmentsScreen
 import com.danjolabs.goyo.feature.inbox.InboxScreen
 import com.danjolabs.goyo.feature.memos.MemosScreen
-import com.danjolabs.goyo.feature.placeholder.PlaceholderScreen
 import com.danjolabs.goyo.feature.tasks.TasksScreen
+import com.danjolabs.goyo.feature.today.TodayScreen
 import com.danjolabs.goyo.ui.components.AppNavigator
 import com.danjolabs.goyo.ui.components.Destination
 import com.danjolabs.goyo.ui.components.LocalAppNavigator
@@ -51,7 +52,8 @@ fun GoyoApp(store: GoyoStore, start: Destination = Destination.Today, navigator:
                             Destination.Inbox -> InboxScreen()
                             Destination.Tasks -> TasksScreen()
                             Destination.Memos -> MemosScreen()
-                            Destination.Today, Destination.Agenda -> PlaceholderScreen(d)
+                            Destination.Today -> TodayScreen()
+                            Destination.Appointments -> AppointmentsScreen()
                         }
                     }
                 }

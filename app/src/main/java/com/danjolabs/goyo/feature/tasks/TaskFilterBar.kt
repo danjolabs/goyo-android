@@ -47,17 +47,18 @@ const val PERSONA_CHIPS_TAG = "tasks.personaChips"
 /**
  * `.mfilter`: All | persona chips | sort. Only the chips scroll; their edges fade when more lies beyond
  * (`.pscroll.more`, `.more.mid`). The sort button opens the sort menu and is shaded while it is open or
- * while a sort other than Custom order is on (`.sortbtn.on`).
+ * while a sort other than Custom order is on (`.sortbtn.on`). With a null [sort] the bar has no sort button
+ * (Appointments' persona bar, `mfilter({ nosort: true })`).
  */
 @Composable
 fun TaskFilterBar(
     personas: List<Persona>,
     personaId: Long?,
     onPersona: (Long?) -> Unit,
-    sort: SortMode,
-    onSort: (SortMode) -> Unit,
-    sortMenuOpen: Boolean,
-    onSortMenu: (Boolean) -> Unit,
+    sort: SortMode?,
+    onSort: (SortMode) -> Unit = {},
+    sortMenuOpen: Boolean = false,
+    onSortMenu: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
     chipScroll: ScrollState = rememberScrollState(),
 ) {
@@ -65,7 +66,7 @@ fun TaskFilterBar(
     Column(modifier.fillMaxWidth()) {
         Row(
             // 48 dp chips with 2.5 dp around them keep the canvas's 53 px bar (6 + 40 + 6 + rule).
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = if (sort != null) 4.dp else 16.dp, top = 2.dp, bottom = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -86,7 +87,7 @@ fun TaskFilterBar(
                     )
                 }
             }
-            Box {
+            if (sort != null) Box {
                 val on = sortMenuOpen || sort != SortMode.Custom
                 Box(
                     Modifier.size(GoyoDimens.targetMin).clickable(role = Role.Button, onClickLabel = "Sort") { onSortMenu(true) },

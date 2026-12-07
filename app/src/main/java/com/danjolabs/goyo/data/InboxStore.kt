@@ -39,7 +39,7 @@ class InboxStore(private val store: GoyoStore) {
         val restore = delete(id)
         val undoTarget: () -> Unit = when (target) {
             MoveTarget.Task -> store.tasks.addFromText(item.title, item.body).let { t -> { store.tasks.remove(t.id) } }
-            MoveTarget.Plan -> store.plans.addFromText(item.title, item.body).let { p -> { store.plans.remove(p.id) } }
+            MoveTarget.Appointment -> store.appointments.addFromText(item.title, item.body).let { g -> { store.appointments.remove(g.id) } }
             MoveTarget.Memo -> store.memos.addFromText(item.title, item.body).let { m -> { store.memos.remove(m.id) } }
         }
         return { undoTarget(); restore() }
@@ -82,7 +82,7 @@ class InboxStore(private val store: GoyoStore) {
     }
 }
 
-enum class MoveTarget { Task, Plan, Memo }
+enum class MoveTarget { Task, Appointment, Memo }
 
 /**
  * Which item the item page shows after the one at [removedIndex] was moved or deleted, given the inbox now has
