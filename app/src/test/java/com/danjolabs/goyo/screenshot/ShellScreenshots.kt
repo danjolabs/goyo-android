@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -21,7 +20,6 @@ import com.danjolabs.goyo.ui.components.GoyoChip
 import com.danjolabs.goyo.ui.components.GoyoIconButton
 import com.danjolabs.goyo.ui.components.GoyoSwitch
 import com.danjolabs.goyo.ui.components.GoyoTabs
-import com.danjolabs.goyo.ui.components.OneTimeHint
 import com.danjolabs.goyo.ui.components.PagerDots
 import com.danjolabs.goyo.ui.components.PersonaDot
 import com.danjolabs.goyo.ui.components.SectionLabel
@@ -65,7 +63,6 @@ class ShellScreenshots {
             Column {
                 BackHeader(onBack = {}, center = "12 of 37", actions = { GoyoIconButton(Lucide.Share2, "Share", {}) })
                 GoyoTabs(listOf("Open", "Due", "Done", "Archived"), 1, {})
-                OneTimeHint("Long-press a task to reorder it.", "demo", mutableStateListOf())
                 SectionLabel("Overdue · 2", destructive = true)
                 SectionLabel("Fri 11 Dec · in 8 days")
                 Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -9,18 +9,12 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** The state tabs (IA §5.3). Open is the model's `open`; Archived is its `archive`. */
-enum class TaskTab(val label: String, val hint: String?) {
-    Open(
-        "Open",
-        "Tasks without a deadline, in your own order: long-press and drag to move one. Set a deadline on a task to move it to Due.",
-    ),
-    Due("Due", "Overdue tasks sit on top, then each deadline day. Long-press and drag to reorder within a day."),
-    Done("Done", null),
-    Archived("Archived", "Set aside for now, parts and all. Restore keeps the deadline, so a task may come back as overdue."),
+enum class TaskTab(val label: String) {
+    Open("Open"),
+    Due("Due"),
+    Done("Done"),
+    Archived("Archived"),
     ;
-
-    /** Key for the one-time hint in `GoyoStore.dismissedHints`. */
-    val hintKey: String get() = "tasks.$name"
 
     fun holds(state: TaskState): Boolean = when (this) {
         Open -> state == TaskState.Open

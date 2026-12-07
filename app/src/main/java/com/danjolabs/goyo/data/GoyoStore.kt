@@ -2,7 +2,6 @@ package com.danjolabs.goyo.data
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
@@ -29,9 +28,6 @@ class GoyoStore(val clock: Clock = Clock.systemDefaultZone()) {
     val appointments = AppointmentStore(this)
     val inbox = InboxStore(this)
 
-    /** One-time hints the user has closed (design README, "one-time tab hints"). */
-    val dismissedHints: SnapshotStateList<String> = mutableStateListOf()
-
     /** The drawer's persona filter (null = All). The Tasks chips show and set the same filter. */
     var personaFilter by mutableStateOf<Long?>(null)
 
@@ -48,7 +44,6 @@ class GoyoStore(val clock: Clock = Clock.systemDefaultZone()) {
         appointmentGroups = appointments.groups.toList(),
         appointments = appointments.items.toList(),
         inbox = inbox.items.toList(),
-        dismissedHints = dismissedHints.toList(),
         groupView = appointments.view,
     )
 
@@ -62,7 +57,6 @@ class GoyoStore(val clock: Clock = Clock.systemDefaultZone()) {
         appointments.groups.addAll(data.appointmentGroups)
         appointments.items.addAll(data.appointments)
         inbox.items.addAll(data.inbox)
-        dismissedHints.addAll(data.dismissedHints)
         appointments.view = data.groupView
         val maxId = (
             data.personas.map { it.id } + data.tasks.flatMap { t -> listOf(t.id) + t.subtasks.map { it.id } } +
@@ -89,7 +83,6 @@ class GoyoStore(val clock: Clock = Clock.systemDefaultZone()) {
         appointments.groups.clear()
         appointments.items.clear()
         inbox.items.clear()
-        dismissedHints.clear()
     }
 
     /**

@@ -35,7 +35,6 @@ data class GoyoData(
     val appointmentGroups: List<AppointmentGroup> = emptyList(),
     val appointments: List<Appointment> = emptyList(),
     val inbox: List<InboxItem> = emptyList(),
-    val dismissedHints: List<String> = emptyList(),
     /** The group page's Summary / Timeline choice (spec §5.4: remembered per device). */
     val groupView: GroupView = GroupView.Summary,
 ) {

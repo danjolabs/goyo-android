@@ -18,7 +18,6 @@ class GoyoPersistenceTest {
 
     @Test fun samplesSurviveASaveAndLoad() {
         val store = GoyoStore.withSamples(GoyoStore.CanvasClock).apply {
-            dismissedHints.add("tasks.open")
             appointments.view = GroupView.Timeline
             tasks.add("Timed", deadline = LocalDate.of(2026, 12, 4)).let { t -> tasks.update(t.id) { it.copy(dueTime = java.time.LocalTime.of(9, 30)) } }
         }

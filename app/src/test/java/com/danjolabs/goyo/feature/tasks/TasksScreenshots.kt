@@ -35,28 +35,26 @@ import org.robolectric.annotation.GraphicsMode
 class TasksScreenshots {
     @get:Rule val rule = createComposeRule()
 
-    private fun GoyoStore.dismissHints(vararg tabs: TaskTab) = tabs.forEach { dismissedHints.add(it.hintKey) }
-
     @Test fun stateTabsA_noDeadlineFirstVisit() {
         rule.setGoyo { TasksScreen() }
         rule.shoot("03-mobile-state-tabs-a")
     }
 
     @Test fun stateTabsB_sortMenu() {
-        val store = canvasStore().apply { dismissHints(TaskTab.Open) }
+        val store = canvasStore()
         rule.setGoyo(store) { TasksScreen() }
         rule.onNodeWithContentDescription("Sort").performClick()
         rule.shoot("03-mobile-state-tabs-b")
     }
 
     @Test fun stateTabsC_due() {
-        val store = canvasStore().apply { dismissHints(TaskTab.Due) }
+        val store = canvasStore()
         rule.setGoyo(store) { TasksScreen(initialTab = TaskTab.Due) }
         rule.shoot("03-mobile-state-tabs-c")
     }
 
     @Test @Config(qualifiers = PHONE_DARK) fun stateTabsC_dueDark() {
-        val store = canvasStore().apply { dismissHints(TaskTab.Due) }
+        val store = canvasStore()
         rule.setGoyo(store, dark = true) { TasksScreen(initialTab = TaskTab.Due) }
         rule.shoot("03-mobile-state-tabs-c-dark")
     }
@@ -73,7 +71,6 @@ class TasksScreenshots {
 
     @Test fun stateTabsF_manyPersonas() {
         val store = canvasStore().apply {
-            dismissHints(TaskTab.Open)
             tasks.personas.addAll(
                 listOf(
                     Persona(4, "Health", PersonaColor.Green),

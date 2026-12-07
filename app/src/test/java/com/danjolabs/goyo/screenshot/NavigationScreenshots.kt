@@ -63,7 +63,6 @@ class NavigationScreenshots {
     }
 
     @Test fun tasksMultiSelect() {
-        store.dismissedHints.add("tasks.Open")
         app(Destination.Tasks)
         longPress("Set up the new NAS")
         rule.onNodeWithText("Clean up the shared drive").performClick()

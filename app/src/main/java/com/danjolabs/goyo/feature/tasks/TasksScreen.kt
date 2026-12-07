@@ -52,7 +52,6 @@ import com.danjolabs.goyo.ui.components.DestinationScaffold
 import com.danjolabs.goyo.ui.components.GoyoTabs
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
 import com.danjolabs.goyo.ui.components.LocalToaster
-import com.danjolabs.goyo.ui.components.OneTimeHint
 import com.danjolabs.goyo.ui.components.PageHeader
 import com.danjolabs.goyo.ui.components.SectionLabel
 import com.danjolabs.goyo.ui.components.Toaster
@@ -219,7 +218,6 @@ private fun TaskTabPage(
     val addLabel = if (tab == TaskTab.Due) "Add task due today" else "Add task"
 
     Column(Modifier.fillMaxSize()) {
-        tab.hint?.let { OneTimeHint(it, tab.hintKey, store.dismissedHints) }
         StickyAddList(
             listState, addKey, addIndex, add,
             modifier = Modifier.fillMaxWidth().weight(1f),

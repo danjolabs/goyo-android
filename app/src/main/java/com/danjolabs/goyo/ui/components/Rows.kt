@@ -271,26 +271,6 @@ fun GoyoTabs(items: List<String>, selected: Int, onSelect: (Int) -> Unit, modifi
 }
 
 /**
- * `.mhint`: a one-time grey hint line under a filter bar, with ✕ to close it for good. Pass the store's
- * dismissed-hint list as [dismissed]; the hint hides once [key] is in it.
- */
-@Composable
-fun OneTimeHint(text: String, key: String, dismissed: MutableList<String>, modifier: Modifier = Modifier) {
-    if (key in dismissed) return
-    val c = Goyo.colors
-    Column(modifier.fillMaxWidth().background(c.muted)) {
-        Row(
-            Modifier.fillMaxWidth().defaultMinSize(minHeight = 44.dp).padding(start = 16.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(text, Modifier.weight(1f).padding(vertical = 6.dp), style = Goyo.type.caption, color = c.mutedForeground)
-            GoyoIconButton(Lucide.X, "Close hint", { dismissed.add(key) }, emphasis = false, width = 40.dp, height = 40.dp)
-        }
-        Hairline()
-    }
-}
-
-/**
  * `.pager`: position dots. Up to 7 items every dot shows; past 7 a 7-dot window follows the current item and the
  * dots at its edges shrink to 0.7 and 0.45 when more items lie beyond them.
  */
