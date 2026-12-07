@@ -17,7 +17,7 @@ import com.danjolabs.goyo.feature.appointments.AppointmentsScreen
 import com.danjolabs.goyo.feature.inbox.InboxScreen
 import com.danjolabs.goyo.feature.memos.MemosScreen
 import com.danjolabs.goyo.feature.tasks.TasksScreen
-import com.danjolabs.goyo.feature.today.TodayScreen
+import com.danjolabs.goyo.feature.overview.OverviewScreen
 import com.danjolabs.goyo.ui.components.AppNavigator
 import com.danjolabs.goyo.ui.components.Destination
 import com.danjolabs.goyo.ui.components.LocalAppNavigator
@@ -31,7 +31,7 @@ import com.danjolabs.goyo.ui.components.Toaster
  * The ☰ drawer draws over everything.
  */
 @Composable
-fun GoyoApp(store: GoyoStore, start: Destination = Destination.Today, navigator: AppNavigator = remember { AppNavigator(start) }) {
+fun GoyoApp(store: GoyoStore, start: Destination = Destination.Overview, navigator: AppNavigator = remember { AppNavigator(start) }) {
     val toaster = remember { Toaster() }
     val states = rememberSaveableStateHolder()
     CompositionLocalProvider(
@@ -45,14 +45,14 @@ fun GoyoApp(store: GoyoStore, start: Destination = Destination.Today, navigator:
                 navigator.settingsOpen -> SettingsScreen(onBack = { navigator.settingsOpen = false })
                 searchFrom != null -> SearchScreen(searchFrom, onClose = { navigator.searchFrom = null })
                 else -> {
-                    BackHandler(enabled = navigator.current != Destination.Today) { navigator.select(Destination.Today) }
+                    BackHandler(enabled = navigator.current != Destination.Overview) { navigator.select(Destination.Overview) }
                     val d = navigator.current
                     states.SaveableStateProvider(d.name) {
                         when (d) {
                             Destination.Inbox -> InboxScreen()
                             Destination.Tasks -> TasksScreen()
                             Destination.Memos -> MemosScreen()
-                            Destination.Today -> TodayScreen()
+                            Destination.Overview -> OverviewScreen()
                             Destination.Appointments -> AppointmentsScreen()
                         }
                     }

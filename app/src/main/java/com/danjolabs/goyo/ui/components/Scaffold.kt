@@ -74,7 +74,7 @@ class AppNavigator(initial: Destination, private val onChange: (Destination) -> 
     }
 }
 
-val LocalAppNavigator = staticCompositionLocalOf { AppNavigator(Destination.Today) }
+val LocalAppNavigator = staticCompositionLocalOf { AppNavigator(Destination.Overview) }
 
 /**
  * A destination's screen: [header], the content, and the bottom nav (`mshell` on the canvas).

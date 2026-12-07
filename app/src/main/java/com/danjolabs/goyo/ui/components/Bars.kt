@@ -52,7 +52,7 @@ import com.danjolabs.goyo.ui.theme.GoyoDimens
 enum class Destination(val label: String, val icon: ImageVector) {
     Inbox("Inbox", Lucide.Inbox),
     Tasks("Tasks", Lucide.ListChecks),
-    Today("Today", Lucide.House),
+    Overview("Today", Lucide.House),
     Appointments("Appointments", Lucide.CalendarCheck),
     Memos("Memos", Lucide.NotebookPen),
 }
@@ -210,7 +210,7 @@ fun BottomNav(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (d == Destination.Today) {
+                    if (d == Destination.Overview) {
                         HomeButton(on)
                     } else {
                         val pillBg = if (on) c.muted else Color.Transparent

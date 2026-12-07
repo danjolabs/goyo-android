@@ -1,4 +1,4 @@
-package com.danjolabs.goyo.feature.today
+package com.danjolabs.goyo.feature.overview
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -64,7 +64,7 @@ private fun hourY(h: Float): Dp = (h * HOUR_DP + GRID_TOP_DP).dp
  */
 @Composable
 fun DayColumn(
-    state: TodayState,
+    state: OverviewState,
     day: LocalDate,
     now: LocalDateTime,
     timed: List<Task>,
@@ -140,7 +140,7 @@ private fun Strip(label: String, content: @Composable androidx.compose.foundatio
 /** The scrolling 24-hour grid. */
 @Composable
 private fun HourGrid(
-    state: TodayState,
+    state: OverviewState,
     day: LocalDate,
     now: LocalDateTime,
     timed: List<Task>,
@@ -163,7 +163,7 @@ private fun HourGrid(
             // Hour labels sit on their line, on the background so the line stops short of them.
             for (h in 0..23) {
                 Text(
-                    TodayFormats.hour(h),
+                    OverviewFormats.hour(h),
                     Modifier
                         .offset(x = 6.dp, y = hourY(h.toFloat()) - 8.dp)
                         .height(16.dp)
@@ -226,7 +226,7 @@ private fun TimedTask(task: Task, onClick: () -> Unit) {
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TaskMark(task, onClick, Modifier.weight(1f, fill = false).background(c.background), at = TodayFormats.time(time))
+        TaskMark(task, onClick, Modifier.weight(1f, fill = false).background(c.background), at = OverviewFormats.time(time))
         Spacer(Modifier.width(12.dp))
     }
 }
@@ -273,7 +273,7 @@ private fun NowLine(now: LocalDateTime) {
     Box(Modifier.offset(x = GUTTER, y = y - 1.dp).fillMaxWidth().height(2.dp).background(c.today))
     Box(Modifier.offset(x = GUTTER - 4.dp, y = y - 4.dp).size(8.dp).background(c.today, CircleShape))
     Text(
-        TodayFormats.time(now.toLocalTime()),
+        OverviewFormats.time(now.toLocalTime()),
         Modifier.offset(x = 2.dp, y = y - 7.dp).background(c.background).padding(horizontal = 1.dp),
         style = Goyo.type.badge.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp),
         color = c.today,

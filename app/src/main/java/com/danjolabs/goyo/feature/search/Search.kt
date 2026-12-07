@@ -29,7 +29,7 @@ object Search {
         Destination.Tasks -> SearchStore.Tasks
         Destination.Memos -> SearchStore.Memos
         Destination.Appointments -> SearchStore.Appointments
-        Destination.Today -> null
+        Destination.Overview -> null
     }
 
     fun find(store: GoyoStore, query: String, where: SearchStore): List<SearchHit> {

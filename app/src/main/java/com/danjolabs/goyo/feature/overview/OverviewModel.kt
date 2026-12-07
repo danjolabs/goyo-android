@@ -1,4 +1,4 @@
-package com.danjolabs.goyo.feature.today
+package com.danjolabs.goyo.feature.overview
 
 import com.danjolabs.goyo.data.Task
 import com.danjolabs.goyo.data.TaskState
@@ -16,7 +16,7 @@ import java.util.Locale
  * Calendar layout for Today's week strip and month (canvas `hweek`): Sunday first, like the sidebar calendar.
  * Plain Kotlin, so it is unit tested.
  */
-object TodayCalendar {
+object OverviewCalendar {
     /** Weekday initials over the strip: S M T W T F S. */
     val weekdayInitials: List<String> = listOf("S", "M", "T", "W", "T", "F", "S")
 
@@ -53,7 +53,7 @@ object TodayCalendar {
 }
 
 /** Date wording on Today. English only for now, as on the canvas. */
-object TodayFormats {
+object OverviewFormats {
     private val time = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 
     /** "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd". */
@@ -86,13 +86,13 @@ object TodayFormats {
  * The Tasks page of the carousel for one day (canvas `HTASKS`): **Overdue** (only when the day is today) and
  * **Due** (that day's deadline). No counts and no dates in the sections; the week strip already names the day.
  */
-data class TodayTaskPage(val overdue: List<Task>, val due: List<Task>) {
+data class OverviewTaskPage(val overdue: List<Task>, val due: List<Task>) {
     /** "Tasks 3" on the carousel title: open tasks shown. Done ones are listed but not counted. */
     val openCount: Int get() = overdue.size + due.count { it.completedAt == null }
 }
 
 /** Which tasks Today shows where. Plain Kotlin, so it is unit tested. */
-object TodayTasks {
+object OverviewTasks {
     private fun Task.isDone() = completedAt != null
 
     /** Tasks due on [day], archived ones left out; done ones stay (struck through). */
@@ -109,11 +109,11 @@ object TodayTasks {
         .thenBy { it.order }
 
     /** The carousel's Tasks page for [day]. Overdue is today's only: most late first, then the custom order. */
-    fun page(tasks: List<Task>, day: LocalDate, today: LocalDate): TodayTaskPage {
+    fun page(tasks: List<Task>, day: LocalDate, today: LocalDate): OverviewTaskPage {
         val overdue = if (day != today) emptyList() else tasks
             .filter { it.state(today) == TaskState.Backlog }
             .sortedWith(compareBy<Task> { it.deadline }.thenBy { it.order })
-        return TodayTaskPage(overdue, dueOn(tasks, day).sortedWith(dueOrder))
+        return OverviewTaskPage(overdue, dueOn(tasks, day).sortedWith(dueOrder))
     }
 
     /** Tasks due at a time on [day], for the hour grid, by time. */

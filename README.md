@@ -1,6 +1,6 @@
 # Goyo for Android
 
-Jetpack Compose prototype of Goyo's mobile screens: Inbox, Tasks and Memos. Today and Agenda are placeholders.
+Jetpack Compose prototype of Goyo's mobile screens: Inbox, Tasks, Today (`feature/overview`), Appointments and Memos.
 
 ## Design source
 
@@ -18,7 +18,7 @@ Today's date on the canvas is Thu 3 Dec 2026. `GoyoStore.CanvasClock` pins the a
 | `ui/theme` | Tokens: `Goyo.colors`, `Goyo.type`, `GoyoDimens`. Pretendard is bundled in `res/font`. |
 | `ui/icons/Lucide.kt` | Lucide icons generated from the canvas by `tools/gen_icons.py`. Don't edit it by hand. Put extra icons in your own file. |
 | `ui/components` | Shared pieces: `PageHeader` (☰ · title · search), `SelectionHeader` + `SelectionBar` + `Selection` (multi-select), `BackHeader`, `BottomNav` (with `CountBadge`), `DestinationScaffold`, `PageScaffold`, `CompactRow`, `SwipeRow`, `GoyoMenu*`, `GoyoTabs`, `GoyoChip`, `PersonaDot`, `SectionLabel`, `AddRow` + `InlineAddState` + `KeyboardBar`, `TitleBodyEditor`, `Toast`/`Toaster`, `OneTimeHint`, `PagerDots`, `BottomBar`, `SplitButton`, `GoyoButton`, `GoyoIconButton`, `GoyoTextField`, `GoyoSwitch` |
-| `ui/GoyoApp.kt` | The shell. It provides the store, the navigator and the toaster, and shows Settings, search and the ☰ drawer over the destinations. Landing is Today. |
+| `ui/GoyoApp.kt` | The shell. It provides the store, the navigator and the toaster, and shows Settings, search and the ☰ drawer over the destinations. Landing is Today (`Destination.Overview`). |
 | `data` | The in-memory model and `GoyoStore`, which has one sub-store per destination. There is no persistence. |
 | `feature/<name>` | One package per destination, plus `shell` (the drawer), `search` and `settings`. |
 

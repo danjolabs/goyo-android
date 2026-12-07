@@ -1,12 +1,12 @@
-package com.danjolabs.goyo.today
+package com.danjolabs.goyo.overview
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.feature.today.CarouselPage
-import com.danjolabs.goyo.feature.today.HOUR_DP
-import com.danjolabs.goyo.feature.today.TodayScreen
-import com.danjolabs.goyo.feature.today.TodayState
-import com.danjolabs.goyo.feature.today.rememberTodayState
+import com.danjolabs.goyo.feature.overview.CarouselPage
+import com.danjolabs.goyo.feature.overview.HOUR_DP
+import com.danjolabs.goyo.feature.overview.OverviewScreen
+import com.danjolabs.goyo.feature.overview.OverviewState
+import com.danjolabs.goyo.feature.overview.rememberOverviewState
 import com.danjolabs.goyo.screenshot.PHONE
 import com.danjolabs.goyo.screenshot.PHONE_DARK
 import com.danjolabs.goyo.screenshot.setGoyo
@@ -30,21 +30,21 @@ import java.time.ZoneId
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = PHONE)
-class TodayScreenshots {
+class OverviewScreenshots {
     @get:Rule val rule = createComposeRule()
 
-    private lateinit var state: TodayState
+    private lateinit var state: OverviewState
 
     private fun today(
-        store: GoyoStore = todayStore(),
+        store: GoyoStore = overviewStore(),
         dark: Boolean = false,
         selected: LocalDate? = null,
         carouselOpen: Boolean = true,
         monthOpen: Boolean = false,
         page: CarouselPage = CarouselPage.Tasks,
     ) = rule.setGoyo(store, dark = dark) {
-        state = rememberTodayState(selected, carouselOpen, monthOpen, page)
-        TodayScreen(state)
+        state = rememberOverviewState(selected, carouselOpen, monthOpen, page)
+        OverviewScreen(state)
     }
 
     /** Scrolls the hour grid so [hour] is at the top, as the canvas does when the month takes the room. */
@@ -77,7 +77,7 @@ class TodayScreenshots {
         today()
         rule.runOnIdle {
             state.pulling = true
-            runBlocking { state.expansion.snapTo(0.4f) } // three of the six rows showing
+            runBlocking { state.snapTo(0.4f) } // three of the six rows showing
         }
         gridFrom(12)
         rule.shoot("01-mobile-week-month-a")
@@ -108,7 +108,7 @@ class TodayScreenshots {
         private val seoul = ZoneId.of("Asia/Seoul")
 
         /** The canvas samples on Thu 3 Dec 2026 at 14:20 (the canvas's now-line). */
-        fun todayStore(): GoyoStore =
+        fun overviewStore(): GoyoStore =
             GoyoStore.withSamples(Clock.fixed(LocalDateTime.of(2026, 12, 3, 14, 20).atZone(seoul).toInstant(), seoul))
     }
 }

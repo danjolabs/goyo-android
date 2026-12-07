@@ -1,7 +1,10 @@
-package com.danjolabs.goyo.feature.today
+package com.danjolabs.goyo.feature.overview
 
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.DragScope
+import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -23,11 +26,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -53,6 +58,9 @@ import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 private val ROW_HEIGHT = 44.dp
+
+/** Release speed (per second) above which a pull counts as a flick and goes the way it was flung. */
+private val FLICK_SPEED = 125.dp
 private val dayName = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
 
 /**
@@ -66,7 +74,7 @@ private val dayName = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
  */
 @Composable
 fun WeekStrip(
-    state: TodayState,
+    state: OverviewState,
     today: LocalDate,
     dotted: Set<LocalDate>,
     modifier: Modifier = Modifier,
@@ -77,13 +85,31 @@ fun WeekStrip(
     val rowPx = with(density) { ROW_HEIGHT.toPx() }
     val selected = state.selected
     val month = YearMonth.from(selected)
-    val grid = TodayCalendar.monthGrid(month)
-    val selRow = TodayCalendar.rowOf(selected)
-    val e = state.expansion.value
+    val grid = OverviewCalendar.monthGrid(month)
+    val selRow = OverviewCalendar.rowOf(selected)
+    val e = state.expansion
 
-    val pull = rememberDraggableState { delta ->
-        val next = (state.expansion.value + delta / (rowPx * (TodayCalendar.MONTH_ROWS - 1))).coerceIn(0f, 1f)
-        scope.launch { state.expansion.snapTo(next) }
+    // The pull moves the strip at once, inside the state's own drag, so no step of it can land after the release's
+    // settle and cancel it (which used to leave the strip stuck part-way open).
+    val pullPx = rowPx * (OverviewCalendar.MONTH_ROWS - 1)
+    // A release faster than this (px/s) goes the way it was flung; slower, to the nearer side.
+    val flickPx = with(density) { FLICK_SPEED.toPx() }
+    val pull = remember(state, pullPx) {
+        object : DraggableState {
+            private val dragScope = object : DragScope {
+                override fun dragBy(pixels: Float) = state.dragBy(pixels / pullPx)
+            }
+
+            override fun dispatchRawDelta(delta: Float) = state.dragBy(delta / pullPx)
+
+            override suspend fun drag(dragPriority: MutatePriority, block: suspend DragScope.() -> Unit) =
+                state.drag(dragPriority) { dragScope.block() }
+        }
+    }
+    // Whatever cut a pull or a settle short, the strip only rests on the week or the month.
+    LaunchedEffect(state) {
+        // Launched, so a pull that takes over (cancelling the settle) doesn't end this watch too.
+        snapshotFlow { state.stranded }.collect { if (it) launch { state.settle(state.monthOpen) } }
     }
     var sideways by remember { mutableFloatStateOf(0f) }
     val swipe = rememberDraggableState { sideways += it }
@@ -93,29 +119,27 @@ fun WeekStrip(
             .fillMaxWidth()
             .draggable(
                 pull, Orientation.Vertical,
-                onDragStarted = { state.pulling = true },
                 onDragStopped = { v ->
-                    state.pulling = false
                     val open = when {
-                        v > 600f -> true
-                        v < -600f -> false
-                        else -> state.expansion.value >= 0.5f
+                        v > flickPx -> true
+                        v < -flickPx -> false
+                        else -> state.expansion >= 0.5f
                     }
-                    state.settle(open)
+                    state.settle(open, velocity = v / pullPx)
                 },
             )
             .draggable(
                 swipe, Orientation.Horizontal,
                 onDragStarted = { sideways = 0f },
                 onDragStopped = {
-                    if (abs(sideways) > rowPx) state.selected = TodayCalendar.step(state.selected, sideways < 0, state.monthOpen)
+                    if (abs(sideways) > rowPx) state.selected = OverviewCalendar.step(state.selected, sideways < 0, state.monthOpen)
                     sideways = 0f
                 },
             ),
     ) {
         Column(Modifier.padding(horizontal = 8.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp)) {
-                TodayCalendar.weekdayInitials.forEach {
+                OverviewCalendar.weekdayInitials.forEach {
                     Text(
                         it, Modifier.weight(1f), style = Goyo.type.caption, color = c.mutedForeground,
                         textAlign = TextAlign.Center,
@@ -123,7 +147,7 @@ fun WeekStrip(
                 }
             }
             // The rows: the picked day's week alone, or the whole month, revealed downwards from that week.
-            val rows = 1f + e * (TodayCalendar.MONTH_ROWS - 1)
+            val rows = 1f + e * (OverviewCalendar.MONTH_ROWS - 1)
             Box(Modifier.fillMaxWidth().height(ROW_HEIGHT * rows).clipToBounds()) {
                 Column(
                     Modifier
