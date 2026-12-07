@@ -1,33 +1,21 @@
 package com.danjolabs.goyo.feature.inbox
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.LazyColumn
-import com.danjolabs.goyo.ui.components.StickyAddList
-import com.danjolabs.goyo.ui.components.addRowItem
-import androidx.compose.runtime.LaunchedEffect
-import com.danjolabs.goyo.ui.components.LocalAppNavigator
-import com.danjolabs.goyo.ui.components.OpenRequest
-import com.danjolabs.goyo.ui.components.Selection
-import com.danjolabs.goyo.ui.components.SelectionBar
-import com.danjolabs.goyo.ui.components.SelectionHeader
-import com.danjolabs.goyo.ui.components.count
-import com.danjolabs.goyo.ui.components.rememberSelection
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.ui.Modifier
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.danjolabs.goyo.data.InboxItem
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.MoveTarget
 import com.danjolabs.goyo.ui.Formats
-import com.danjolabs.goyo.ui.components.AddRow
+import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.CompactRow
 import com.danjolabs.goyo.ui.components.Destination
 import com.danjolabs.goyo.ui.components.DestinationScaffold
@@ -36,12 +24,20 @@ import com.danjolabs.goyo.ui.components.GoyoMenuDivider
 import com.danjolabs.goyo.ui.components.GoyoMenuGroup
 import com.danjolabs.goyo.ui.components.GoyoMenuItem
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
+import com.danjolabs.goyo.ui.components.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.LocalToaster
+import com.danjolabs.goyo.ui.components.OpenRequest
 import com.danjolabs.goyo.ui.components.PageHeader
+import com.danjolabs.goyo.ui.components.Selection
+import com.danjolabs.goyo.ui.components.SelectionBar
+import com.danjolabs.goyo.ui.components.SelectionHeader
 import com.danjolabs.goyo.ui.components.SwipeAction
 import com.danjolabs.goyo.ui.components.SwipeRow
+import com.danjolabs.goyo.ui.components.count
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
+import com.danjolabs.goyo.ui.components.rememberSelection
 import com.danjolabs.goyo.ui.icons.Lucide
+import kotlinx.coroutines.launch
 
 /**
  * Inbox (canvas `02-mobile-list-*`, `02-mobile-item-page-*`, `02-mobile-multi-select-*`). Shows the list, the
@@ -84,7 +80,7 @@ fun InboxScreen(initialPageId: Long? = null, initialEditId: Long? = null) {
 /**
  * `02-mobile-list-a…f`: compact rows, ⋮ menu, both swipes, Undo toast and the inline add row. Oldest first, so the
  * newest items sit right above "+ Add item". The add row follows the last item, and sticks above the nav when the
- * list is longer than the screen ([StickyAddList]). The list opens scrolled to the end and follows each new item.
+ * list is longer than the screen ([AddRowList]). The list opens scrolled to the end and follows each new item.
  *
  * Multi-select (`02-mobile-multi-select-*`): long-press a row to pick it; the header becomes "N selected", rows show
  * checkboxes instead of ⋮, swipes and "+ Add item" go away, and the nav gives way to the Delete bar.
@@ -127,32 +123,23 @@ internal fun InboxList(onOpen: (Long) -> Unit, onEdit: (Long) -> Unit, selection
         bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
     ) {
         val rows = store.inbox.items
-        StickyAddList(
-            listState, addKey = if (selecting) null else ADD_KEY, addIndex = rows.size, state = adding,
-            modifier = Modifier.weight(1f),
-            addRow = { AddRow("Add item", adding, it) },
-        ) { pinned ->
-            LazyColumn(Modifier.fillMaxSize(), state = listState) {
-                items(rows, key = { it.id }) { item ->
-                    InboxRow(
-                        item = item,
-                        picked = selection.picked(item.id),
-                        menuOpen = menuFor == item.id,
-                        onMenu = { menuFor = if (it) item.id else null },
-                        onOpen = { if (selecting) selection.toggle(item.id) else onOpen(item.id) },
-                        onLongClick = { selection.toggle(item.id) },
-                        onEdit = { onEdit(item.id) },
-                        onDelete = { toaster.show(InboxFormats.deleted(item), store.inbox.delete(item.id)) },
-                        onMove = { target -> toaster.show(InboxFormats.moved(target), store.inbox.moveTo(item.id, target)) },
-                    )
-                }
-                if (!selecting) addRowItem(ADD_KEY, pinned) { AddRow("Add item", adding, it) }
+        AddRowList("Add item", adding, listState, Modifier.weight(1f), showAddRow = !selecting) {
+            items(rows, key = { it.id }) { item ->
+                InboxRow(
+                    item = item,
+                    picked = selection.picked(item.id),
+                    menuOpen = menuFor == item.id,
+                    onMenu = { menuFor = if (it) item.id else null },
+                    onOpen = { if (selecting) selection.toggle(item.id) else onOpen(item.id) },
+                    onLongClick = { selection.toggle(item.id) },
+                    onEdit = { onEdit(item.id) },
+                    onDelete = { toaster.show(InboxFormats.deleted(item), store.inbox.delete(item.id)) },
+                    onMove = { target -> toaster.show(InboxFormats.moved(target), store.inbox.moveTo(item.id, target)) },
+                )
             }
         }
     }
 }
-
-private const val ADD_KEY = "add"
 
 @Composable
 private fun InboxRow(

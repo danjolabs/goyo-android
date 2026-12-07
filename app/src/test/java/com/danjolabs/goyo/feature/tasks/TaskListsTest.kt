@@ -8,6 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 class TaskListsTest {
     private val store = GoyoStore.withSamples(GoyoStore.CanvasClock)
@@ -16,10 +17,9 @@ class TaskListsTest {
         TaskLists.groups(store.tasks.items, tab, sort, persona, today)
     private fun titles(g: TaskGroup) = g.tasks.map { it.title }
 
-    @Test fun noDeadlineIsOneListInCustomOrderWithAnAddRow() {
+    @Test fun noDeadlineIsOneListInCustomOrder() {
         val g = groups(TaskTab.Open).single()
         assertNull(g.label)
-        assertTrue(g.addRow)
         assertEquals(
             listOf("Fix the bike's back brake", "Set up the new NAS", "Plan Minji's birthday", "Clean up the shared drive", "Reorganise the photo library"),
             titles(g),
@@ -34,14 +34,16 @@ class TaskListsTest {
         )
         assertTrue(gs[0].late)
         assertEquals(listOf("Return the library books", "Submit the expense report"), titles(gs[0]))
-        assertTrue(gs[1].addRow)
         assertEquals(listOf("Send invoice to Acme", "Quarterly report draft"), titles(gs[1]))
     }
 
-    @Test fun todayShowsEvenWhenEmpty() {
+    @Test fun noTodaySectionWhenNothingIsDueToday() {
         val gs = groups(TaskTab.Due, persona = 1) // Personal has nothing due today
-        assertEquals("Today", gs[1].label)
-        assertTrue(gs[1].tasks.isEmpty())
+        assertEquals(listOf("Overdue · 1", "Tomorrow", "Fri 11 Dec · in 8 days"), gs.map { it.label })
+    }
+
+    @Test fun openAndDueEndWithAnAddRow() {
+        assertEquals(listOf(TaskTab.Open, TaskTab.Due), TaskTab.entries.filter { it.adds })
     }
 
     @Test fun doneIsGroupedByCompletionDayNewestFirst() {
@@ -99,6 +101,7 @@ class TaskListsTest {
         assertEquals("archived 12 Oct", TaskLists.archivedText(LocalDateTime.of(2026, 10, 12, 9, 0), d))
         assertEquals("archived 12 Oct 2025", TaskLists.archivedText(LocalDateTime.of(2025, 10, 12, 9, 0), d))
         assertEquals("Due Fri 11 Dec", TaskLists.deadlineChip(d.plusDays(8), d))
+        assertEquals("Due Fri 11 Dec · 17:00", TaskLists.deadlineChip(d.plusDays(8), d, LocalTime.of(17, 0)))
         assertEquals("1 h 30 min", TaskLists.duration(90))
     }
 

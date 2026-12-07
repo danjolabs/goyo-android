@@ -4,6 +4,7 @@ import com.danjolabs.goyo.data.Task
 import com.danjolabs.goyo.data.TaskState
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -15,6 +16,9 @@ enum class TaskTab(val label: String) {
     Done("Done"),
     Archived("Archived"),
     ;
+
+    /** Open and Due end with an add row; Due's adds a task due today. */
+    val adds: Boolean get() = this == Open || this == Due
 
     fun holds(state: TaskState): Boolean = when (this) {
         Open -> state == TaskState.Open
@@ -29,14 +33,13 @@ enum class SortMode(val label: String) { Custom("Custom order"), Recent("Recentl
 
 /**
  * A run of rows under one section label. [label] is null for an unlabelled list. [late] draws the label in
- * `--destructive` (`.sec.late`). [addRow] puts "+ Add task due today" (or "+ Add task") after the rows.
+ * `--destructive` (`.sec.late`).
  */
 data class TaskGroup(
     val key: String,
     val label: String?,
     val tasks: List<Task>,
     val late: Boolean = false,
-    val addRow: Boolean = false,
 )
 
 /** Grouping, sorting and wording for the Tasks lists. Plain Kotlin, so it is unit tested. */
@@ -51,7 +54,7 @@ object TaskLists {
     fun groups(tasks: List<Task>, tab: TaskTab, sort: SortMode, personaId: Long?, today: LocalDate): List<TaskGroup> {
         val shown = tasks.filter { tab.holds(it.state(today)) && (personaId == null || it.personaId == personaId) }
         return when (tab) {
-            TaskTab.Open -> listOf(TaskGroup("open", null, shown.sortedWith(comparator(sort)), addRow = true))
+            TaskTab.Open -> listOf(TaskGroup("open", null, shown.sortedWith(comparator(sort))))
             TaskTab.Due -> dueGroups(shown, sort, today)
             TaskTab.Done -> shown.groupBy { it.completedAt!!.toLocalDate() }.toSortedMap(reverseOrder())
                 .map { (day, ts) ->
@@ -73,10 +76,8 @@ object TaskLists {
             val rows = late.sortedWith(compareBy<Task> { it.deadline }.then(comparator(sort)))
             out += TaskGroup("overdue", "Overdue · ${late.size}", rows, late = true)
         }
-        val byDay = ahead.groupBy { it.deadline!! }.toMutableMap()
-        byDay.putIfAbsent(today, emptyList()) // Today always shows, for its add row.
-        byDay.toSortedMap().forEach { (day, ts) ->
-            out += TaskGroup("due:$day", dueDayLabel(day, today), ts.sortedWith(comparator(sort)), addRow = day == today)
+        ahead.groupBy { it.deadline!! }.toSortedMap().forEach { (day, ts) ->
+            out += TaskGroup("due:$day", dueDayLabel(day, today), ts.sortedWith(comparator(sort)))
         }
         return out
     }
@@ -136,11 +137,16 @@ object TaskLists {
     fun archivedText(at: LocalDateTime, today: LocalDate): String =
         "archived " + at.format(if (at.year == today.year) dayMonth else dayMonthYear)
 
-    /** The tree header's deadline chip: "Due Fri 11 Dec", or "No deadline". */
-    fun deadlineChip(deadline: LocalDate?, today: LocalDate): String =
-        if (deadline == null) "No deadline" else "Due " + weekday(deadline, today)
+    /** The tree header's deadline chip: "Due Fri 11 Dec", "Due Fri 11 Dec · 17:00" with a [dueTime], or "No deadline". */
+    fun deadlineChip(deadline: LocalDate?, today: LocalDate, dueTime: LocalTime? = null): String = when {
+        deadline == null -> "No deadline"
+        dueTime == null -> "Due " + weekday(deadline, today)
+        else -> "Due " + weekday(deadline, today) + " · " + time(dueTime)
+    }
 
     fun time(at: LocalDateTime): String = at.format(time)
+
+    fun time(at: LocalTime): String = at.format(time)
 
     /** "10 min", "1 h", "1 h 30 min". */
     fun duration(minutes: Int): String = when {

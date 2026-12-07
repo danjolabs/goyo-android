@@ -22,13 +22,16 @@ class TaskStore(private val store: GoyoStore) {
     /** A new task with no deadline in the default persona, at the end of the custom order. */
     fun addFromText(title: String, note: String = ""): Task = add(title, note, deadline = null)
 
-    /** A new task in the default persona with [deadline] (Due's "Add task due today" passes today). */
-    fun add(title: String, note: String = "", deadline: LocalDate?): Task =
+    /**
+     * A new task with [deadline] (Due's "Add task due today" passes today) in [personaId] (the persona the list is
+     * filtered to), or the default persona when that is null or no longer exists.
+     */
+    fun add(title: String, note: String = "", deadline: LocalDate?, personaId: Long? = null): Task =
         Task(
             id = store.nextId(),
             title = title,
             note = note,
-            personaId = defaultPersona.id,
+            personaId = personaId?.let(::persona)?.id ?: defaultPersona.id,
             deadline = deadline,
             createdAt = store.now(),
             order = nextOrder(),
@@ -72,6 +75,10 @@ class TaskStore(private val store: GoyoStore) {
     /** Clearing the deadline clears the due time with it. */
     fun setDeadline(id: Long, deadline: LocalDate?): () -> Unit =
         update(id) { it.copy(deadline = deadline, dueTime = it.dueTime.takeIf { deadline != null }) }
+
+    /** Sets the time on the deadline day the task is due by; null clears it. A task with no deadline keeps none. */
+    fun setDueTime(id: Long, time: LocalTime?): () -> Unit =
+        update(id) { t -> t.copy(dueTime = time.takeIf { t.deadline != null }) }
 
     fun setPersona(id: Long, personaId: Long): () -> Unit = update(id) { it.copy(personaId = personaId) }
 

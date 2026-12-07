@@ -10,12 +10,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -43,6 +41,7 @@ import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.feature.tasks.TaskFilterBar
 import com.danjolabs.goyo.ui.components.AddRow
+import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.Destination
 import com.danjolabs.goyo.ui.components.DestinationScaffold
 import com.danjolabs.goyo.ui.components.GoyoIcon
@@ -51,13 +50,12 @@ import com.danjolabs.goyo.ui.components.GoyoMenuDivider
 import com.danjolabs.goyo.ui.components.GoyoMenuGroup
 import com.danjolabs.goyo.ui.components.GoyoMenuItem
 import com.danjolabs.goyo.ui.components.Hairline
+import com.danjolabs.goyo.ui.components.finishAddOnTapOutside
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
 import com.danjolabs.goyo.ui.components.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.OpenRequest
 import com.danjolabs.goyo.ui.components.PageHeader
-import com.danjolabs.goyo.ui.components.StickyAddList
-import com.danjolabs.goyo.ui.components.addRowItem
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.icons.Lucide
 import com.danjolabs.goyo.ui.theme.Goyo
@@ -95,7 +93,7 @@ fun AppointmentsScreen() {
  * The list (`05-mobile-list-a`, `-b`): the Tasks persona bar without its sort button (it sets the app-wide persona
  * filter, so a persona shows only its categories), then each category (`.vcat`: persona-colour dot, name, group
  * count, + to add a group) with its group rows (`.vrow`: Last | Next). "+ Add category" ends the list and sticks
- * above the nav on a long list ([StickyAddList]). A category's + opens an inline "Add group" row at the end of
+ * above the nav on a long list ([AddRowList]). A category's + opens an inline "Add group" row at the end of
  * its groups. Long-press a category header for its persona and Delete (only when it has no groups).
  */
 @Composable
@@ -136,56 +134,50 @@ internal fun AppointmentList(onOpen: (Long) -> Unit, initialMenuFor: Long? = nul
             onPersona = { store.personaFilter = it },
             sort = null,
         )
-        StickyAddList(
-            listState, addKey = ADD_CATEGORY, addIndex = addIndex, state = catAdding,
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            addRow = { AddRow("Add category", catAdding, it) },
-        ) { pinned ->
-            LazyColumn(Modifier.fillMaxSize(), state = listState) {
-                cats.forEach { cat ->
-                    val groups = appts.groupsIn(cat.id)
-                    item(key = "cat:${cat.id}", contentType = "category") {
-                        CategoryHeader(
-                            cat, groups.size, personaColor(store, cat),
-                            onAdd = {
-                                catAdding.cancel()
-                                groupAdding.cancel()
-                                groupTarget = cat.id
-                                groupAdding.start()
+        AddRowList(
+            "Add category", catAdding, listState,
+            Modifier.fillMaxWidth().weight(1f).finishAddOnTapOutside(groupAdding),
+        ) {
+            cats.forEach { cat ->
+                val groups = appts.groupsIn(cat.id)
+                item(key = "cat:${cat.id}", contentType = "category") {
+                    CategoryHeader(
+                        cat, groups.size, personaColor(store, cat),
+                        onAdd = {
+                            catAdding.cancel()
+                            groupAdding.cancel()
+                            groupTarget = cat.id
+                            groupAdding.start()
+                        },
+                        onLongPress = { menuFor = cat.id },
+                    ) {
+                        CategoryMenu(
+                            store, cat, expanded = menuFor == cat.id, onDismiss = { menuFor = null },
+                            onDelete = {
+                                val undo = appts.deleteCategory(cat.id)
+                                if (undo == null) {
+                                    toaster.show("Only an empty category can be deleted")
+                                } else {
+                                    toaster.show("Deleted “${cat.name}”", undo)
+                                }
                             },
-                            onLongPress = { menuFor = cat.id },
-                        ) {
-                            CategoryMenu(
-                                store, cat, expanded = menuFor == cat.id, onDismiss = { menuFor = null },
-                                onDelete = {
-                                    val undo = appts.deleteCategory(cat.id)
-                                    if (undo == null) {
-                                        toaster.show("Only an empty category can be deleted")
-                                    } else {
-                                        toaster.show("Deleted “${cat.name}”", undo)
-                                    }
-                                },
-                            )
-                        }
-                    }
-                    groups.forEach { g ->
-                        item(key = "group:${g.id}", contentType = "group") {
-                            val visits = appts.visits(g.id)
-                            GroupRow(g, visits.last, visits.next, today, onClick = { onOpen(g.id) })
-                        }
-                    }
-                    if (groupAdding.editing && groupTarget == cat.id) {
-                        item(key = "addgroup:${cat.id}", contentType = "add") { AddRow("Add group", groupAdding) }
+                        )
                     }
                 }
-                item(key = "gap") { Spacer(Modifier.height(8.dp)) }
-                addRowItem(ADD_CATEGORY, pinned) { AddRow("Add category", catAdding, it) }
+                groups.forEach { g ->
+                    item(key = "group:${g.id}", contentType = "group") {
+                        val visits = appts.visits(g.id)
+                        GroupRow(g, visits.last, visits.next, today, onClick = { onOpen(g.id) })
+                    }
+                }
+                if (groupAdding.editing && groupTarget == cat.id) {
+                    item(key = "addgroup:${cat.id}", contentType = "add") { AddRow("Add group", groupAdding) }
+                }
             }
+            item(key = "gap") { Spacer(Modifier.height(8.dp)) }
         }
     }
 }
-
-private const val ADD_CATEGORY = "addcategory"
 
 internal fun personaColor(store: GoyoStore, cat: AppointmentCategory?): PersonaColor =
     cat?.let { store.tasks.persona(it.personaId)?.color } ?: PersonaColor.Gray

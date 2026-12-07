@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -31,8 +33,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -44,7 +56,8 @@ import com.danjolabs.goyo.ui.theme.GoyoDimens
 
 /**
  * State of a list's "+ Add …" row. Tapping the row starts editing; Enter (or Add in the [KeyboardBar]) adds the
- * text and opens the next empty row; Cancel stops (design README, "add rows instead of a capture button").
+ * text and opens the next empty row; Cancel stops (design README, "add rows instead of a capture button"). A tap
+ * outside the row ([finishAddOnTapOutside]) adds the text if there is any and stops.
  */
 @Stable
 class InlineAddState(private val onAdd: (String) -> Unit) {
@@ -67,6 +80,47 @@ class InlineAddState(private val onAdd: (String) -> Unit) {
         text = ""
         editing = false
     }
+
+    /** Leaves editing: adds the text if there is any (as [commit]), else just stops (as [cancel]). */
+    fun finish() {
+        commit()
+        cancel()
+    }
+
+    /** Where the editing row is, in root coordinates, so a tap elsewhere can [finish] ([finishAddOnTapOutside]). */
+    internal var bounds: Rect? = null
+}
+
+/**
+ * While one of [states] edits, a tap in this element outside its add row [finishes][InlineAddState.finish] it:
+ * with text the text is added, without it editing just stops, and either way the keyboard goes. That tap does
+ * nothing else (it doesn't also open the row under it); a scroll or drag passes through as usual.
+ */
+fun Modifier.finishAddOnTapOutside(vararg states: InlineAddState): Modifier = composed {
+    val focusManager = LocalFocusManager.current
+    val origin = remember { mutableStateOf(Offset.Zero) }
+    val editing = states.firstOrNull { it.editing }
+    onGloballyPositioned { origin.value = it.positionInRoot() }
+        .pointerInput(editing) {
+            val state = editing ?: return@pointerInput
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                if (state.bounds?.contains(down.position + origin.value) != false) return@awaitEachGesture
+                while (true) {
+                    val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
+                        ?: return@awaitEachGesture
+                    if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                        return@awaitEachGesture // a scroll, not a tap
+                    }
+                    if (!change.pressed) {
+                        change.consume()
+                        state.finish()
+                        focusManager.clearFocus()
+                        return@awaitEachGesture
+                    }
+                }
+            }
+        }
 }
 
 @Composable
@@ -101,7 +155,11 @@ fun AddRow(label: String, state: InlineAddState, modifier: Modifier = Modifier, 
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Row(
-        modifier.fillMaxWidth().defaultMinSize(minHeight = GoyoDimens.targetMin).background(c.accent),
+        modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = GoyoDimens.targetMin)
+            .background(c.accent)
+            .onGloballyPositioned { state.bounds = it.boundsInRoot() },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(3.dp).height(GoyoDimens.targetMin).background(c.foreground))
@@ -206,57 +264,55 @@ fun TitleBodyEditor(
 }
 
 /**
- * Keeps a list's "+ Add …" row in reach, like CSS `position: sticky; bottom: 0`. The row sits in the list right
- * after its rows ([addRowItem]); while that spot is below the visible part of the list, [StickyAddList] draws the
- * row pinned to the list's bottom edge instead, just above the bottom nav, so a long list needn't be scrolled
- * to its end. [addKey] is the add row's item key and [addIndex] its index in the list; a null [addKey] means the
- * list has no add row (multi-select).
+ * A list that ends with a "+ Add …" row ([AddRow] labelled [label], adding with [state]) and keeps that row in
+ * reach, like CSS `position: sticky; bottom: 0`: while the end of the list is below its visible part, the row is
+ * drawn pinned to the list's bottom edge instead, just above the bottom nav, so a long list needn't be scrolled to
+ * its end. [content] is the list's own items; the add row comes after them. [showAddRow] false leaves it out
+ * (multi-select). [animateAddRow] slides the row with [LazyItemScope.animateItem] as rows above it come and go.
  *
  * While [state] edits, the row stays where editing started, so its text field (and the keyboard) isn't torn down
  * when the list moves under it.
  */
 @Composable
-fun StickyAddList(
-    listState: LazyListState,
-    addKey: Any?,
-    addIndex: Int,
+fun AddRowList(
+    label: String,
     state: InlineAddState,
+    listState: LazyListState,
     modifier: Modifier = Modifier,
-    addRow: @Composable (Modifier) -> Unit,
-    list: @Composable (pinned: Boolean) -> Unit,
+    showAddRow: Boolean = true,
+    animateAddRow: Boolean = false,
+    content: LazyListScope.() -> Unit,
 ) {
-    val below by remember(listState, addKey, addIndex) {
+    val below by remember(listState) {
         derivedStateOf {
-            if (addKey == null) return@derivedStateOf false
             val info = listState.layoutInfo
             val visible = info.visibleItemsInfo
-            val item = visible.firstOrNull { it.key == addKey }
-            when {
-                item != null -> item.offset + item.size > info.viewportEndOffset
-                visible.isEmpty() -> false
-                else -> addIndex > visible.last().index
-            }
+            val item = visible.firstOrNull { it.key == ADD_ROW_KEY }
+            // The add row is the last item, so when it is out of sight it is below the visible part.
+            if (item != null) item.offset + item.size > info.viewportEndOffset else visible.isNotEmpty()
         }
     }
     val atEditStart = remember(state.editing) { below }
-    val pinned = addKey != null && if (state.editing) atEditStart else below
-    Box(modifier) {
-        list(pinned)
+    val pinned = showAddRow && if (state.editing) atEditStart else below
+    Box(modifier.finishAddOnTapOutside(state)) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState) {
+            content()
+            if (showAddRow) {
+                item(key = ADD_ROW_KEY, contentType = "add") {
+                    // While pinned the row is drawn at the list's bottom edge, so the item keeps only its space.
+                    val m = if (animateAddRow) Modifier.animateItem() else Modifier
+                    if (pinned) Spacer(m.fillMaxWidth().height(GoyoDimens.targetMin)) else AddRow(label, state, m)
+                }
+            }
+        }
         if (pinned) {
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Goyo.colors.background)) {
                 Hairline()
-                addRow(Modifier)
+                AddRow(label, state)
             }
         }
     }
 }
 
-/**
- * The add row's own item in a [StickyAddList]. While [pinned] the row is drawn at the list's bottom edge, so the
- * item keeps only its space.
- */
-fun LazyListScope.addRowItem(key: Any, pinned: Boolean, modifier: @Composable LazyItemScope.() -> Modifier = { Modifier }, row: @Composable (Modifier) -> Unit) {
-    item(key = key, contentType = "add") {
-        if (pinned) Spacer(modifier().fillMaxWidth().height(GoyoDimens.targetMin)) else row(modifier())
-    }
-}
+/** The [AddRowList]'s add row item key. */
+private const val ADD_ROW_KEY = "add-row"

@@ -1,6 +1,5 @@
 package com.danjolabs.goyo.feature.tasks
 
-import com.danjolabs.goyo.ui.components.detectLongPressDrag
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -71,14 +70,17 @@ import com.danjolabs.goyo.ui.components.GoyoMenu
 import com.danjolabs.goyo.ui.components.GoyoMenuDivider
 import com.danjolabs.goyo.ui.components.GoyoMenuItem
 import com.danjolabs.goyo.ui.components.Hairline
+import com.danjolabs.goyo.ui.components.finishAddOnTapOutside
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
 import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.PageScaffold
 import com.danjolabs.goyo.ui.components.PersonaDot
+import com.danjolabs.goyo.ui.components.detectLongPressDrag
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.icons.Lucide
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
+import java.time.LocalDate
 import kotlin.math.roundToInt
 
 private val TREE_TABS = listOf("Tree", "Gantt (P2)")
@@ -135,20 +137,26 @@ fun TaskTreeScreen(taskId: Long, onBack: () -> Unit) {
         bottomBar = { if (add.editing) InlineAddKeyboardBar(add) },
         toastOffset = 24.dp,
     ) {
-        TreeToolbar(task, menu, { menu = it })
-        TreeTabs(tab) { tab = it }
-        if (tab == 0) {
-            TreeBody(task, selected, { selected = it }) { AddRow("Add subtask", add) }
-        } else {
-            Text(
-                "The Gantt view comes in a later pass.", Modifier.fillMaxWidth().padding(24.dp),
-                style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center,
-            )
+        // A tap anywhere below the header, outside the subtask add row, finishes adding.
+        Column(Modifier.weight(1f).fillMaxWidth().finishAddOnTapOutside(add)) {
+            TreeToolbar(task, menu, { menu = it })
+            TreeTabs(tab) { tab = it }
+            if (tab == 0) {
+                TreeBody(task, selected, { selected = it }) { AddRow("Add subtask", add) }
+            } else {
+                Text(
+                    "The Gantt view comes in a later pass.", Modifier.fillMaxWidth().padding(24.dp),
+                    style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
 
-/** `.list-toolbar`: persona, deadline and progress chips. Persona and deadline open a menu. */
+/**
+ * `.list-toolbar`: persona, deadline and progress chips. Persona and deadline open a menu; the deadline menu also
+ * picks any day and, with a deadline, the due time (date and time pickers in [DeadlineDialog] and [DueTimeDialog]).
+ */
 @Composable
 private fun TreeToolbar(task: Task, menu: String?, onMenu: (String?) -> Unit) {
     val store = LocalGoyoStore.current
@@ -171,17 +179,43 @@ private fun TreeToolbar(task: Task, menu: String?, onMenu: (String?) -> Unit) {
                 }
             }
         }
+        fun pick(day: LocalDate?) {
+            val undo = store.tasks.setDeadline(task.id, day)
+            toaster.show(if (day == null) "Deadline cleared" else "Due ${TaskLists.dueDayLabel(day, today).substringBefore(" · ")}", undo)
+        }
         Box {
-            GoyoChip(TaskLists.deadlineChip(task.deadline, today), false, { onMenu("deadline") })
+            GoyoChip(TaskLists.deadlineChip(task.deadline, today, task.dueTime), false, { onMenu("deadline") })
             GoyoMenu(menu == "deadline", { onMenu(null) }) {
-                val options = listOf("Today" to today, "Tomorrow" to today.plusDays(1), "In a week" to today.plusDays(7), "No deadline" to null)
+                val options = listOf("Today" to today, "Tomorrow" to today.plusDays(1), "In a week" to today.plusDays(7))
                 options.forEach { (label, day) ->
-                    GoyoMenuItem(label, {
-                        onMenu(null)
-                        val undo = store.tasks.setDeadline(task.id, day)
-                        toaster.show(if (day == null) "Deadline cleared" else "Due ${TaskLists.dueDayLabel(day, today).substringBefore(" · ")}", undo)
-                    }, selected = task.deadline == day)
+                    GoyoMenuItem(label, { onMenu(null); pick(day) }, selected = task.deadline == day)
                 }
+                GoyoMenuItem(
+                    "Pick a date…", { onMenu("deadline-date") },
+                    selected = task.deadline != null && options.none { it.second == task.deadline },
+                )
+                // The due time is only meaningful on a deadline day, so it is offered only with one.
+                if (task.deadline != null) {
+                    GoyoMenuDivider()
+                    GoyoMenuItem(
+                        "Due time…", { onMenu("deadline-time") }, icon = Lucide.Clock3,
+                        trailing = task.dueTime?.let(TaskLists::time) ?: "Any time",
+                    )
+                }
+                GoyoMenuDivider()
+                GoyoMenuItem("No deadline", { onMenu(null); pick(null) }, selected = task.deadline == null)
+            }
+            when (menu) {
+                "deadline-date" -> DeadlineDialog(task.deadline ?: today, onPick = { onMenu(null); pick(it) }, onDismiss = { onMenu(null) })
+                "deadline-time" -> DueTimeDialog(
+                    task.dueTime,
+                    onPick = { time ->
+                        onMenu(null)
+                        val undo = store.tasks.setDueTime(task.id, time)
+                        toaster.show(if (time == null) "Due time cleared" else "Due by ${TaskLists.time(time)}", undo)
+                    },
+                    onDismiss = { onMenu(null) },
+                )
             }
         }
         task.progress?.let { GoyoChip("$it done", false, {}) }
