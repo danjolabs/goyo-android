@@ -1,14 +1,27 @@
 package com.danjolabs.goyo.overview
 
+import com.danjolabs.goyo.data.AppointmentGroup
 import com.danjolabs.goyo.data.GoyoStore
+import com.danjolabs.goyo.data.Task
+import com.danjolabs.goyo.feature.appointments.personaColor
+import com.danjolabs.goyo.feature.overview.DAY_TASK_LAYOUT
+import com.danjolabs.goyo.feature.overview.DayAppointments
+import com.danjolabs.goyo.feature.overview.DayGridLayout
+import com.danjolabs.goyo.feature.overview.DayMarks
+import com.danjolabs.goyo.feature.overview.DayTaskLayout
+import com.danjolabs.goyo.feature.overview.OverviewAppointments
 import com.danjolabs.goyo.feature.overview.OverviewCalendar
 import com.danjolabs.goyo.feature.overview.OverviewFormats
 import com.danjolabs.goyo.feature.overview.OverviewTasks
+import com.danjolabs.goyo.feature.overview.WeekDots
+import com.danjolabs.goyo.ui.theme.PersonaColor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.YearMonth
 
@@ -44,6 +57,9 @@ class OverviewModelTest {
     }
 
     @Test fun titleIsMonthAndOrdinal() {
+        assertEquals("11:00–12:00", OverviewFormats.timeRange(today.atTime(11, 0), today.atTime(12, 0)))
+        assertEquals("22:00–01:30 +1d", OverviewFormats.timeRange(today.atTime(22, 0), d(4).atTime(1, 30)))
+        assertEquals("11:00", OverviewFormats.timeRange(today.atTime(11, 0), null))
         assertEquals("December 3rd", OverviewFormats.title(today, today))
         assertEquals("December 4th", OverviewFormats.title(d(4), today))
         assertEquals("January 1st 2027", OverviewFormats.title(d(1, 1, 2027), today))
@@ -81,17 +97,226 @@ class OverviewModelTest {
         assertFalse(OverviewTasks.page(tasks, today, today).due.any { it.id == 114L })
     }
 
-    @Test fun dotsMarkDeadlineDays() {
-        val days = OverviewTasks.deadlineDays(tasks)
-        assertTrue(today in days)
-        assertTrue(d(4) in days)
-        assertTrue(d(11) in days)
-        assertFalse(d(5) in days)
-        assertFalse(d(28, 11) in days) // Kitchen renovation quotes is archived
-    }
-
     @Test fun clearingTheDeadlineClearsTheDueTime() {
         store.tasks.setDeadline(113, null)
         assertEquals(null, store.tasks.get(113)!!.dueTime)
+    }
+
+    // Appointments (samples: 피부과 Fri 11 Dec 10:30–11:15, 머리 Sat 12 Dec 11:00–12:00, 치과 Tue 15 Dec
+    // 15:00–16:00; 병원 is Health, green; 미용 is Personal, blue).
+    private val appts = store.appointments
+    private val colorOf = { g: AppointmentGroup -> personaColor(store, appts.category(g.categoryId)) }
+    private fun on(day: LocalDate, now: LocalDateTime = store.now()): DayAppointments =
+        OverviewAppointments.on(appts.items.toList(), appts::group, colorOf, day, now)
+
+    @Test fun appointmentsOnADaySplitIntoAllDayAndTimedByTime() {
+        val dec11 = on(d(11))
+        assertEquals(emptyList<Any>(), dec11.allDay)
+        assertEquals(listOf("피부과 - DDD 피부과"), dec11.timed.map { it.title })
+        assertEquals(PersonaColor.Green, dec11.timed.single().color)
+        assertEquals(PersonaColor.Blue, on(d(12)).timed.single().color)
+
+        appts.addVisit(312, d(11), note = "Drops")
+        appts.addVisit(315, d(11), LocalTime.of(9, 0))
+        appts.addVisit(311, d(11))
+        val more = on(d(11))
+        assertEquals(listOf("안과 - BBB 안과", "치과 - AAA 치과"), more.allDay.map { it.title }) // date-only ones as stored
+        assertEquals(listOf("머리 - CCC 헤어", "피부과 - DDD 피부과"), more.timed.map { it.title }) // 09:00, 10:30
+        assertTrue(on(today).allDay.isEmpty() && on(today).timed.isEmpty())
+    }
+
+    @Test fun passedAppointmentsAreMarked() {
+        appts.addVisit(312, today)
+        appts.addVisit(311, today, LocalTime.of(9, 0))
+        appts.addVisit(313, today, LocalTime.of(11, 0))
+        val day = on(today, today.atTime(10, 0))
+        assertFalse(day.allDay.single().passed) // a date-only one passes at the end of its day
+        assertEquals(listOf(true, false), day.timed.map { it.passed })
+        assertTrue(on(today, d(4).atTime(0, 0)).allDay.single().passed)
+    }
+
+    @Test fun overlappingBlocksShareTheWidth() {
+        appts.addVisit(311, d(11), LocalTime.of(10, 0)) // overlaps 피부과 10:30
+        appts.addVisit(312, d(11), LocalTime.of(11, 0)) // overlaps 피부과, not 10:00: reuses lane 0
+        appts.addVisit(315, d(11), LocalTime.of(14, 0)) // alone
+        val slots = OverviewAppointments.lanes(on(d(11)).timed)
+        assertEquals(
+            listOf(
+                Triple("치과 - AAA 치과", 0, 2),
+                Triple("피부과 - DDD 피부과", 1, 2),
+                Triple("안과 - BBB 안과", 0, 2),
+                Triple("머리 - CCC 헤어", 0, 1),
+            ),
+            slots.map { Triple(it.item.title, it.lane, it.lanes) },
+        )
+        // 피부과 runs 10:30–11:15 (its end); the others have none and are a nominal hour.
+        assertEquals(listOf(10 * 60 to 11 * 60, 10 * 60 + 30 to 11 * 60 + 15), slots.take(2).map {
+            OverviewAppointments.startMinute(it.item) to OverviewAppointments.endMinute(it.item)
+        })
+        // A block late in the evening is cut at midnight.
+        appts.addVisit(313, d(20), LocalTime.of(23, 30))
+        assertEquals(24 * 60, OverviewAppointments.endMinute(on(d(20)).timed.single()))
+    }
+
+    @Test fun anOvernightAppointmentIsOnTheGridOnBothDays() {
+        appts.addVisit(313, d(11), LocalTime.of(22, 0), "Night shift", end = d(12).atTime(1, 30))
+        val first = on(d(11)).timed.last()
+        assertEquals("Night shift", first.appointment.note)
+        assertEquals(22 * 60 to 24 * 60, first.startMinute to first.endMinute)
+        val second = on(d(12)).timed.first() // before 머리 at 11:00
+        assertEquals("Night shift", second.appointment.note)
+        assertEquals(0 to 90, second.startMinute to second.endMinute)
+        assertTrue(on(d(12)).allDay.isEmpty())
+        assertTrue(on(d(13)).timed.isEmpty())
+        // Passed per its end, on both days.
+        assertFalse(on(d(11), d(12).atTime(1, 0)).timed.last().passed)
+        assertFalse(on(d(12), d(12).atTime(1, 0)).timed.first().passed)
+        assertTrue(on(d(12), d(12).atTime(1, 30)).timed.first().passed)
+        // Lanes are per day: on the 12th it doesn't overlap 머리 at 11:00.
+        assertEquals(listOf(1, 1), OverviewAppointments.lanes(on(d(12)).timed).map { it.lanes })
+    }
+
+    @Test fun aMultiDayAppointmentFillsTheAllDayStripOnTheDaysBetween() {
+        appts.addVisit(313, d(20), LocalTime.of(18, 0), "Trip", end = d(23).atTime(9, 0))
+        appts.addVisit(312, d(21), note = "Drops") // date-only: first in the strip
+        assertEquals(18 * 60 to 24 * 60, on(d(20)).timed.single().let { it.startMinute to it.endMinute })
+        assertTrue(on(d(20)).allDay.isEmpty())
+        assertEquals(listOf("Drops", "Trip"), on(d(21)).allDay.map { it.appointment.note })
+        assertTrue(on(d(21)).timed.isEmpty())
+        assertEquals(listOf("Trip"), on(d(22)).allDay.map { it.appointment.note })
+        assertEquals(0 to 9 * 60, on(d(23)).timed.single().let { it.startMinute to it.endMinute })
+        assertTrue(on(d(24)).let { it.allDay.isEmpty() && it.timed.isEmpty() })
+        // One ending at midnight isn't on the next day.
+        appts.addVisit(313, d(26), LocalTime.of(20, 0), "Late", end = d(27).atStartOfDay())
+        assertEquals(20 * 60 to 24 * 60, on(d(26)).timed.single().let { it.startMinute to it.endMinute })
+        assertTrue(on(d(27)).timed.isEmpty() && on(d(27)).allDay.isEmpty())
+        // Each day it covers gets its dot.
+        store.tasks.items.clear()
+        val days = WeekDots.marks(appts.items.toList(), appts::group, colorOf, emptyList()) { PersonaColor.Gray }
+        assertEquals(listOf(20, 21, 22, 23, 26).map { d(it) }.toSet(), days.keys.filter { it >= d(20) }.toSet())
+    }
+
+    private val taskColor = { t: Task -> store.tasks.persona(t.personaId)!!.color }
+    private fun marks() = WeekDots.marks(appts.items.toList(), appts::group, colorOf, tasks, taskColor)
+
+    @Test fun dotsMarkAppointmentDaysOnePerColour() {
+        store.tasks.items.clear()
+        appts.addVisit(315, d(11)) // date-only 머리 (blue) comes before 피부과 (green) at 10:30
+        appts.addVisit(312, d(11), LocalTime.of(16, 0)) // 안과, green again: no second green dot
+        val days = marks()
+        assertEquals(DayMarks(listOf(PersonaColor.Blue, PersonaColor.Green), 3, 0), days[d(11)])
+        assertEquals(DayMarks(listOf(PersonaColor.Blue), 1, 0), days[d(12)])
+        assertEquals(DayMarks(listOf(PersonaColor.Green), 1, 0), days[d(15)])
+        assertFalse(today in days)
+    }
+
+    @Test fun dotsAddTheColoursOfOpenTasksDueAfterTheAppointments() {
+        // Personas: Personal (blue, default), Work (gray), Family (brown), Health (green).
+        val (personal, work, family) = store.tasks.personas.take(3).map { it.id }
+        store.tasks.items.clear()
+        fun task(title: String, persona: Long, day: LocalDate, at: LocalTime? = null) =
+            store.tasks.add(title, deadline = day).also { t ->
+                store.tasks.update(t.id) { it.copy(personaId = persona, dueTime = at) }
+            }
+        // The 11th: 피부과 (green) at 10:30; a Family task untimed, a Work task at 18:00, a Personal one.
+        task("Untimed family", family, d(11))
+        task("Evening work", work, d(11), LocalTime.of(18, 0))
+        task("Personal", personal, d(11))
+        val done = task("Done family", family, d(5))
+        store.tasks.setCompleted(done.id, true)
+        val archived = task("Archived work", work, d(6))
+        store.tasks.archive(archived.id)
+        task("Only a task", work, d(7))
+        val days = marks()
+        // Appointments first, then tasks: timed first, then the custom order. No cap.
+        assertEquals(
+            DayMarks(listOf(PersonaColor.Green, PersonaColor.Gray, PersonaColor.Brown, PersonaColor.Blue), 1, 3),
+            days[d(11)],
+        )
+        assertEquals(DayMarks(listOf(PersonaColor.Gray), 0, 1), days[d(7)])
+        assertFalse(d(5) in days) // completed tasks don't count
+        assertFalse(d(6) in days) // nor archived ones
+        // A colour shared by an appointment and a task is one dot.
+        task("Blue on the 12th", personal, d(12))
+        assertEquals(DayMarks(listOf(PersonaColor.Blue), 1, 1), marks()[d(12)])
+        // All five colours: five dots.
+        appts.addVisit(311, d(11)) // green again
+        val purple = store.tasks.personas.first().copy(id = 99, name = "Purple", color = PersonaColor.Purple, isDefault = false)
+        store.tasks.personas.add(purple)
+        task("Purple", purple.id, d(11))
+        assertEquals(5, marks()[d(11)]!!.colors.size)
+    }
+
+    @Test fun dotsDescribeWhatIsOnTheDay() {
+        assertEquals("Has 2 appointments and 3 tasks due", WeekDots.description(DayMarks(listOf(PersonaColor.Blue), 2, 3)))
+        assertEquals("Has 1 appointment", WeekDots.description(DayMarks(listOf(PersonaColor.Blue), 1, 0)))
+        assertEquals("Has 1 task due", WeekDots.description(DayMarks(listOf(PersonaColor.Blue), 0, 1)))
+        assertEquals("Has 1 appointment and 1 task due", WeekDots.description(DayMarks(listOf(PersonaColor.Blue), 1, 1)))
+        assertNull(WeekDots.description(null))
+    }
+
+    // The day column's layout: 피부과 10:30–11:15 on the 11th, with more added per test.
+    private fun timedTask(title: String, day: LocalDate, at: LocalTime) =
+        store.tasks.add(title, deadline = day).also { t -> store.tasks.update(t.id) { it.copy(dueTime = at) } }
+            .let { store.tasks.get(it.id)!! }
+
+    private fun grid(day: LocalDate, tasks: List<Task>?, layout: DayTaskLayout) =
+        DayGridLayout.of(OverviewAppointments.lanes(on(day).timed), tasks, layout)
+
+    @Test fun splitOnOverlapSplitsOnlyWhereATaskFallsInABlock() {
+        appts.addVisit(311, d(11), LocalTime.of(14, 0)) // 치과 14:00, nominal hour to 15:00
+        val inBlock = timedTask("In 피부과", d(11), LocalTime.of(10, 45))
+        val atEnd = timedTask("At 피부과's end", d(11), LocalTime.of(11, 15)) // the end is not in it
+        val inNominal = timedTask("In the nominal hour", d(11), LocalTime.of(14, 59))
+        val atStart = timedTask("At 치과's start", d(11), LocalTime.of(14, 0))
+        val g = grid(d(11), listOf(inBlock, atEnd, inNominal, atStart), DayTaskLayout.SplitOnOverlap)
+        assertEquals(listOf(true, false, true, true), g.tasks.map { it.half })
+        assertEquals(listOf("피부과 - DDD 피부과" to true, "치과 - AAA 치과" to true), g.blocks.map { it.slot.item.title to it.half })
+        // Without the tasks in 치과, it takes the full width.
+        val g2 = grid(d(11), listOf(inBlock, atEnd), DayTaskLayout.SplitOnOverlap)
+        assertEquals(listOf(true, false), g2.blocks.map { it.half })
+        // No tasks at all: every block full width.
+        assertTrue(grid(d(11), emptyList(), DayTaskLayout.SplitOnOverlap).blocks.none { it.half })
+    }
+
+    @Test fun splitOnOverlapKeepsOverlappingBlocksTogether() {
+        appts.addVisit(311, d(11), LocalTime.of(11, 0)) // overlaps 피부과 10:30–11:15: one run, two lanes
+        appts.addVisit(312, d(11), LocalTime.of(16, 0)) // a run of its own
+        val task = timedTask("Both", d(11), LocalTime.of(11, 5)) // in both blocks
+        val g = grid(d(11), listOf(task), DayTaskLayout.SplitOnOverlap)
+        assertEquals(listOf(true), g.tasks.map { it.half })
+        assertEquals(listOf(Triple(0, 2, true), Triple(1, 2, true), Triple(0, 1, false)), g.blocks.map {
+            Triple(it.slot.lane, it.slot.lanes, it.half)
+        })
+        // A task in only one of two overlapping blocks still moves the whole run to the left half.
+        val early = timedTask("Early", d(11), LocalTime.of(10, 40))
+        assertEquals(listOf(true, true, false), grid(d(11), listOf(early), DayTaskLayout.SplitOnOverlap).blocks.map { it.half })
+    }
+
+    @Test fun anOvernightBlockSplitsForATaskAfterMidnight() {
+        appts.addVisit(313, d(20), LocalTime.of(22, 0), end = d(21).atTime(1, 30))
+        val late = timedTask("Late", d(21), LocalTime.of(1, 0))
+        val later = timedTask("Later", d(21), LocalTime.of(2, 0))
+        val g = grid(d(21), listOf(late, later), DayTaskLayout.SplitOnOverlap)
+        assertEquals(listOf(true, false), g.tasks.map { it.half })
+        assertTrue(g.blocks.single().half)
+    }
+
+    @Test fun alwaysSplitPutsBlocksLeftAndTasksRight() {
+        val far = timedTask("Far from 피부과", d(11), LocalTime.of(18, 0))
+        val g = grid(d(11), listOf(far), DayTaskLayout.AlwaysSplit)
+        assertTrue(g.tasks.single().half)
+        assertTrue(g.blocks.single().half)
+        // As before: with the tasks shown, the blocks keep to the left half even without any.
+        assertTrue(grid(d(11), emptyList(), DayTaskLayout.AlwaysSplit).blocks.single().half)
+    }
+
+    @Test fun withTheCarouselOpenBlocksTakeTheWholeArea() {
+        for (layout in DayTaskLayout.entries) {
+            val g = grid(d(11), null, layout)
+            assertTrue(g.tasks.isEmpty())
+            assertFalse(g.blocks.single().half)
+        }
+        assertEquals(DayTaskLayout.SplitOnOverlap, DAY_TASK_LAYOUT)
     }
 }

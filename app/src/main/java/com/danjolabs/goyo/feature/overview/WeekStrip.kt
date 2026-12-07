@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.theme.Goyo
+import com.danjolabs.goyo.ui.theme.PersonaColor
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -68,7 +70,9 @@ private val dayName = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
  * `01-mobile-week-month-*`). Pull it down to open the month, push it up (or pick a day) to close it; the rows
  * between come in faded while pulling. Swipe it sideways for the next or previous week (a month when open).
  *
- * Today's number is red; the picked day is filled (red when it is today). A dot marks days in [dotted].
+ * Today's number is red; the picked day is filled (red when it is today). Dots under a day ([marks], see
+ * [WeekDots.marks]) mark what is on it: one per persona colour of its appointments (spec §5.4), then of its open
+ * tasks due, each colour once.
  * Days outside the picked day's month are greyed (`.out`); while the month shows, the picked day's week is banded
  * (`.wr.cur`).
  */
@@ -76,7 +80,7 @@ private val dayName = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
 fun WeekStrip(
     state: OverviewState,
     today: LocalDate,
-    dotted: Set<LocalDate>,
+    marks: Map<LocalDate, DayMarks>,
     modifier: Modifier = Modifier,
 ) {
     val c = Goyo.colors
@@ -161,7 +165,7 @@ fun WeekStrip(
                         val distance = abs(r - selRow)
                         val fade = if (distance == 0) 1f else (1f - (1f - e) * (0.6f + 0.35f * distance)).coerceIn(0.1f, 1f)
                         WeekRow(
-                            week, month, today, selected, dotted,
+                            week, month, today, selected, marks,
                             banded = e > 0f && r == selRow,
                             modifier = Modifier.alpha(fade),
                             onPick = { d -> scope.launch { state.pick(d) } },
@@ -181,7 +185,7 @@ private fun WeekRow(
     month: YearMonth,
     today: LocalDate,
     selected: LocalDate,
-    dotted: Set<LocalDate>,
+    marks: Map<LocalDate, DayMarks>,
     banded: Boolean,
     onPick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
@@ -193,22 +197,26 @@ private fun WeekRow(
             .background(if (banded) Goyo.colors.accent else Color.Transparent, RoundedCornerShape(10.dp)),
     ) {
         week.forEach { d ->
+            val inMonth = YearMonth.from(d) == month
             DayCell(
-                d, inMonth = YearMonth.from(d) == month, isToday = d == today, isSelected = d == selected,
-                dot = d in dotted && YearMonth.from(d) == month, onClick = { onPick(d) }, modifier = Modifier.weight(1f),
+                d, inMonth = inMonth, isToday = d == today, isSelected = d == selected,
+                marks = marks[d]?.takeIf { inMonth },
+                onClick = { onPick(d) }, modifier = Modifier.weight(1f),
             )
         }
     }
 }
 
-/** `.wr > span`: a 32 round number over a 4 px dot. */
+/**
+ * `.wr > span`: a 32 round number over a centred row of 4 px dots ([DayDots]), one per colour in the day's [marks].
+ */
 @Composable
 private fun DayCell(
     day: LocalDate,
     inMonth: Boolean,
     isToday: Boolean,
     isSelected: Boolean,
-    dot: Boolean,
+    marks: DayMarks?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -240,7 +248,7 @@ private fun DayCell(
             .semantics {
                 contentDescription = day.format(dayName) + if (isToday) ", today" else ""
                 selected = isSelected
-                if (dot) stateDescription = "Has deadlines"
+                WeekDots.description(marks)?.let { stateDescription = it }
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -252,11 +260,33 @@ private fun DayCell(
             )
         }
         Spacer(Modifier.height(3.dp))
-        Box(
-            Modifier.size(4.dp).alpha(if (dot) 0.7f else 0f).background(c.mutedForeground, CircleShape),
-        )
+        DayDots(marks?.colors.orEmpty())
     }
 }
+
+/**
+ * The day's dots, centred under its number: [DOT] round, [DOT_GAP] apart. A row too long for the cell closes up
+ * the gaps first, then shrinks the dots, so every dot still shows.
+ */
+@Composable
+private fun DayDots(colors: List<PersonaColor>) {
+    val c = Goyo.colors
+    BoxWithConstraints(Modifier.fillMaxWidth().height(DOT), contentAlignment = Alignment.Center) {
+        val n = colors.size
+        if (n == 0) return@BoxWithConstraints
+        val room = maxWidth - DOT_SIDE * 2
+        val dot = minOf(DOT, room / n)
+        val gap = if (n > 1) ((room - dot * n) / (n - 1)).coerceIn(0.dp, DOT_GAP) else 0.dp
+        Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+            colors.forEach { color -> Box(Modifier.size(dot).background(c.persona(color), CircleShape)) }
+        }
+    }
+}
+
+/** A week-strip dot, the space between dots, and the least space left at either side of a day's row of dots. */
+private val DOT = 4.dp
+private val DOT_GAP = 2.dp
+private val DOT_SIDE = 2.dp
 
 /**
  * `.grab`: the handle under the strip; darker and wider while held (`.grab.on`). Tapping it also opens or closes

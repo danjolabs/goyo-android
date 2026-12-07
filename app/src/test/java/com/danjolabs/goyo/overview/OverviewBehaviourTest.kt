@@ -2,14 +2,17 @@ package com.danjolabs.goyo.overview
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import com.danjolabs.goyo.data.LocalGoyoStore
+import com.danjolabs.goyo.feature.overview.CarouselPage
 import com.danjolabs.goyo.feature.overview.OverviewScreen
 import com.danjolabs.goyo.feature.overview.OverviewState
 import com.danjolabs.goyo.feature.overview.rememberOverviewState
@@ -38,7 +42,8 @@ import org.robolectric.annotation.Config
 
 /**
  * Picking a day, ↶, opening and closing the carousel (floating button, ✕), the month pull-down,
- * completing a task from the carousel, and opening a task or an inbox item.
+ * completing a task from the carousel, opening a task or an inbox item, appointments on the day column, and tasks
+ * in the day column only while the carousel is closed.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = PHONE)
@@ -77,6 +82,45 @@ class OverviewBehaviourTest {
         rule.onNodeWithContentDescription("Show Tasks · Inbox").assertDoesNotExist() // no top-bar toggle
         rule.onNodeWithContentDescription("Open Tasks · Inbox").assertExists()
         rule.onNodeWithContentDescription("Close").assertDoesNotExist()
+    }
+
+    @Test fun theDayColumnShowsTasksOnlyWhileTheCarouselIsClosed() {
+        app()
+        // Closed: the timed task on its hour line and the untimed ones in the Due strip.
+        rule.onAllNodesWithText("Send invoice to Acme").assertCountEquals(1)
+        rule.onAllNodesWithText("Quarterly report draft").assertCountEquals(1)
+        openCarousel()
+        // Open: only the carousel lists them; the day column has no tasks and no Due strip.
+        rule.onAllNodesWithText("Send invoice to Acme").assertCountEquals(1)
+        rule.onAllNodesWithText("Quarterly report draft").assertCountEquals(1)
+        rule.onAllNodesWithText("Due").assertCountEquals(1) // the carousel's section
+    }
+
+    @Test fun theDueStripShowsTheFirstTaskAndPlusTheRestWhichOpensTasks() {
+        lateinit var state: OverviewState
+        rule.runOnIdle { store.tasks.add("Water the plants", deadline = store.today()) }
+        rule.setGoyo(store) {
+            state = rememberOverviewState(page = CarouselPage.Inbox) // so opening on Tasks shows
+            OverviewScreen(state)
+        }
+        // Three untimed tasks today: the first, then "+2".
+        rule.onNodeWithText("Quarterly report draft").assertExists()
+        rule.onNodeWithText("Buy bus card").assertDoesNotExist()
+        rule.onNodeWithText("Water the plants").assertDoesNotExist()
+        rule.onNodeWithContentDescription("2 more tasks due").assertExists()
+        rule.onNodeWithText("+2").performClick()
+        rule.waitForIdle()
+        rule.runOnIdle { assertEquals(CarouselPage.Tasks.ordinal, state.pager.currentPage) }
+        rule.onNodeWithText("Overdue").assertExists()
+        rule.onNodeWithText("Water the plants").assertExists() // listed in the carousel
+        rule.onNodeWithText("+2").assertDoesNotExist() // the Due strip is hidden while the carousel is open
+    }
+
+    @Test fun oneUntimedTaskHasNoPlus() {
+        rule.runOnIdle { store.tasks.setDeadline(121, null) } // Buy bus card; Quarterly report draft is left alone
+        app()
+        rule.onNodeWithText("Quarterly report draft").assertExists()
+        rule.onNodeWithText("+1").assertDoesNotExist()
     }
 
     @Test fun theFloatingButtonOpensAndCloseClosesTheCarousel() {
@@ -160,7 +204,7 @@ class OverviewBehaviourTest {
         rule.onNodeWithText("Return the library books").assertExists()
     }
 
-    /** The carousel's check box for [title] (the day column's marks have none). */
+    /** The carousel's check box for [title] (the day column shows no tasks while the carousel is open). */
     private fun check(description: String, title: String) =
         rule.onNode(hasContentDescription(description) and hasAnySibling(hasText(title)), useUnmergedTree = true)
 
@@ -194,5 +238,43 @@ class OverviewBehaviourTest {
         rule.onNodeWithText("Groceries").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Eggs, tofu, green onion, rice").assertExists()
+    }
+
+    @Test fun anAllDayAppointmentShowsOnItsDayAndOpensItsGroup() {
+        rule.runOnIdle { store.appointments.addVisit(312, store.today(), note = "Drops") }
+        app()
+        rule.onNodeWithContentDescription("Thu 3 Dec, today").assertExists()
+        rule.onNodeWithText("안과 - BBB 안과").performClick()
+        rule.waitForIdle()
+        // Appointments is open on the group page.
+        rule.onNodeWithText("안과 - BBB 안과").assertExists()
+        rule.onNodeWithText("Add category").assertDoesNotExist()
+    }
+
+    @Test fun anHourLongBlockShowsTheNoteUnderTheTitleAndTime() {
+        app()
+        rule.onNodeWithContentDescription("Pull down for the month").performTouchInput { swipeDown(startY = top, endY = top + 600f) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Sat 12 Dec").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("머리 - CCC 헤어").assertExists()
+        rule.onNodeWithText("11:00–12:00").assertExists()
+        rule.onNodeWithText("Cut").assertExists()
+    }
+
+    @Test fun aTimedAppointmentShowsOnItsDayAndOpensItsGroup() {
+        app()
+        rule.onNodeWithText("피부과 - DDD 피부과").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Pull down for the month").performTouchInput { swipeDown(startY = top, endY = top + 600f) }
+        rule.waitForIdle()
+        rule.onNode(hasContentDescription("Fri 11 Dec") and hasStateDescription("Has 1 appointment and 1 task due")).assertExists()
+        rule.onNodeWithContentDescription("Fri 11 Dec").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("10:30–11:15").assertExists()
+        // 45 minutes is too short for a second line, so the note is left out.
+        rule.onNodeWithText("First visit. Ask about the rash on the arm.").assertDoesNotExist()
+        rule.onNodeWithText("피부과 - DDD 피부과").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("피부과 - DDD 피부과").assertExists()
     }
 }

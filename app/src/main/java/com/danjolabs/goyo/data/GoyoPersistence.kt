@@ -15,9 +15,18 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.io.FileOutputStream
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 /**
@@ -39,8 +48,47 @@ data class GoyoData(
     val groupView: GroupView = GroupView.Summary,
 ) {
     companion object {
-        const val VERSION = 1
+        /** 2: an appointment's end is a date-time ([Appointment.end]) instead of a time on its day (`endTime`). */
+        const val VERSION = 2
     }
+}
+
+/**
+ * Brings a saved file's JSON up to [GoyoData.VERSION] before it is decoded, one step per version. A file with no
+ * `version` is version 1.
+ */
+internal object GoyoMigrations {
+    fun migrate(root: JsonObject): JsonObject {
+        var json = root
+        val version = json["version"]?.jsonPrimitive?.intOrNull ?: 1
+        if (version < 2) json = endTimesToEnds(json)
+        return json
+    }
+
+    /**
+     * Version 1 → 2: an appointment's `endTime` ("16:00", on the appointment's own day) becomes `end`
+     * ("2026-12-15T16:00", that day at that time). One that wasn't after the start is kept as it was saved, and the
+     * store drops it as before ([Appointment.withValidEnd]).
+     */
+    private fun endTimesToEnds(root: JsonObject): JsonObject {
+        val appointments = root["appointments"] as? JsonArray ?: return withVersion(root, 2)
+        val migrated = JsonArray(
+            appointments.map { element ->
+                val a = element as? JsonObject ?: return@map element
+                val endTime = a["endTime"]?.jsonPrimitive?.contentOrNull
+                val date = a["date"]?.jsonPrimitive?.contentOrNull
+                val fields = a.toMutableMap()
+                fields.remove("endTime")
+                if (endTime != null && date != null && "end" !in a) {
+                    fields["end"] = JsonPrimitive(LocalDate.parse(date).atTime(LocalTime.parse(endTime)).toString())
+                }
+                JsonObject(fields)
+            },
+        )
+        return withVersion(JsonObject(root + ("appointments" to migrated)), 2)
+    }
+
+    private fun withVersion(root: JsonObject, version: Int) = JsonObject(root + ("version" to JsonPrimitive(version)))
 }
 
 /**
@@ -58,9 +106,10 @@ class GoyoPersistence(
     fun load(): GoyoData? = synchronized(lock) {
         if (!file.exists()) return null
         try {
-            val data = JSON.decodeFromString(GoyoData.serializer(), file.readText())
-            require(data.version <= GoyoData.VERSION) { "File version ${data.version} is newer than ${GoyoData.VERSION}" }
-            data
+            val json = JSON.parseToJsonElement(file.readText()).jsonObject
+            val version = json["version"]?.jsonPrimitive?.intOrNull ?: 1
+            require(version <= GoyoData.VERSION) { "File version $version is newer than ${GoyoData.VERSION}" }
+            JSON.decodeFromJsonElement(GoyoData.serializer(), GoyoMigrations.migrate(json))
         } catch (e: Exception) {
             val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
             val copy = File(file.parentFile, "${file.nameWithoutExtension}.corrupt-$stamp.json")

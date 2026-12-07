@@ -21,6 +21,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 
 /**
@@ -92,6 +93,37 @@ class OverviewScreenshots {
     @Test fun weekMonthC_anotherDay() {
         today(selected = LocalDate.of(2026, 12, 4))
         rule.shoot("01-mobile-week-month-c")
+    }
+
+    /**
+     * Not a canvas frame (the canvas has only the "Events · layout to be decided" placeholder): appointments on
+     * today. A date-only 안과 in the All-day strip; 치과 at 10:00, passed and muted; 피부과 at 14:00 and 머리 at 14:30
+     * overlapping, side by side, under the now-line.
+     */
+    private fun withAppointments(): GoyoStore = overviewStore().also { s ->
+        val today = s.today()
+        s.appointments.addVisit(312, today, note = "Drops")
+        s.appointments.addVisit(311, today, LocalTime.of(10, 0), "Check-up")
+        s.appointments.addVisit(313, today, LocalTime.of(14, 0), "Follow-up on the rash")
+        s.appointments.addVisit(315, today, LocalTime.of(14, 30), "Cut")
+    }
+
+    @Test fun homeE_appointments() {
+        today(withAppointments(), carouselOpen = false)
+        gridFrom(9)
+        rule.shoot("01-mobile-home-e-appointments")
+    }
+
+    @Test fun homeE_appointmentsCarouselOpen() {
+        today(withAppointments())
+        gridFrom(9)
+        rule.shoot("01-mobile-home-e-appointments-carousel")
+    }
+
+    @Test @Config(qualifiers = PHONE_DARK) fun homeE_appointmentsDark() {
+        today(withAppointments(), dark = true, carouselOpen = false)
+        gridFrom(9)
+        rule.shoot("01-mobile-home-e-appointments-dark")
     }
 
     @Test @Config(qualifiers = PHONE_DARK) fun homeA_dark() {

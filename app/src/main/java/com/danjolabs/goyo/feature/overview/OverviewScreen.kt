@@ -36,7 +36,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.danjolabs.goyo.data.AppointmentGroup
 import com.danjolabs.goyo.data.LocalGoyoStore
+import com.danjolabs.goyo.feature.appointments.personaColor
 import com.danjolabs.goyo.ui.components.Destination
 import com.danjolabs.goyo.ui.components.DestinationScaffold
 import com.danjolabs.goyo.ui.components.GoyoIcon
@@ -47,6 +49,7 @@ import com.danjolabs.goyo.ui.components.OpenRequest
 import com.danjolabs.goyo.ui.icons.Lucide
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
+import com.danjolabs.goyo.ui.theme.PersonaColor
 import kotlinx.coroutines.launch
 
 /**
@@ -56,9 +59,10 @@ import kotlinx.coroutines.launch
  * Top bar: ☰ · the picked day as the title · ↶ back to today (only away from today) · search.
  * Under it the week strip, which pulls down into the month. Then the day, split in two: the day column (all-day
  * strip, hour grid, Due strip) and the Tasks · Inbox carousel. The carousel starts closed, so the day takes the full
- * width; a floating button at the bottom right opens it and the ✕ in its bottom bar closes it. Picking a day switches the whole screen to it. No add row: Today is a dashboard.
+ * width, its appointments and tasks side by side; open, the day column shows appointments only (the carousel has
+ * the tasks); a floating button at the bottom right opens it and the ✕ in its bottom bar closes it. Picking a day switches the whole screen to it. No add row: Today is a dashboard.
  *
- * Tapping a task opens its tree in Tasks; in the carousel, tapping its circle completes it (or reopens a done one)
+ * Tapping an appointment opens its group in Appointments. Tapping a task opens its tree in Tasks; in the carousel, tapping its circle completes it (or reopens a done one)
  * with an Undo toast, as in Tasks; tapping an inbox item opens its item page. Tapping the Today button in the
  * nav while on Today comes back to today. Back closes an open month first.
  */
@@ -72,6 +76,8 @@ fun OverviewScreen(state: OverviewState = rememberOverviewState()) {
     val today = now.toLocalDate()
     val day = state.selected
     val tasks = store.tasks.items
+    val appts = store.appointments
+    val colorOf = { g: AppointmentGroup -> personaColor(store, appts.category(g.categoryId)) }
 
     BackHandler(enabled = state.monthOpen) { scope.launch { state.settle(open = false) } }
     val reselects = remember { nav.reselectCount }
@@ -80,6 +86,7 @@ fun OverviewScreen(state: OverviewState = rememberOverviewState()) {
     }
 
     val openTask = { id: Long -> nav.open(Destination.Tasks, OpenRequest.Task(id)) }
+    val openAppointment = { groupId: Long -> nav.open(Destination.Appointments, OpenRequest.AppointmentGroup(groupId)) }
     DestinationScaffold(
         destination = Destination.Overview,
         inboxCount = store.inbox.count,
@@ -91,16 +98,27 @@ fun OverviewScreen(state: OverviewState = rememberOverviewState()) {
             )
         },
     ) {
-        WeekStrip(state, today, OverviewTasks.deadlineDays(tasks))
+        WeekStrip(
+            state, today,
+            marks = WeekDots.marks(
+                appts.items, appts::group, colorOf,
+                tasks, taskColor = { t -> store.tasks.persona(t.personaId)?.color ?: PersonaColor.Gray },
+            ),
+        )
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             // Open, the carousel and its hairline take half the width, as the old 1:1 split did.
             val carouselWidth = (maxWidth + GoyoDimens.hairline) / 2
             Row(Modifier.fillMaxSize()) {
                 DayColumn(
                     state, day, now,
+                    appointments = OverviewAppointments.on(appts.items, appts::group, colorOf, day, now),
                     timed = OverviewTasks.timed(tasks, day),
                     untimed = OverviewTasks.untimed(tasks, day),
+                    // Open, the carousel lists the day's tasks, so the day column leaves them out.
+                    showTasks = !state.carouselOpen,
+                    onOpenAppointment = openAppointment,
                     onOpenTask = openTask,
+                    onShowAllTasks = { scope.launch { state.openTasks() } },
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
                 AnimatedVisibility(

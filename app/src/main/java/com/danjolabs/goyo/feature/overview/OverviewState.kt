@@ -62,6 +62,12 @@ class OverviewState(
 
     val pager = PagerState(currentPage = page) { CarouselPage.entries.size }
 
+    /** Opens the carousel on its Tasks page (the Due strip's "+N"). */
+    suspend fun openTasks() {
+        carouselOpen = true
+        pager.scrollToPage(CarouselPage.Tasks.ordinal)
+    }
+
     val gridScroll = ScrollState(gridScroll)
 
     val monthOpen: Boolean get() = target >= 0.5f

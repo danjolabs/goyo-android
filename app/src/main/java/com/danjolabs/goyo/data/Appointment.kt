@@ -15,7 +15,7 @@ import java.time.temporal.ChronoUnit
  * set of independent one-off appointments; an appointment is one occurrence on a date. Position is list order.
  */
 
-/** One calendar (병원, 검진, 미용). Belongs to one persona; a persona can own several categories. */
+/** One calendar (병원, 미용). Belongs to one persona; a persona can own several categories. */
 @Serializable
 data class AppointmentCategory(
     val id: Long,
@@ -33,7 +33,11 @@ data class AppointmentGroup(
 
 /**
  * One appointment: a wall-clock date with an optional time and a note (spec §5.1). It never repeats and is never
- * completed: it happens or passes ([hasPassed]). Duration is left out of this prototype.
+ * completed: it happens or passes ([hasPassed]). A timed one may also have an [end], a date and time after its
+ * [start], on the same day or a later one (an overnight or multi-day appointment); the spec gives appointments no
+ * duration, so this is an addition of the prototype. [end] means nothing without [time] (the store drops it, see
+ * [withValidEnd]). Files saved before ends existed load with none; files that saved an end time on the same day
+ * (`endTime`, version 1) are migrated to [end] on load ([GoyoMigrations]).
  */
 @Serializable
 data class Appointment(
@@ -42,15 +46,54 @@ data class Appointment(
     val date: LocalDate,
     val time: LocalTime? = null,
     val note: String = "",
+    val end: LocalDateTime? = null,
 ) {
+    /** When a timed appointment starts; null for a date-only one. */
+    val start: LocalDateTime? get() = time?.let(date::atTime)
+
     /**
-     * Spec §5.2: a date-only appointment passes at the end of its day; a timed one at its time (no duration here).
+     * Spec §5.2: a date-only appointment passes at the end of its day; a timed one at its time. The spec has no
+     * duration; here a timed one with an [end] passes at its end instead, as it is still going on until then.
      */
-    fun hasPassed(now: LocalDateTime): Boolean =
-        if (time == null) date < now.toLocalDate() else !date.atTime(time).isAfter(now)
+    fun hasPassed(now: LocalDateTime): Boolean {
+        val start = start ?: return date < now.toLocalDate()
+        return !(validEnd ?: start).isAfter(now)
+    }
+
+    /** [end] when it is valid ([isValidEnd]), else null. */
+    val validEnd: LocalDateTime? get() = end?.takeIf { isValidEnd(start, it) }
+
+    /** This appointment with an invalid end (no start, or not after it) dropped. */
+    fun withValidEnd(): Appointment = if (end == validEnd) this else copy(end = validEnd)
 
     /** Sort key: date, then time (a date-only one first on its day). */
     internal val at: LocalDateTime get() = date.atTime(time ?: LocalTime.MIN)
+
+    /**
+     * The days this appointment is on: its [date], and with a [validEnd] on a later day every day up to the end's
+     * (the end's day only when it ends after midnight, so one ending at 00:00 doesn't reach into that day).
+     */
+    fun days(): List<LocalDate> {
+        val last = validEnd?.let { e -> if (e.toLocalTime() == LocalTime.MIDNIGHT) e.toLocalDate().minusDays(1) else e.toLocalDate() }
+            ?.takeIf { it > date } ?: return listOf(date)
+        return generateSequence(date) { it.plusDays(1) }.takeWhile { it <= last }.toList()
+    }
+
+    /** Whether this appointment is on [day] ([days]). */
+    fun isOn(day: LocalDate): Boolean {
+        if (day == date) return true
+        if (day < date) return false
+        val e = validEnd ?: return false
+        return e.isAfter(day.atStartOfDay())
+    }
+
+    companion object {
+        /** An end is valid only with a start, and only after it (on the same day or a later one). */
+        fun isValidEnd(start: LocalDateTime?, end: LocalDateTime?): Boolean = end == null || (start != null && end.isAfter(start))
+
+        /** The end a newly set start gets by default: an hour later, which may be on the next day. */
+        fun defaultEnd(start: LocalDateTime): LocalDateTime = start.plusHours(1)
+    }
 }
 
 /** How the group page shows its visits (`05-mobile-menu-a/b`). Summary is the default. */

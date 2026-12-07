@@ -35,7 +35,7 @@ class AppointmentsBehaviourTest {
     @Test fun openGroupSwitchViewAndBack() {
         rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
         rule.onNodeWithText("치과 - AAA 치과").performClick()
-        rule.onNodeWithText("병원 · about every 6 months").assertExists()
+        rule.onNodeWithText("병원").assertExists() // one past visit: no usual gap yet
         rule.onNodeWithText("ALL VISITS").assertExists()
         rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithText("Timeline").performClick()
@@ -74,13 +74,13 @@ class AppointmentsBehaviourTest {
 
     @Test fun plusOnCategoryAddsGroup() {
         rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
-        rule.onNodeWithContentDescription("Add group to 검진").performClick()
+        rule.onNodeWithContentDescription("Add group to 미용").performClick()
         rule.onNodeWithText("Add group").assertDoesNotExist() // the row is editing, with no label
         rule.waitForIdle()
         rule.onNodeWithText("Cancel").assertExists()
-        rule.onAllNodesWithEditable().performTextInput("치과검진 - III 치과")
+        rule.onAllNodesWithEditable().performTextInput("네일 - EEE 네일")
         rule.onNodeWithText("Add").performClick()
-        assertEquals("치과검진 - III 치과", store.appointments.groupsIn(302).last().title)
+        assertEquals("네일 - EEE 네일", store.appointments.groupsIn(303).last().title)
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithEditable() =

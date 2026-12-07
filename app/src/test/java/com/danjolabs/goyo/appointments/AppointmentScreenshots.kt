@@ -21,7 +21,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * One capture per canvas frame of the Appointments row (`05-mobile-*`). The four group-page cases are 치과
- * (last and next), 안과 (last only), 피부과 (next only) and 네일 (neither), as on the canvas.
+ * (last and next), 안과 (last only), 피부과 (next only) and 네일 (neither), as on the canvas. 네일 is no longer in the
+ * samples, so it is added here with no visits.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -30,7 +31,8 @@ class AppointmentScreenshots {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val store = canvasStore()
-    private val cases = listOf("a" to 311L, "b" to 312L, "c" to 313L, "d" to 316L)
+    private val nail = store.appointments.addGroup(303, "네일 - EEE 네일").id
+    private val cases = listOf("a" to 311L, "b" to 312L, "c" to 313L, "d" to nail)
 
     private fun page(id: Long, view: GroupView, dark: Boolean = false, menu: Boolean = false) {
         store.appointments.view = view

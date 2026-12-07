@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.danjolabs.goyo.ui.theme.PersonaColor
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
@@ -63,12 +64,19 @@ class AppointmentStore(private val store: GoyoStore) {
         return { undoGroup(); undoItems() }
     }
 
-    fun addVisit(groupId: Long, date: LocalDate, time: LocalTime? = null, note: String = ""): Appointment =
-        Appointment(store.nextId(), groupId, date, time, note).also { items.add(it) }
+    /** A new visit. An [end] that isn't after the start (or comes without a [time]) is dropped. */
+    fun addVisit(
+        groupId: Long,
+        date: LocalDate,
+        time: LocalTime? = null,
+        note: String = "",
+        end: LocalDateTime? = null,
+    ): Appointment = Appointment(store.nextId(), groupId, date, time, note, end).withValidEnd().also { items.add(it) }
 
+    /** Saves [a] over the visit with its id; an invalid end is dropped, as in [addVisit]. */
     fun updateVisit(a: Appointment) {
         val i = items.indexOfFirst { it.id == a.id }
-        if (i >= 0) items[i] = a
+        if (i >= 0) items[i] = a.withValidEnd()
     }
 
     /** Removes the appointment and returns the undo. */
@@ -97,7 +105,12 @@ class AppointmentStore(private val store: GoyoStore) {
     /**
      * The canvas samples (`VGROUPS`, web-canvas.html row 05). Dates are the canvas's, shifted by however far
      * today is from the canvas today (Thu 3 Dec 2026), so "3 weeks ago" and "in 12 days" read the same any day.
-     * Adds the canvas's Health persona (green), which owns 병원 and 검진; 미용 belongs to Personal.
+     * A trimmed set: 병원 (치과, 안과, 피부과) and 미용 (머리 only); the canvas's 검진 and 네일 are left out.
+     * 병원's groups have at most one past and one upcoming visit, one group per case: 치과 has a last and a next,
+     * 안과 only a last, 피부과 only a next. 머리 keeps its full history, for the group's Timeline view.
+     * Adds the canvas's Health persona (green), which owns 병원; 미용 belongs to Personal. The canvas has no end
+     * times; the timed visits get plausible ones on their own day (scaling an hour, a first dermatology visit
+     * 45 minutes, a cut an hour).
      */
     internal fun seed() {
         val personas = store.tasks.personas
@@ -110,7 +123,6 @@ class AppointmentStore(private val store: GoyoStore) {
         categories.addAll(
             listOf(
                 AppointmentCategory(301, "병원", health.id),
-                AppointmentCategory(302, "검진", health.id),
                 AppointmentCategory(303, "미용", personal.id),
             ),
         )
@@ -119,26 +131,24 @@ class AppointmentStore(private val store: GoyoStore) {
                 AppointmentGroup(311, "치과 - AAA 치과", 301),
                 AppointmentGroup(312, "안과 - BBB 안과", 301),
                 AppointmentGroup(313, "피부과 - DDD 피부과", 301),
-                AppointmentGroup(314, "건강검진 - HHH 병원", 302),
                 AppointmentGroup(315, "머리 - CCC 헤어", 303),
-                AppointmentGroup(316, "네일 - EEE 네일", 303),
             ),
         )
         var id = 330L
-        fun a(group: Long, date: LocalDate, note: String, time: LocalTime? = null) = Appointment(++id, group, date, time, note)
+        fun a(group: Long, date: LocalDate, note: String, time: LocalTime? = null, end: LocalTime? = null) =
+            Appointment(++id, group, date, time, note, end?.let(date::atTime))
         items.addAll(
             listOf(
-                a(311, d(2025, 11, 14), "Check-up"),
-                a(311, d(2026, 5, 21), "Check-up and scaling"),
                 a(311, d(2026, 11, 12), "Filling, lower left"),
-                a(311, d(2026, 12, 15), "Scaling. Bring the insurance card.", LocalTime.of(15, 0)),
-                a(312, d(2025, 12, 2), "Dry eye check"),
+                a(311, d(2026, 12, 15), "Scaling. Bring the insurance card.", LocalTime.of(15, 0), LocalTime.of(16, 0)),
                 a(312, d(2026, 6, 4), "New glasses prescription"),
-                a(313, d(2026, 12, 11), "First visit. Ask about the rash on the arm.", LocalTime.of(10, 30)),
-                a(314, d(2025, 12, 9), "Yearly check-up"),
+                a(
+                    313, d(2026, 12, 11), "First visit. Ask about the rash on the arm.",
+                    LocalTime.of(10, 30), LocalTime.of(11, 15),
+                ),
                 a(315, d(2026, 9, 17), "Cut and perm"),
                 a(315, d(2026, 10, 29), "Cut, a bit shorter at the back"),
-                a(315, d(2026, 12, 12), "Cut", LocalTime.of(11, 0)),
+                a(315, d(2026, 12, 12), "Cut", LocalTime.of(11, 0), LocalTime.of(12, 0)),
             ),
         )
     }

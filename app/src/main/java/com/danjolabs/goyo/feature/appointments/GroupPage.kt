@@ -122,7 +122,7 @@ internal fun GroupPage(
     quick?.let { slot ->
         QuickVisitFlow(
             slot, today,
-            onDone = { date, time -> appts.addVisit(group.id, date, time); quick = null },
+            onDone = { date, time, end -> appts.addVisit(group.id, date, time, end = end); quick = null },
             onCancel = { quick = null },
         )
     }
@@ -131,7 +131,7 @@ internal fun GroupPage(
             initial = d,
             isNew = d.id == 0L,
             onSave = { a ->
-                if (a.id == 0L) appts.addVisit(group.id, a.date, a.time, a.note) else appts.updateVisit(a)
+                if (a.id == 0L) appts.addVisit(group.id, a.date, a.time, a.note, a.end) else appts.updateVisit(a)
                 draft = null
             },
             onDelete = {

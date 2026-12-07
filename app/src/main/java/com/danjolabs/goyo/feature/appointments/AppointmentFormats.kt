@@ -2,6 +2,7 @@ package com.danjolabs.goyo.feature.appointments
 
 import com.danjolabs.goyo.data.Appointment
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -20,9 +21,23 @@ object AppointmentFormats {
     fun day(d: LocalDate, today: LocalDate): String =
         d.format(if (d.year == today.year) weekdayDayMonth else weekdayDayMonthYear)
 
-    /** "Tue 15 Dec · 15:00", or just the day when there's no time. */
+    /** "Tue 15 Dec · 15:00–16:00" ("· 15:00" with no end), or just the day when there's no time. */
     fun dayTime(a: Appointment, today: LocalDate): String =
-        day(a.date, today) + (a.time?.let { " · ${it.format(hm)}" } ?: "")
+        day(a.date, today) + (time(a)?.let { " · $it" } ?: "")
+
+    /**
+     * "15:00–16:00" with an end, "15:00" without; null for a date-only appointment. An end on a later day gets how
+     * many days later: "23:00–01:00 +1d".
+     */
+    fun time(a: Appointment): String? = a.start?.let { timeRange(it, a.validEnd) }
+
+    /** "15:00–16:00", "23:00–01:00 +1d" (the end [days] later), or "15:00" with no [end]. */
+    fun timeRange(start: LocalDateTime, end: LocalDateTime?): String {
+        val base = start.format(hm)
+        if (end == null) return base
+        val days = ChronoUnit.DAYS.between(start.toLocalDate(), end.toLocalDate())
+        return "$base–${end.format(hm)}" + if (days > 0) " +${days}d" else ""
+    }
 
     /** "12 Nov 2026": the All visits list and the timeline's past visits (`.vhist`). */
     fun fullDate(d: LocalDate): String = d.format(dayMonthYear)
