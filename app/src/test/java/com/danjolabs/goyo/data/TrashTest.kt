@@ -67,7 +67,8 @@ class TrashTest {
     }
 
     @Test fun moveToLeavesNothingInTheTrash() {
-        store.inbox.moveTo(store.inbox.items.first().id, MoveTarget.Memo)
+        val item = store.inbox.items.first()
+        store.inbox.moveToMemo(item.id, store.memos.draft(item.title, item.body))
         assertTrue(store.trash.isEmpty())
     }
 

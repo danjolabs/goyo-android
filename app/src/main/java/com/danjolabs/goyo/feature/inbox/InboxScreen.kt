@@ -15,6 +15,10 @@ import androidx.compose.ui.Modifier
 import com.danjolabs.goyo.data.InboxItem
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.MoveTarget
+import com.danjolabs.goyo.data.indexAfterRemoval
+import com.danjolabs.goyo.feature.memos.MemoEditorScreen
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import com.danjolabs.goyo.ui.Formats
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.CompactRow
@@ -59,8 +63,39 @@ fun InboxScreen(initialPageId: Id? = null, initialEditId: Id? = null) {
             nav.request = null
         }
     }
+    // Move to: the item, the target, and where the item was (so the item page can show the next one after).
+    var movingId by rememberSaveable { mutableStateOf<Id?>(null) }
+    var movingTarget by rememberSaveable { mutableStateOf<MoveTarget?>(null) }
+    var movingIndex by rememberSaveable { mutableIntStateOf(-1) }
+    val toaster = LocalToaster.current
+    val moving = movingId?.let(store.inbox::get)
+    fun startMove(id: Id, target: MoveTarget) {
+        movingId = id
+        movingTarget = target
+        movingIndex = store.inbox.indexOf(id)
+    }
+    fun endMove() {
+        movingId = null
+        movingTarget = null
+    }
+    fun moved(target: MoveTarget, undo: () -> Unit) {
+        if (pageId == movingId) {
+            pageId = indexAfterRemoval(movingIndex, store.inbox.count)?.let { store.inbox.items[it].id }
+        }
+        endMove()
+        toaster.show(InboxFormats.moved(target), undo)
+    }
+
     val editing = editId?.let(store.inbox::get)
     when {
+        moving != null && movingTarget == MoveTarget.Memo -> {
+            val draft = remember(moving.id) { store.memos.draft(moving.title, moving.body) }
+            MemoEditorScreen(
+                memo = draft,
+                onCancel = ::endMove,
+                onSave = { memo -> moved(MoveTarget.Memo, store.inbox.moveToMemo(moving.id, memo)) },
+            )
+        }
         editing != null -> InboxEditScreen(
             item = editing,
             onDone = { edited ->
@@ -72,9 +107,17 @@ fun InboxScreen(initialPageId: Id? = null, initialEditId: Id? = null) {
             startId = pageId!!,
             onCurrentChange = { pageId = it },
             onEdit = { editId = it },
+            onMove = ::startMove,
             onClose = { pageId = null },
         )
-        else -> InboxList(onOpen = { pageId = it }, onEdit = { editId = it })
+        else -> InboxList(onOpen = { pageId = it }, onEdit = { editId = it }, onMove = ::startMove)
+    }
+    if (moving != null) {
+        when (movingTarget) {
+            MoveTarget.Task -> MoveToTaskDialog(moving, { moved(MoveTarget.Task, it) }, ::endMove)
+            MoveTarget.Appointment -> MoveToAppointmentDialog(moving, { moved(MoveTarget.Appointment, it) }, ::endMove)
+            MoveTarget.Memo, null -> Unit
+        }
     }
 }
 
@@ -87,7 +130,12 @@ fun InboxScreen(initialPageId: Id? = null, initialEditId: Id? = null) {
  * checkboxes instead of ⋮, swipes and "+ Add item" go away, and the nav gives way to the Delete bar.
  */
 @Composable
-internal fun InboxList(onOpen: (Id) -> Unit, onEdit: (Id) -> Unit, selection: Selection = rememberSelection()) {
+internal fun InboxList(
+    onOpen: (Id) -> Unit,
+    onEdit: (Id) -> Unit,
+    onMove: (Id, MoveTarget) -> Unit,
+    selection: Selection = rememberSelection(),
+) {
     val store = LocalGoyoStore.current
     val toaster = LocalToaster.current
     // Opens at the end: the add row's index is the item count.
@@ -135,7 +183,7 @@ internal fun InboxList(onOpen: (Id) -> Unit, onEdit: (Id) -> Unit, selection: Se
                     onLongClick = { selection.toggle(item.id) },
                     onEdit = { onEdit(item.id) },
                     onDelete = { toaster.show(InboxFormats.deleted(item), store.inbox.delete(item.id)) },
-                    onMove = { target -> toaster.show(InboxFormats.moved(target), store.inbox.moveTo(item.id, target)) },
+                    onMove = { target -> onMove(item.id, target) },
                 )
             }
         }

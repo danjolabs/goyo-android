@@ -62,6 +62,7 @@ internal fun InboxItemPage(
     startId: Id,
     onCurrentChange: (Id) -> Unit,
     onEdit: (Id) -> Unit,
+    onMove: (Id, MoveTarget) -> Unit,
     onClose: () -> Unit,
 ) {
     val store = LocalGoyoStore.current
@@ -74,6 +75,11 @@ internal fun InboxItemPage(
 
     BackHandler(onBack = onClose)
     LaunchedEffect(items.isEmpty()) { if (items.isEmpty()) onClose() }
+    // An item moved away from under the page (Move to): the next one now sits at the same index, or, if it was the
+    // last, the previous one shows.
+    LaunchedEffect(items.size) {
+        if (items.isNotEmpty() && pager.currentPage > items.lastIndex) pager.scrollToPage(items.lastIndex)
+    }
     LaunchedEffect(pager) {
         snapshotFlow { items.getOrNull(pager.currentPage)?.id }.collect { if (it != null) onCurrentChange(it) }
     }
@@ -86,10 +92,8 @@ internal fun InboxItemPage(
         val next = indexAfterRemoval(removedIndex, items.size) ?: return onClose()
         scope.launch { pager.scrollToPage(next) }
     }
-    fun move(target: MoveTarget) {
-        toaster.show(InboxFormats.moved(target), store.inbox.moveTo(current.id, target))
-        showAfterRemoval(index)
-    }
+    /** Opens the Move to form; InboxScreen moves the item and shows the next one. */
+    fun move(target: MoveTarget) = onMove(current.id, target)
     fun delete() {
         toaster.show(InboxFormats.deleted(current), store.inbox.delete(current.id))
         showAfterRemoval(index)

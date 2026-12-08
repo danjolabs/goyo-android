@@ -209,8 +209,8 @@ class GoyoPersistenceTest {
         val task = store.tasks.addFromText("First task")
         assertEquals(store.tasks.defaultPersona.id, task.personaId)
         store.inbox.add("Dentist")
-        store.inbox.moveTo(store.inbox.items.single().id, MoveTarget.Appointment)
-        assertEquals(1, store.appointments.groups.size)
+        store.inbox.moveToTask(store.inbox.items.single().id, "Dentist", store.tasks.defaultPersona.id, null)
+        assertEquals(2, store.tasks.items.size)
     }
 
     @Test fun samplesAreAddedToExistingData() {

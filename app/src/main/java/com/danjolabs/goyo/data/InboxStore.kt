@@ -2,6 +2,7 @@ package com.danjolabs.goyo.data
 
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /** Owned by the inbox branch. Oldest first: new captures land at the bottom, next to "+ Add item". */
@@ -45,15 +46,49 @@ class InboxStore(private val store: GoyoStore) {
     }
 
     /** Move to with defaults (handoff §4: the Move to panels aren't designed yet). Returns an undo. */
-    fun moveTo(id: Id, target: MoveTarget): () -> Unit {
-        val item = get(id) ?: return {}
-        // Moved, not deleted: it leaves the inbox without going to the trash.
-        val restore = items.removeAllWithUndo { it.id == id }
-        val undoTarget: () -> Unit = when (target) {
-            MoveTarget.Task -> store.tasks.addFromText(item.title, item.body).let { t -> { store.tasks.remove(t.id) } }
-            MoveTarget.Appointment -> store.appointments.addFromText(item.title, item.body).let { g -> { store.appointments.remove(g.id) } }
-            MoveTarget.Memo -> store.memos.addFromText(item.title, item.body).let { m -> { store.memos.remove(m.id) } }
+    /**
+     * Move to → Task, from the Move to form: [title] (prefilled with the item's), [personaId] and [deadline]. The
+     * item's body becomes the task's note. Returns an undo for the toast.
+     */
+    fun moveToTask(id: Id, title: String, personaId: Id, deadline: LocalDate?): () -> Unit = moveOut(id) { item ->
+        val t = store.tasks.add(title, item.body, deadline, personaId)
+        return@moveOut { store.tasks.remove(t.id) }
+    }
+
+    /**
+     * Move to → Appointment, from the Move to form: a new group [title] in [categoryId] (or in a new category named
+     * [newCategory], for the default persona), with a first visit on [date] if one was picked, its note [note]
+     * (prefilled with the item's body). Returns an undo for the toast, which also takes back a new category.
+     */
+    fun moveToAppointment(
+        id: Id,
+        title: String,
+        categoryId: Id?,
+        newCategory: String? = null,
+        date: LocalDate? = null,
+        note: String = "",
+    ): () -> Unit = moveOut(id) {
+        val appts = store.appointments
+        val made = if (categoryId == null) appts.addCategory(newCategory?.trim().orEmpty().ifEmpty { "Appointments" }, store.tasks.defaultPersona.id) else null
+        val group = appts.addGroup(made?.id ?: categoryId!!, title)
+        if (date != null) appts.addVisit(group.id, date, note = note)
+        return@moveOut {
+            appts.remove(group.id)
+            made?.let { c -> appts.categories.removeAll { it.id == c.id } }
         }
+    }
+
+    /** Move to → Memo, saved from the memo editor: [memo] is the draft ([MemoStore.draft]). Returns an undo. */
+    fun moveToMemo(id: Id, memo: Memo): () -> Unit = moveOut(id) {
+        val m = store.memos.add(memo)
+        return@moveOut { store.memos.remove(m.id) }
+    }
+
+    /** Takes the item out of the inbox (moved, not deleted: no trash), runs [create], and returns one undo for both. */
+    private fun moveOut(id: Id, create: (InboxItem) -> () -> Unit): () -> Unit {
+        val item = get(id) ?: return {}
+        val restore = items.removeAllWithUndo { it.id == id }
+        val undoTarget = create(item)
         return { undoTarget(); restore() }
     }
 

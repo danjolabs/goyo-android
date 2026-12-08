@@ -22,11 +22,18 @@ class MemoStore(private val store: GoyoStore) {
     fun get(id: Id): Memo? = items.firstOrNull { it.id == id }
 
     /** Parses the text once (spec §6.7) and adds the memo. */
-    fun addFromText(title: String, body: String): Memo {
+    fun addFromText(title: String, body: String): Memo = add(draft(title, body))
+
+    /** A memo made from [title] and [body] (parsed once, spec §6.7) that isn't in the list yet: Move to's editor. */
+    fun draft(title: String, body: String): Memo {
         val parsed = MemoParser.parse(body)
-        val position = Positions.after(others.lastOrNull()?.position)
-        return Memo(store.nextId(), title, parsed.fields, parsed.description, position = position, lastUsed = store.moment())
-            .also { items.add(it); sort() }
+        return Memo(store.nextId(), title, parsed.fields, parsed.description, lastUsed = store.moment())
+    }
+
+    /** Adds [memo] at the end of its part (pinned or not). */
+    fun add(memo: Memo): Memo {
+        val part = if (memo.pinned) pinned else others
+        return memo.copy(position = Positions.after(part.lastOrNull()?.position)).also { items.add(it); sort() }
     }
 
     fun remove(id: Id) {

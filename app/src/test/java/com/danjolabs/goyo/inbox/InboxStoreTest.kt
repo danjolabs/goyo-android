@@ -2,13 +2,13 @@ package com.danjolabs.goyo.inbox
 
 import com.danjolabs.goyo.data.sampleId
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.data.MoveTarget
 import com.danjolabs.goyo.data.indexAfterRemoval
 import com.danjolabs.goyo.ui.Formats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 class InboxStoreTest {
     private val store = GoyoStore.withSamples(GoyoStore.CanvasClock)
@@ -45,9 +45,13 @@ class InboxStoreTest {
 
     @Test fun moveToTaskAndUndo() {
         val tasksBefore = store.tasks.items.size
-        val undo = inbox.moveTo(sampleId(1), MoveTarget.Task)
+        val undo = inbox.moveToTask(sampleId(1), "Call the dentist", sampleId(3), LocalDate.of(2026, 12, 4))
         assertEquals(3, inbox.count)
-        assertEquals("Call the dentist about Friday", store.tasks.items.last().title)
+        val task = store.tasks.items.last()
+        assertEquals("Call the dentist", task.title)
+        assertEquals(sampleId(3), task.personaId)
+        assertEquals(LocalDate.of(2026, 12, 4), task.deadline)
+        assertTrue(task.note.startsWith("Ask whether the 3pm slot"))
         undo()
         assertEquals(tasksBefore, store.tasks.items.size)
         assertEquals(sampleId(1), inbox.items.last().id)
@@ -55,17 +59,28 @@ class InboxStoreTest {
 
     @Test fun moveToAppointmentAndMemo() {
         val groupsBefore = store.appointments.groups.size
-        val undo = inbox.moveTo(sampleId(2), MoveTarget.Appointment)
-        inbox.moveTo(sampleId(3), MoveTarget.Memo)
+        val undo = inbox.moveToAppointment(sampleId(2), "Busan trip", sampleId(303), date = LocalDate.of(2027, 3, 14), note = "KTX")
+        inbox.moveToMemo(sampleId(3), store.memos.draft("Wi-Fi password at the studio", "studio-5G / ••••••"))
         assertEquals(listOf(4, 1).map(::sampleId), inbox.items.map { it.id })
-        // Defaults until triage asks for a group and a date: a new, unscheduled group in "Unsorted".
-        val group = store.appointments.groups.last()
-        assertEquals("Busan trip in spring? Check the cherry blossom forecast first", group.title)
-        assertEquals("Unsorted", store.appointments.category(group.categoryId)?.name)
+        // The group goes where the form said, with its first visit and the body as its note.
+        val group = store.appointments.groupsIn(sampleId(303)).last()
+        assertEquals("Busan trip", group.title)
+        assertEquals(listOf("KTX"), store.appointments.items.filter { it.groupId == group.id }.map { it.note })
         undo()
         assertEquals(groupsBefore, store.appointments.groups.size)
-        assertTrue(store.appointments.categories.none { it.name == "Unsorted" })
-        assertEquals("Wi-Fi password at the studio", store.memos.items.last().title)
+        assertTrue(store.appointments.items.none { it.groupId == group.id })
+        assertEquals("Wi-Fi password at the studio", store.memos.others.last().title)
+    }
+
+    @Test fun moveToAppointmentWithANewCategoryTakesItBackOnUndo() {
+        val empty = GoyoStore.empty(GoyoStore.CanvasClock)
+        val id = empty.inbox.add("Dentist").id
+        val undo = empty.inbox.moveToAppointment(id, "Dentist", categoryId = null, newCategory = "병원")
+        assertEquals(listOf("병원"), empty.appointments.categories.map { it.name })
+        assertEquals(empty.tasks.defaultPersona.id, empty.appointments.categories.single().personaId)
+        undo()
+        assertTrue(empty.appointments.categories.isEmpty())
+        assertEquals(1, empty.inbox.count)
     }
 
     @Test fun updateReplacesInPlace() {

@@ -55,9 +55,13 @@ class InboxFlowTest {
         rule.onNodeWithText("Deleted “Busan trip in spring? Check the cherry blossom forecast first”").assertExists()
         rule.onNodeWithContentDescription("Delete").performClick() // the last one: previous shows
         rule.onNodeWithText("2 of 2").assertExists()
-        rule.onNodeWithContentDescription("Move to Task").performClick()
+        // Moved away from under the page (the Move to form does this; Robolectric can't idle with a text field in
+        // a dialog window, so the store moves it): the previous item shows.
+        rule.runOnIdle {
+            val last = store.inbox.items.last()
+            store.inbox.moveToTask(last.id, last.title, store.tasks.defaultPersona.id, null)
+        }
         rule.onNodeWithText("1 of 1").assertExists()
-        rule.onNodeWithText("Moved to Tasks").assertExists()
         rule.onNodeWithContentDescription("Delete").performClick()
         // Empty: back on the list.
         rule.onNodeWithText("Add item").assertExists()
@@ -68,6 +72,8 @@ class InboxFlowTest {
         open()
         rule.onNodeWithContentDescription("Move to…").performClick()
         rule.onNodeWithText("Memo").performClick()
+        // The memo editor opens on the item; Save moves it.
+        rule.onNodeWithText("Save").performClick()
         rule.onNodeWithText("Moved to Memos").assertExists()
         assertEquals("Wi-Fi password at the studio", store.memos.items.last().title)
         rule.onNodeWithText("Undo").performClick()

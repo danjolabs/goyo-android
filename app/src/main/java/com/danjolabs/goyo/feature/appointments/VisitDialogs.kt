@@ -331,7 +331,7 @@ private fun TimeValue(text: String, muted: Boolean, label: String, onClick: () -
 
 /** A label · value row that opens a picker; [onClear] adds an ✕. */
 @Composable
-private fun FieldRow(label: String, value: String, muted: Boolean = false, onClear: (() -> Unit)? = null, onClick: () -> Unit) {
+internal fun FieldRow(label: String, value: String, muted: Boolean = false, onClear: (() -> Unit)? = null, onClick: () -> Unit) {
     val c = Goyo.colors
     Row(
         Modifier.fillMaxWidth().heightIn(min = GoyoDimens.targetMin).clickable(role = Role.Button, onClick = onClick),

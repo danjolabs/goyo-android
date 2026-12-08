@@ -14,7 +14,7 @@ import java.time.temporal.ChronoUnit
 
 /**
  * Owned by the appointment branch. Categories, groups and appointments (spec §5), each list in its own order.
- * Keep [addFromText] and [remove]: the inbox's Move to → Appointment uses them.
+ * Keep [addGroup], [addVisit] and [remove]: the inbox's Move to → Appointment uses them.
  */
 class AppointmentStore(private val store: GoyoStore) {
     val categories: SnapshotStateList<AppointmentCategory> = mutableStateListOf()
@@ -155,24 +155,10 @@ class AppointmentStore(private val store: GoyoStore) {
     private fun markGroup(g: AppointmentGroup, at: ZonedDateTime?) = g.copy(deletedAt = at)
     private fun markVisit(a: Appointment, at: ZonedDateTime?) = a.copy(deletedAt = at)
 
-    /**
-     * Inbox Move to → Appointment, with defaults: the spec asks for a group and a date at triage (§4), which isn't
-     * designed yet. The item becomes a new group named after it, with nothing scheduled, in the "Unsorted"
-     * category (made on first use, owned by the default persona). The body is not kept.
-     */
-    fun addFromText(title: String, @Suppress("UNUSED_PARAMETER") body: String): AppointmentGroup {
-        val unsorted = categories.firstOrNull { it.name == UNSORTED }
-            ?: addCategory(UNSORTED, store.tasks.defaultPersona.id)
-        return addGroup(unsorted.id, title)
-    }
-
-    /** Removes a group made by [addFromText] (the Move to undo), and its category if that is now an empty Unsorted. */
+    /** Removes a group with its visits outright (the Move to undo; a delete goes to the trash instead). */
     fun remove(groupId: Id) {
-        val g = group(groupId) ?: return
         groups.removeAll { it.id == groupId }
         items.removeAll { it.groupId == groupId }
-        val cat = category(g.categoryId)
-        if (cat?.name == UNSORTED && groups.none { it.categoryId == cat.id }) categories.remove(cat)
     }
 
     /**
@@ -228,7 +214,6 @@ class AppointmentStore(private val store: GoyoStore) {
     }
 
     companion object {
-        const val UNSORTED = "Unsorted"
         private val CANVAS_TODAY: LocalDate = LocalDate.of(2026, 12, 3)
     }
 }
