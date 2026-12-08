@@ -7,38 +7,49 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 class MemoStore(private val store: GoyoStore) {
     val items: SnapshotStateList<Memo> = mutableStateListOf()
 
+    /** Deleted memos ([trashWithUndo]), kept until Delete forever or Empty trash. */
+    val trash: SnapshotStateList<Memo> = mutableStateListOf()
+
     /**
-     * Pinned memos, in their own fixed order: [items] order, which is oldest first like the inbox until moved
-     * with [reorder]. Using a memo doesn't move it.
+     * Pinned memos, in their own order ([Memo.position]), which is oldest first like the inbox until moved with
+     * [reorder]. Using a memo doesn't move it. [items] is kept sorted: pinned first, then by position.
      */
     val pinned: List<Memo> get() = items.filter { it.pinned }
 
     /** The rest, in the same fixed order. */
     val others: List<Memo> get() = items.filter { !it.pinned }
 
-    fun get(id: Long): Memo? = items.firstOrNull { it.id == id }
+    fun get(id: Id): Memo? = items.firstOrNull { it.id == id }
 
     /** Parses the text once (spec §6.7) and adds the memo. */
     fun addFromText(title: String, body: String): Memo {
         val parsed = MemoParser.parse(body)
-        return Memo(store.nextId(), title, parsed.fields, parsed.description, lastUsed = store.now())
-            .also { items.add(it) }
+        val position = Positions.after(others.lastOrNull()?.position)
+        return Memo(store.nextId(), title, parsed.fields, parsed.description, position = position, lastUsed = store.moment())
+            .also { items.add(it); sort() }
     }
 
-    fun remove(id: Long) {
+    fun remove(id: Id) {
         items.removeAll { it.id == id }
     }
 
-    /** Removes the memo and returns a function that puts it back where it was (the Undo toast). */
-    fun delete(id: Long): () -> Unit {
-        val index = items.indexOfFirst { it.id == id }
-        if (index < 0) return {}
-        val memo = items.removeAt(index)
-        return { if (get(id) == null) items.add(index.coerceAtMost(items.size), memo) }
+    /** Moves the memo to the trash and returns a function that puts it back where it was (the Undo toast). */
+    fun delete(id: Id): () -> Unit = deleteAll(listOf(id))
+
+    /** Moves all of [ids] to the trash (multi-select Delete) and returns one undo for the batch. */
+    fun deleteAll(ids: Collection<Id>): () -> Unit =
+        items.trashWithUndo(trash, store.deleteMoment(), { m, at -> m.copy(deletedAt = at) }) { it.id in ids }
+
+    /** Trash → Restore: back at the end of its part (pinned or not). */
+    fun restoreFromTrash(id: Id) {
+        items.restoreFrom(trash, { m, at -> m.copy(deletedAt = at) }) { it.id == id }
+        sort()
     }
 
-    /** Removes all of [ids] (multi-select Delete) and returns one undo for the batch. */
-    fun deleteAll(ids: Collection<Long>): () -> Unit = items.removeAllWithUndo { it.id in ids }
+    /** Trash → Delete forever. */
+    fun purge(id: Id) {
+        trash.removeAll { it.id == id }
+    }
 
     /** Replaces the memo with the same id. */
     fun update(memo: Memo) {
@@ -46,37 +57,72 @@ class MemoStore(private val store: GoyoStore) {
         if (i >= 0) items[i] = memo
     }
 
-    private fun edit(id: Long, f: (Memo) -> Memo) {
+    private fun edit(id: Id, f: (Memo) -> Memo) {
         val i = items.indexOfFirst { it.id == id }
         if (i >= 0) items[i] = f(items[i])
     }
 
-    /** Moves [id] to [targetId]'s place: above it when moving up, below it when moving down. */
-    fun reorder(id: Long, targetId: Long) {
-        val from = items.indexOfFirst { it.id == id }
-        val to = items.indexOfFirst { it.id == targetId }
+    /**
+     * Moves [id] to [targetId]'s place within its part (pinned or not): above it when moving up, below it when moving
+     * down. Only the moved memo gets a new position.
+     */
+    fun reorder(id: Id, targetId: Id) {
+        val memo = get(id) ?: return
+        val part = items.filter { it.pinned == memo.pinned }
+        val from = part.indexOfFirst { it.id == id }
+        val to = part.indexOfFirst { it.id == targetId }
         if (from < 0 || to < 0 || from == to) return
-        items.add(to, items.removeAt(from))
+        val others = part.filter { it.id != id }
+        val position = Positions.at(others.map { it.position }, to)
+        if (position != null) {
+            edit(id) { it.copy(position = position) }
+        } else {
+            val next = others.toMutableList().apply { add(to, memo) }
+            val fresh = next.map { it.id }.zip(Positions.sequence(next.size)).toMap()
+            for (i in items.indices) fresh[items[i].id]?.let { p -> items[i] = items[i].copy(position = p) }
+        }
+        sort()
     }
 
-    fun togglePin(id: Long) = edit(id) { it.copy(pinned = !it.pinned) }
+    /** Pinning puts the memo last among the pinned; unpinning puts it first among the rest. */
+    fun togglePin(id: Id) {
+        edit(id) { m ->
+            if (m.pinned) {
+                m.copy(pinned = false, position = Positions.before(others.firstOrNull()?.position))
+            } else {
+                m.copy(pinned = true, position = Positions.after(pinned.lastOrNull()?.position))
+            }
+        }
+        sort()
+    }
+
+    /** Keeps [items] pinned first, then by position. */
+    internal fun sort() {
+        val sorted = items.sortedWith(compareBy<Memo>({ !it.pinned }, { it.position }))
+        if (sorted != items.toList()) {
+            items.clear()
+            items.addAll(sorted)
+        }
+    }
 
     /** Marks the memo used now: it was opened or copied from (spec §6.1 `date_used`). */
-    fun touch(id: Long) = edit(id) { it.copy(lastUsed = store.now()) }
+    fun touch(id: Id) = edit(id) { it.copy(lastUsed = store.moment()) }
 
     /** Ticks or unticks the checkbox at [line] of the description (spec §6.4). */
-    fun toggleCheck(id: Long, line: Int) = edit(id) { m ->
+    fun toggleCheck(id: Id, line: Int) = edit(id) { m ->
         val l = m.description.getOrNull(line) as? MemoLine.Check ?: return@edit m
         m.copy(description = m.description.toMutableList().also { it[line] = l.copy(done = !l.done) })
     }
 
     /** The canvas samples (MEMOS, MEMO_BANK, MEMO_KO and the packing list), last used relative to Thu 3 Dec 2026. */
     internal fun seed() {
-        val now = store.now()
+        val now = store.moment()
+        val positions = Positions.sequence(10).iterator()
+        fun Memo.placed() = copy(position = positions.next())
         items.addAll(
             listOf(
                 Memo(
-                    201, "Bank account",
+                    sampleId(201), "Bank account",
                     fields = listOf(
                         MemoField.Pair("Bank", "Shinhan"),
                         MemoField.Pair("Account", "110-123-456789"),
@@ -90,12 +136,12 @@ class MemoStore(private val store: GoyoStore) {
                     pinned = true, lastUsed = now.minusDays(2),
                 ),
                 Memo(
-                    202, "Home address",
+                    sampleId(202), "Home address",
                     description = listOf(MemoLine.Text("12-3 Yeonnam-ro, Mapo-gu"), MemoLine.Text("Seoul 03991")),
                     pinned = true, lastUsed = now.minusDays(9),
                 ),
                 Memo(
-                    203, "Wi-Fi passwords",
+                    sampleId(203), "Wi-Fi passwords",
                     fields = listOf(
                         MemoField.Pair("Home", "goyo-home / ••••••"),
                         MemoField.Pair("Studio", "studio-5G / ••••••"),
@@ -104,17 +150,17 @@ class MemoStore(private val store: GoyoStore) {
                     lastUsed = now.minusDays(1),
                 ),
                 Memo(
-                    204, "Packing list",
+                    sampleId(204), "Packing list",
                     description = listOf("Charger", "Passport", "Adapter (type C)", "Sunscreen").map { MemoLine.Check(it, false) },
                     lastUsed = now.minusDays(3),
                 ),
                 Memo(
-                    205, "Gift ideas",
+                    sampleId(205), "Gift ideas",
                     fields = listOf(MemoField.Pair("Minji", "tea set"), MemoField.Pair("Dad", "hiking socks")),
                     lastUsed = now.minusDays(5),
                 ),
-                MemoParser.parse(KO_INBOX).let { Memo(206, "부산 정보", it.fields, it.description, lastUsed = now.minusDays(21)) },
-            ),
+                MemoParser.parse(KO_INBOX).let { Memo(sampleId(206), "부산 정보", it.fields, it.description, lastUsed = now.minusDays(21)) },
+            ).map { it.placed() },
         )
     }
 

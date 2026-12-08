@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.memos
 
+import com.danjolabs.goyo.data.sampleId
 import com.danjolabs.goyo.data.Memo
 import com.danjolabs.goyo.data.MemoField
 import com.danjolabs.goyo.feature.memos.DropAt
@@ -12,14 +13,14 @@ import java.time.LocalDateTime
 class MemoEditorDragTest {
     // A, then group G (x, y), then B.
     private val memo = Memo(
-        1, "Test",
+        sampleId(1), "Test",
         fields = listOf(
             MemoField.Pair("A", "1"),
             MemoField.Group("G", listOf(MemoField.Pair("x", "2"), MemoField.Pair("y", "3"))),
             MemoField.Pair("B", "4"),
         ),
         description = emptyList(),
-        lastUsed = LocalDateTime.of(2026, 12, 3, 10, 0),
+        lastUsed = LocalDateTime.of(2026, 12, 3, 10, 0).atZone(java.time.ZoneId.of("Asia/Seoul")),
     )
     private val state = MemoEditorState(memo)
     private val group get() = state.entries.filterIsInstance<EditEntry.Group>().single()

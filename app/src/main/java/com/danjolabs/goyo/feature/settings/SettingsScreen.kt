@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,16 +43,22 @@ import com.danjolabs.goyo.ui.theme.GoyoDimens
 /**
  * Settings (`12-mobile-drawer-and-search-c`), opened from the drawer's foot: a back screen with no bottom bar.
  * Sections Account, Organise, Appearance, Data and About. Most rows are placeholders in this prototype, drawn faint
- * ([Setting.unavailable]); Data has Load sample data and Clear all data, each behind a confirm dialog.
+ * ([Setting.unavailable]); Data has Trash ([TrashScreen]), Load sample data and Clear all data, the last two behind
+ * a confirm dialog.
  */
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
     val store = LocalGoyoStore.current
     var confirm by remember { mutableStateOf<Confirm?>(null) }
+    var trashOpen by rememberSaveable { mutableStateOf(false) }
+    if (trashOpen) {
+        TrashScreen(onBack = { trashOpen = false })
+        return
+    }
     BackHandler(onBack = onBack)
     PageScaffold(header = { BackHeader(onBack, title = "Settings") }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            val personas = store.tasks.personas.joinToString(" · ") { if (it.isDefault) "${it.name} (default)" else it.name }
+            val personas = store.tasks.personas.joinToString(" · ") { if (store.tasks.isDefault(it)) "${it.name} (default)" else it.name }
             SettingsCard("Account", listOf(Setting("Account and devices", "2 signed-in devices")))
             SettingsCard("Organise", listOf(Setting("Personas", personas)))
             SettingsCard("Appearance", listOf(Setting("Theme and language", "System · English · Monday")))
@@ -60,6 +67,9 @@ fun SettingsScreen(onBack: () -> Unit) {
                 listOf(
                     Setting("Sync", store.syncToReview.let { if (it > 0) "$it changes to review" else "Up to date" }),
                     Setting("Export JSON"),
+                    Setting("Trash", store.trash.size.let { if (it == 0) "Empty" else if (it == 1) "1 item" else "$it items" }) {
+                        trashOpen = true
+                    },
                     Setting("Load sample data", "Adds the demo data to what you have", chevron = false) {
                         confirm = Confirm.LoadSamples
                     },
@@ -106,7 +116,7 @@ private data class Setting(
 
 /** A confirm step in the app's dialog style (the appointment dialogs): Cancel, then the action. */
 @Composable
-private fun ConfirmDialog(
+internal fun ConfirmDialog(
     title: String,
     text: String,
     action: String,

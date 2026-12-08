@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.memos
 
+import com.danjolabs.goyo.data.sampleId
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -37,8 +38,8 @@ class MemoScreenshots {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val store = canvasStore()
-    private val bank get() = store.memos.get(201)!!
-    private val ko get() = store.memos.get(206)!!
+    private val bank get() = store.memos.get(sampleId(201))!!
+    private val ko get() = store.memos.get(sampleId(206))!!
 
     @Test fun listA() {
         rule.setGoyo(store) { MemosScreen() }
@@ -52,7 +53,7 @@ class MemoScreenshots {
 
     @OptIn(ExperimentalRoborazziApi::class)
     @Test fun listB() {
-        rule.setGoyo(store) { MemoList(onOpen = {}, onEdit = {}, initialMenuFor = 201) }
+        rule.setGoyo(store) { MemoList(onOpen = {}, onEdit = {}, initialMenuFor = sampleId(201)) }
         rule.waitForIdle()
         captureScreenRoboImage("build/screenshots/04-mobile-list-b.png")
     }

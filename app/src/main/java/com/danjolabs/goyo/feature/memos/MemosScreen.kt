@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.memos
 
+import com.danjolabs.goyo.data.Id
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,8 +60,8 @@ import kotlinx.coroutines.launch
 fun MemosScreen() {
     val store = LocalGoyoStore.current
     val nav = LocalAppNavigator.current
-    var openId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var editId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var openId by rememberSaveable { mutableStateOf<Id?>(null) }
+    var editId by rememberSaveable { mutableStateOf<Id?>(null) }
     LaunchedEffect(nav.request) {
         (nav.request as? OpenRequest.Memo)?.let {
             store.memos.touch(it.id)
@@ -103,9 +104,9 @@ fun MemosScreen() {
  */
 @Composable
 internal fun MemoList(
-    onOpen: (Long) -> Unit,
-    onEdit: (Long) -> Unit,
-    initialMenuFor: Long? = null,
+    onOpen: (Id) -> Unit,
+    onEdit: (Id) -> Unit,
+    initialMenuFor: Id? = null,
     selection: Selection = rememberSelection(),
 ) {
     val store = LocalGoyoStore.current
@@ -155,7 +156,7 @@ internal fun MemoList(
                 CompactRow(
                     title = m.title,
                     body = m.rowBody,
-                    time = MemoFormats.lastUsed(m.lastUsed, now),
+                    time = MemoFormats.lastUsed(m.lastUsed.toLocalDateTime(), now),
                     onClick = { if (selecting) selection.toggle(m.id) else onOpen(m.id) },
                     onMenu = { menuFor = m.id },
                     menuOpen = menuFor == m.id,
@@ -228,7 +229,7 @@ internal fun MemoMenu(
 }
 
 /** Deletes with an Undo toast: there is no Trash (design README Q9). */
-internal fun deleteWithUndo(memo: Memo, toaster: Toaster, delete: (Long) -> () -> Unit) {
+internal fun deleteWithUndo(memo: Memo, toaster: Toaster, delete: (Id) -> () -> Unit) {
     val undo = delete(memo.id)
     toaster.show("Deleted “${memo.title}”", onUndo = undo)
 }

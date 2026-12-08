@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.overview
 
+import com.danjolabs.goyo.data.Id
 import com.danjolabs.goyo.data.Appointment
 import com.danjolabs.goyo.data.AppointmentGroup
 import com.danjolabs.goyo.data.Task
@@ -114,19 +115,19 @@ object OverviewTasks {
     private val dueOrder: Comparator<Task> = compareBy<Task> { it.isDone() }
         .thenBy { if (it.isDone()) null else it.dueTime == null }
         .thenBy { if (it.isDone()) null else it.dueTime }
-        .thenBy { it.order }
+        .thenBy { it.position }
 
     /** The carousel's Tasks page for [day]. Overdue is today's only: most late first, then the custom order. */
     fun page(tasks: List<Task>, day: LocalDate, today: LocalDate): OverviewTaskPage {
         val overdue = if (day != today) emptyList() else tasks
             .filter { it.state(today) == TaskState.Backlog }
-            .sortedWith(compareBy<Task> { it.deadline }.thenBy { it.order })
+            .sortedWith(compareBy<Task> { it.deadline }.thenBy { it.position })
         return OverviewTaskPage(overdue, dueOn(tasks, day).sortedWith(dueOrder))
     }
 
     /** Tasks due at a time on [day], for the hour grid, by time. */
     fun timed(tasks: List<Task>, day: LocalDate): List<Task> =
-        dueOn(tasks, day).filter { it.dueTime != null }.sortedWith(compareBy<Task> { it.dueTime }.thenBy { it.order })
+        dueOn(tasks, day).filter { it.dueTime != null }.sortedWith(compareBy<Task> { it.dueTime }.thenBy { it.position })
 
     /** Tasks due on [day] with no time, for the Due strip at the foot of the day column. */
     fun untimed(tasks: List<Task>, day: LocalDate): List<Task> =
@@ -186,7 +187,7 @@ object OverviewAppointments {
      */
     fun on(
         items: List<Appointment>,
-        group: (Long) -> AppointmentGroup?,
+        group: (Id) -> AppointmentGroup?,
         color: (AppointmentGroup) -> PersonaColor,
         day: LocalDate,
         now: LocalDateTime,
@@ -425,7 +426,7 @@ object WeekDots {
      */
     fun marks(
         appointments: List<Appointment>,
-        group: (Long) -> AppointmentGroup?,
+        group: (Id) -> AppointmentGroup?,
         appointmentColor: (AppointmentGroup) -> PersonaColor,
         tasks: List<Task>,
         taskColor: (Task) -> PersonaColor,
@@ -439,7 +440,7 @@ object WeekDots {
             .groupBy { it.deadline!! }
         return (appts.keys + due.keys).associateWith { day ->
             val dayAppts = appts[day].orEmpty().sortedBy { it.first }
-            val dayTasks = due[day].orEmpty().sortedWith(compareBy<Task>({ it.dueTime == null }, { it.dueTime }, { it.order }))
+            val dayTasks = due[day].orEmpty().sortedWith(compareBy<Task>({ it.dueTime == null }, { it.dueTime }, { it.position }))
             DayMarks(
                 (dayAppts.map { appointmentColor(it.third) } + dayTasks.map(taskColor)).distinct(),
                 dayAppts.size,

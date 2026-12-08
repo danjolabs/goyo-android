@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.appointments
 
+import com.danjolabs.goyo.data.Id
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -73,7 +74,7 @@ import java.time.LocalDate
 fun AppointmentsScreen() {
     val store = LocalGoyoStore.current
     val nav = LocalAppNavigator.current
-    var openId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var openId by rememberSaveable { mutableStateOf<Id?>(null) }
     LaunchedEffect(nav.request) {
         (nav.request as? OpenRequest.AppointmentGroup)?.let {
             openId = it.id
@@ -97,13 +98,13 @@ fun AppointmentsScreen() {
  * its groups. Long-press a category header for its persona and Delete (only when it has no groups).
  */
 @Composable
-internal fun AppointmentList(onOpen: (Long) -> Unit, initialMenuFor: Long? = null) {
+internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
     val store = LocalGoyoStore.current
     val appts = store.appointments
     val toaster = LocalToaster.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    var groupTarget by remember { mutableStateOf<Long?>(null) }
+    var groupTarget by remember { mutableStateOf<Id?>(null) }
     var menuFor by remember { mutableStateOf(initialMenuFor) }
     val filter = store.personaFilter
     val cats = appts.categories.filter { filter == null || it.personaId == filter }
@@ -113,7 +114,7 @@ internal fun AppointmentList(onOpen: (Long) -> Unit, initialMenuFor: Long? = nul
         1 + appts.groupsIn(c.id).size + if (groupAdding.editing && groupTarget == c.id) 1 else 0
     } + 1
     val catAdding = rememberInlineAddState { name ->
-        appts.addCategory(name, filter ?: store.tasks.personas.firstOrNull { it.isDefault }?.id ?: 0L)
+        appts.addCategory(name, filter ?: store.tasks.defaultPersona.id)
         scope.launch { listState.animateScrollToItem(addIndex + 1) }
     }
     val today = store.today()
@@ -232,7 +233,7 @@ private fun CategoryHeader(
     }
 }
 
-/** Long-press on a category: its persona (the category takes its colour), then Delete category. */
+/** Id-press on a category: its persona (the category takes its colour), then Delete category. */
 @Composable
 private fun CategoryMenu(store: GoyoStore, cat: AppointmentCategory, expanded: Boolean, onDismiss: () -> Unit, onDelete: () -> Unit) {
     GoyoMenu(expanded, onDismiss) {

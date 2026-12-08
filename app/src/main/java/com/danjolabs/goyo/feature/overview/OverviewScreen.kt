@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.overview
 
+import com.danjolabs.goyo.data.Id
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -91,8 +92,8 @@ fun OverviewScreen(state: OverviewState = rememberOverviewState()) {
         if (nav.reselectCount != reselects) state.pick(today)
     }
 
-    val openTask = { id: Long -> nav.open(Destination.Tasks, OpenRequest.Task(id)) }
-    val openAppointment = { groupId: Long -> nav.open(Destination.Appointments, OpenRequest.AppointmentGroup(groupId)) }
+    val openTask = { id: Id -> nav.open(Destination.Tasks, OpenRequest.Task(id)) }
+    val openAppointment = { groupId: Id -> nav.open(Destination.Appointments, OpenRequest.AppointmentGroup(groupId)) }
     DestinationScaffold(
         destination = Destination.Overview,
         inboxCount = store.inbox.count,

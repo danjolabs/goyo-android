@@ -1,0 +1,46 @@
+package com.danjolabs.goyo.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import kotlinx.serialization.json.jsonObject
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+class SubtaskLayoutTest {
+    private val at = ZonedDateTime.of(2026, 12, 3, 10, 0, 0, 0, ZoneId.of("Asia/Seoul"))
+    private fun s(id: String) = Subtask(id, id.uppercase())
+    private val task = Task("t", "T", personaId = "p", createdAt = at)
+        .withTree(listOf(listOf(s("a")), listOf(s("b"), s("c"))))
+
+    @Test fun treeJoinsDataAndStructure() {
+        assertEquals(listOf(listOf("a"), listOf("b", "c")), task.layout)
+        assertEquals(listOf("A", "B", "C"), task.subtasks.map { it.title })
+    }
+
+    @Test fun editingASubtaskLeavesTheStructureAlone() {
+        val done = task.updateSubtask("b") { it.copy(done = true) }
+        assertEquals(task.layout, done.layout)
+        assertEquals(1, done.doneCount)
+    }
+
+    @Test fun treeRepairsWhatSyncCouldLeave() {
+        // "x" has no subtask, "a" is named twice, "d" isn't in the layout.
+        val odd = task.copy(
+            subtaskById = task.subtaskById + ("d" to s("d")),
+            layout = listOf(listOf("x", "a"), listOf("b", "a", "c")),
+        )
+        assertEquals(listOf(listOf("a"), listOf("b", "c"), listOf("d")), odd.tree.map { g -> g.map { it.id } })
+    }
+
+    @Test fun version5TreesSplitIntoDataAndLayout() {
+        val v5 = GoyoPersistence.JSON.parseToJsonElement(
+            """{"version": 5, "tasks": [{"id": "t", "title": "T", "personaId": "p",
+                "createdAt": "2026-12-01T09:00+09:00[Asia/Seoul]", "position": "1",
+                "tree": [[{"id": "a", "title": "A", "done": true}], [{"id": "b", "title": "B"}, {"id": "c", "title": "C"}]]}]}""",
+        ).jsonObject
+        val t = GoyoPersistence.JSON.decodeFromJsonElement(GoyoData.serializer(), GoyoMigrations.migrate(v5)).tasks.single()
+        assertEquals(listOf(listOf("a"), listOf("b", "c")), t.layout)
+        assertEquals(setOf("a", "b", "c"), t.subtaskById.keys)
+        assertEquals("1/3", t.progress)
+    }
+}

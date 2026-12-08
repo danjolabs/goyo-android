@@ -8,35 +8,47 @@ import java.time.LocalDateTime
 class InboxStore(private val store: GoyoStore) {
     val items: SnapshotStateList<InboxItem> = mutableStateListOf()
 
+    /** Deleted items ([trashWithUndo]), kept until Delete forever or Empty trash. */
+    val trash: SnapshotStateList<InboxItem> = mutableStateListOf()
+
     val count: Int get() = items.size
 
-    fun get(id: Long): InboxItem? = items.firstOrNull { it.id == id }
+    fun get(id: Id): InboxItem? = items.firstOrNull { it.id == id }
 
-    fun indexOf(id: Long): Int = items.indexOfFirst { it.id == id }
+    fun indexOf(id: Id): Int = items.indexOfFirst { it.id == id }
 
     fun add(title: String, body: String = ""): InboxItem =
-        InboxItem(store.nextId(), title, body, store.now()).also { items.add(it) }
+        InboxItem(store.nextId(), title, body, store.moment()).also { items.add(it) }
 
     fun update(item: InboxItem) {
         val i = indexOf(item.id)
         if (i >= 0) items[i] = item
     }
 
-    /** Removes the item and returns a function that puts it back where it was (for the Undo toast). */
-    fun delete(id: Long): () -> Unit {
-        val i = indexOf(id)
-        if (i < 0) return {}
-        val removed = items.removeAt(i)
-        return { if (indexOf(removed.id) < 0) items.add(i.coerceAtMost(items.size), removed) }
+    /** Moves the item to the trash and returns a function that puts it back where it was (for the Undo toast). */
+    fun delete(id: Id): () -> Unit = deleteAll(listOf(id))
+
+    /** Moves all of [ids] to the trash (multi-select Delete) and returns one undo for the batch. */
+    fun deleteAll(ids: Collection<Id>): () -> Unit =
+        items.trashWithUndo(trash, store.deleteMoment(), { i, at -> i.copy(deletedAt = at) }) { it.id in ids }
+
+    /** Trash → Restore: back into the inbox at its place by capture time. */
+    fun restoreFromTrash(id: Id) {
+        items.restoreFrom(trash, { i, at -> i.copy(deletedAt = at) }) { it.id == id }
+        val sorted = items.sortedBy { it.capturedAt.toInstant() }
+        if (sorted != items.toList()) { items.clear(); items.addAll(sorted) }
     }
 
-    /** Removes all of [ids] (multi-select Delete) and returns one undo for the batch. */
-    fun deleteAll(ids: Collection<Long>): () -> Unit = items.removeAllWithUndo { it.id in ids }
+    /** Trash → Delete forever. */
+    fun purge(id: Id) {
+        trash.removeAll { it.id == id }
+    }
 
     /** Move to with defaults (handoff §4: the Move to panels aren't designed yet). Returns an undo. */
-    fun moveTo(id: Long, target: MoveTarget): () -> Unit {
+    fun moveTo(id: Id, target: MoveTarget): () -> Unit {
         val item = get(id) ?: return {}
-        val restore = delete(id)
+        // Moved, not deleted: it leaves the inbox without going to the trash.
+        val restore = items.removeAllWithUndo { it.id == id }
         val undoTarget: () -> Unit = when (target) {
             MoveTarget.Task -> store.tasks.addFromText(item.title, item.body).let { t -> { store.tasks.remove(t.id) } }
             MoveTarget.Appointment -> store.appointments.addFromText(item.title, item.body).let { g -> { store.appointments.remove(g.id) } }
@@ -59,25 +71,26 @@ class InboxStore(private val store: GoyoStore) {
      */
     internal fun seedMany(total: Int) {
         val pages = samples(store.now()).take(3)
-        items.addAll(List(total) { i -> pages[i % pages.size].copy(id = i + 1L) })
+        items.addAll(List(total) { i -> pages[i % pages.size].copy(id = sampleId(i + 1)) })
     }
 
     private fun samples(now: LocalDateTime): List<InboxItem> {
         val today = now.toLocalDate()
+        fun item(id: Id, title: String, body: String, at: LocalDateTime) = InboxItem(id, title, body, store.moment(at))
         return listOf(
-            InboxItem(
-                1, "Call the dentist about Friday",
+            item(
+                sampleId(1), "Call the dentist about Friday",
                 "Ask whether the 3pm slot is still open. Bring the insurance card.\n\n" +
                     "If Friday is full, Monday after 6 works too. Clinic: 02-332-1234.",
                 today.atTime(9, 41),
             ),
-            InboxItem(
-                2, "Busan trip in spring? Check the cherry blossom forecast first",
+            item(
+                sampleId(2), "Busan trip in spring? Check the cherry blossom forecast first",
                 "Check KTX prices, ask Minji\nMaybe the weekend of 14 March.",
                 today.minusDays(1).atTime(21, 10),
             ),
-            InboxItem(3, "Wi-Fi password at the studio", "studio-5G / ••••••", today.minusDays(3).atTime(14, 2)),
-            InboxItem(4, "Groceries", "Eggs, tofu, green onion, rice", today.minusDays(5).atTime(18, 30)),
+            item(sampleId(3), "Wi-Fi password at the studio", "studio-5G / ••••••", today.minusDays(3).atTime(14, 2)),
+            item(sampleId(4), "Groceries", "Eggs, tofu, green onion, rice", today.minusDays(5).atTime(18, 30)),
         )
     }
 }

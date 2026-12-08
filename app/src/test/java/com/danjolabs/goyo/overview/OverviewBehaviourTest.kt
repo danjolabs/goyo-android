@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.overview
 
+import com.danjolabs.goyo.data.sampleId
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
@@ -117,7 +118,7 @@ class OverviewBehaviourTest {
     }
 
     @Test fun oneUntimedTaskHasNoPlus() {
-        rule.runOnIdle { store.tasks.setDeadline(121, null) } // Buy bus card; Quarterly report draft is left alone
+        rule.runOnIdle { store.tasks.setDeadline(sampleId(121), null) } // Buy bus card; Quarterly report draft is left alone
         app()
         rule.onNodeWithText("Quarterly report draft").assertExists()
         rule.onNodeWithText("+1").assertDoesNotExist()
@@ -214,17 +215,17 @@ class OverviewBehaviourTest {
         rule.onNodeWithContentDescription("Tasks, 4").assertExists()
         check("Complete", "Quarterly report draft").assertIsOff().performClick()
         rule.waitForIdle()
-        assertNotNull(store.tasks.get(114)!!.completedAt)
+        assertNotNull(store.tasks.get(sampleId(114))!!.completedAt)
         rule.onNodeWithContentDescription("Tasks, 3").assertExists()
         // Done, it stays in Due (struck through) with a ticked circle that reopens it.
         check("Mark as not done", "Quarterly report draft").assertIsOn().performClick()
         rule.waitForIdle()
-        assertNull(store.tasks.get(114)!!.completedAt)
+        assertNull(store.tasks.get(sampleId(114))!!.completedAt)
         rule.onNodeWithContentDescription("Tasks, 4").assertExists()
         // The title still opens the task, without completing it.
         rule.onNodeWithText("Return the library books").performClick()
         rule.waitForIdle()
-        assertNull(store.tasks.get(111)!!.completedAt)
+        assertNull(store.tasks.get(sampleId(111))!!.completedAt)
         rule.onNodeWithText("Add task").assertDoesNotExist()
         rule.onNodeWithText("Return the library books").assertExists()
     }
@@ -241,7 +242,7 @@ class OverviewBehaviourTest {
     }
 
     @Test fun anAllDayAppointmentShowsOnItsDayAndOpensItsGroup() {
-        rule.runOnIdle { store.appointments.addVisit(312, store.today(), note = "Drops") }
+        rule.runOnIdle { store.appointments.addVisit(sampleId(312), store.today(), note = "Drops") }
         app()
         rule.onNodeWithContentDescription("Thu 3 Dec, today").assertExists()
         rule.onNodeWithText("안과 - BBB 안과").performClick()

@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.ui.components
 
+import com.danjolabs.goyo.data.Id
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateListOf
@@ -11,26 +12,26 @@ import androidx.compose.runtime.saveable.rememberSaveable
  * starts selecting; while [active], tapping rows adds or removes them. Picking none ends it.
  */
 @Stable
-class Selection(initial: List<Long> = emptyList()) {
-    val ids = mutableStateListOf<Long>().also { it.addAll(initial) }
+class Selection(initial: List<Id> = emptyList()) {
+    val ids = mutableStateListOf<Id>().also { it.addAll(initial) }
 
     val active: Boolean get() = ids.isNotEmpty()
     val count: Int get() = ids.size
 
-    operator fun contains(id: Long): Boolean = id in ids
+    operator fun contains(id: Id): Boolean = id in ids
 
-    fun toggle(id: Long) {
+    fun toggle(id: Id) {
         if (!ids.remove(id)) ids.add(id)
     }
 
-    fun selectAll(all: List<Long>) {
+    fun selectAll(all: List<Id>) {
         all.forEach { if (it !in ids) ids.add(it) }
     }
 
     fun clear() = ids.clear()
 
     /** Whether row [id] shows as picked; null while not selecting (the row draws normally). */
-    fun picked(id: Long): Boolean? = if (active) id in ids else null
+    fun picked(id: Id): Boolean? = if (active) id in ids else null
 }
 
 @Composable

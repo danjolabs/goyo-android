@@ -9,6 +9,8 @@ import kotlinx.serialization.encoding.Encoder
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 
 /** java.time values as ISO-8601 strings ("2026-12-03", "10:00", "2026-12-03T10:00") in the saved JSON. */
 internal abstract class IsoSerializer<T : Any>(name: String, private val parse: (String) -> T) : KSerializer<T> {
@@ -20,3 +22,6 @@ internal abstract class IsoSerializer<T : Any>(name: String, private val parse: 
 internal object LocalDateSerializer : IsoSerializer<LocalDate>("LocalDate", LocalDate::parse)
 internal object LocalTimeSerializer : IsoSerializer<LocalTime>("LocalTime", LocalTime::parse)
 internal object LocalDateTimeSerializer : IsoSerializer<LocalDateTime>("LocalDateTime", LocalDateTime::parse)
+
+/** A moment with the zone it happened in: "2026-12-03T10:00+09:00[Asia/Seoul]" ([DateTimeFormatter.ISO_ZONED_DATE_TIME]). */
+internal object ZonedDateTimeSerializer : IsoSerializer<ZonedDateTime>("ZonedDateTime", ZonedDateTime::parse)

@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.ui.components
 
+import com.danjolabs.goyo.data.Id
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,10 +24,10 @@ import com.danjolabs.goyo.ui.theme.GoyoDimens
 
 /** Something another screen asks a destination to open (search results, the drawer). */
 sealed interface OpenRequest {
-    data class InboxItem(val id: Long) : OpenRequest
-    data class Task(val id: Long) : OpenRequest
-    data class Memo(val id: Long) : OpenRequest
-    data class AppointmentGroup(val id: Long) : OpenRequest
+    data class InboxItem(val id: Id) : OpenRequest
+    data class Task(val id: Id) : OpenRequest
+    data class Memo(val id: Id) : OpenRequest
+    data class AppointmentGroup(val id: Id) : OpenRequest
 
     /** The drawer's "Archived tasks": the Tasks list on its Archived tab. */
     data object ArchivedTasks : OpenRequest

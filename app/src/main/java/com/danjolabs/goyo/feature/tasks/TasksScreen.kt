@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.tasks
 
+import com.danjolabs.goyo.data.Id
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,7 +66,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun TasksScreen(
     initialTab: TaskTab = TaskTab.Open,
-    initialTaskId: Long? = null,
+    initialTaskId: Id? = null,
     chipScroll: ScrollState = rememberScrollState(),
 ) {
     val store = LocalGoyoStore.current
@@ -98,7 +99,7 @@ fun TasksScreen(
 private fun TaskListScreen(
     initialTab: TaskTab,
     chipScroll: ScrollState,
-    onOpen: (Long) -> Unit,
+    onOpen: (Id) -> Unit,
     selection: Selection = rememberSelection(),
 ) {
     val store = LocalGoyoStore.current
@@ -185,10 +186,10 @@ private fun TaskListScreen(
 private fun TaskTabPage(
     tab: TaskTab,
     sort: SortMode,
-    personaId: Long?,
+    personaId: Id?,
     selection: Selection,
     add: InlineAddState,
-    onOpen: (Long) -> Unit,
+    onOpen: (Id) -> Unit,
 ) {
     val store = LocalGoyoStore.current
     val toaster = LocalToaster.current
@@ -282,7 +283,7 @@ private fun TaskListRow(
         task.progress?.let { add(MetaPart(it)) }
         val deadline = task.deadline
         if (tab == TaskTab.Due && deadline != null && deadline < today) add(MetaPart(TaskLists.lateText(deadline, today), late = true))
-        if (tab == TaskTab.Archived) task.archivedAt?.let { add(MetaPart(TaskLists.archivedText(it, today))) }
+        if (tab == TaskTab.Archived) task.archivedAt?.let { add(MetaPart(TaskLists.archivedText(it.toLocalDateTime(), today))) }
     }
     val kind = when (tab) {
         TaskTab.Done -> TaskRowKind.Done
@@ -313,7 +314,7 @@ private fun TaskListRow(
         gesture = gesture,
         lifted = lifted,
         end = when (tab) {
-            TaskTab.Done -> task.completedAt?.let { at -> { RowEndTime(TaskLists.time(at)) } }
+            TaskTab.Done -> task.completedAt?.let { at -> { RowEndTime(TaskLists.time(at.toLocalDateTime())) } }
             TaskTab.Archived -> {
                 { PillButton("Restore", Lucide.ArchiveRestore) { toaster.show("Restored “${task.title}”", store.tasks.restore(task.id)) } }
             }

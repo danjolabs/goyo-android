@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.appointments
 
+import com.danjolabs.goyo.data.Id
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -345,7 +346,7 @@ private fun FieldRow(label: String, value: String, muted: Boolean = false, onCle
 /** Edit group (⋯): its title and its category. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun EditGroupDialog(group: AppointmentGroup, onSave: (String, Long) -> Unit, onDismiss: () -> Unit) {
+internal fun EditGroupDialog(group: AppointmentGroup, onSave: (String, Id) -> Unit, onDismiss: () -> Unit) {
     val store = LocalGoyoStore.current
     var title by remember { mutableStateOf(group.title) }
     var categoryId by remember { mutableStateOf(group.categoryId) }

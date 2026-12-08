@@ -1,11 +1,11 @@
-@file:UseSerializers(LocalDateSerializer::class, LocalTimeSerializer::class, LocalDateTimeSerializer::class)
+@file:UseSerializers(LocalDateSerializer::class, LocalTimeSerializer::class, LocalDateTimeSerializer::class, ZonedDateTimeSerializer::class)
 
 package com.danjolabs.goyo.data
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.SerialName
-import java.time.LocalDateTime
+import java.time.ZonedDateTime
 
 /*
  * Owned by the memos branch. Keep `MemoStore.addFromText` working: the inbox's Move to → Memo calls it.
@@ -14,13 +14,17 @@ import java.time.LocalDateTime
 /** A memo: fields on top, then a description (design README, "memo = fields + description"). */
 @Serializable
 data class Memo(
-    val id: Long,
+    val id: Id,
     val title: String,
     val fields: List<MemoField> = emptyList(),
     val description: List<MemoLine> = emptyList(),
     val pinned: Boolean = false,
+    /** Place in the custom order ([Positions]): a fractional index, so a move rewrites only this row. */
+    val position: String = Positions.FIRST,
     /** `date_used`: set when the memo is opened or anything is copied from it. Shown on the row; the list keeps its own order. */
-    val lastUsed: LocalDateTime,
+    val lastUsed: ZonedDateTime,
+    /** When it was put in the trash; null while it is live ([trashWithUndo]). */
+    val deletedAt: ZonedDateTime? = null,
 ) {
     /** Copy all (spec §6.3): "label: value" lines (grouped ones under their group name), then the description. */
     fun copyAllText(): String = MemoText.format(fields, description)

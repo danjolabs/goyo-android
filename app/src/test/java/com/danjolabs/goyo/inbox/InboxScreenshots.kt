@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.inbox
 
+import com.danjolabs.goyo.data.sampleId
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -99,12 +100,12 @@ class InboxScreenshots {
     }
 
     @Test fun `02-mobile-item-page-a`() {
-        rule.setGoyo { InboxScreen(initialPageId = 1) }
+        rule.setGoyo { InboxScreen(initialPageId = sampleId(1)) }
         rule.shoot("02-mobile-item-page-a")
     }
 
     @Test fun `02-mobile-item-page-b`() {
-        rule.setGoyo { InboxScreen(initialPageId = 1) }
+        rule.setGoyo { InboxScreen(initialPageId = sampleId(1)) }
         rule.onNodeWithText("Call the dentist about Friday").performTouchInput {
             down(center)
             val step = -150.dp.toPx() / 8
@@ -116,29 +117,29 @@ class InboxScreenshots {
 
     @Test fun `02-mobile-item-page-c`() {
         val store = manyStore(37)
-        rule.setGoyo(store) { InboxScreen(initialPageId = 12) }
+        rule.setGoyo(store) { InboxScreen(initialPageId = sampleId(12)) }
         rule.shoot("02-mobile-item-page-c")
     }
 
     @Test fun `02-mobile-item-page-d`() {
         val store = manyStore(37)
-        rule.setGoyo(store) { InboxScreen(initialPageId = 37) }
+        rule.setGoyo(store) { InboxScreen(initialPageId = sampleId(37)) }
         rule.shoot("02-mobile-item-page-d")
     }
 
     @Test fun `02-mobile-item-page-e`() {
-        rule.setGoyo { InboxScreen(initialEditId = 1) }
+        rule.setGoyo { InboxScreen(initialEditId = sampleId(1)) }
         rule.shoot("02-mobile-item-page-e")
     }
 
     @Test fun `item-page-move-menu`() {
-        rule.setGoyo { InboxScreen(initialPageId = 1) }
+        rule.setGoyo { InboxScreen(initialPageId = sampleId(1)) }
         rule.onAllNodesWithContentDescription("Move to…")[0].performClick()
         rule.shootScreen("02-mobile-item-page-move-menu")
     }
 
     @Test @Config(qualifiers = PHONE_DARK) fun `item-page-dark`() {
-        rule.setGoyo(dark = true) { InboxScreen(initialPageId = 1) }
+        rule.setGoyo(dark = true) { InboxScreen(initialPageId = sampleId(1)) }
         rule.shoot("02-mobile-item-page-a-dark")
     }
 }

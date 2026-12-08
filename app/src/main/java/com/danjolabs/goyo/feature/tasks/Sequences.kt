@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.tasks
 
+import com.danjolabs.goyo.data.Id
 /** Where a dragged subtask lands relative to the row under the finger (design README, "drag in the tree"). */
 enum class Drop {
     /** Top half, left or right third: move above it. */
@@ -28,16 +29,16 @@ enum class Drop {
  * - Taking a member out relinks its neighbours; a sequence left with one member dissolves into a single subtask.
  */
 object Sequences {
-    fun normalize(layout: List<List<Long>>): List<List<Long>> = layout.filter { it.isNotEmpty() }
+    fun normalize(layout: List<List<Id>>): List<List<Id>> = layout.filter { it.isNotEmpty() }
 
     /** [layout] without [id]. Its sequence closes the gap; one left alone becomes a single subtask. */
-    fun remove(layout: List<List<Long>>, id: Long): List<List<Long>> = normalize(layout.map { g -> g.filter { it != id } })
+    fun remove(layout: List<List<Id>>, id: Id): List<List<Id>> = normalize(layout.map { g -> g.filter { it != id } })
 
     /**
      * What moves when [id] is dropped with [drop]: the whole sequence when [id] heads it and joins after a target
      * ([Drop.Then]), or ends it and joins before one ([Drop.Before]); otherwise [id] alone.
      */
-    fun carried(layout: List<List<Long>>, id: Long, drop: Drop): List<Long> {
+    fun carried(layout: List<List<Id>>, id: Id, drop: Drop): List<Id> {
         val g = layout.firstOrNull { id in it } ?: return listOf(id)
         return when {
             drop == Drop.Then && g.first() == id -> g
@@ -47,7 +48,7 @@ object Sequences {
     }
 
     /** Moves [id] relative to [target]. Returns [layout] unchanged when either is missing or they are the same. */
-    fun move(layout: List<List<Long>>, id: Long, target: Long, drop: Drop): List<List<Long>> {
+    fun move(layout: List<List<Id>>, id: Id, target: Id, drop: Drop): List<List<Id>> {
         if (id == target || layout.none { id in it } || layout.none { target in it }) return layout
         val moving = carried(layout, id, drop).takeIf { target !in it } ?: listOf(id)
         val rest = normalize(layout.map { g -> g.filter { it !in moving } })
@@ -65,19 +66,19 @@ object Sequences {
     }
 
     /** Every "a then b" pair. Two layouts with the same links have the same sequences. */
-    fun links(layout: List<List<Long>>): Set<Pair<Long, Long>> =
+    fun links(layout: List<List<Id>>): Set<Pair<Id, Id>> =
         layout.flatMap { g -> g.zipWithNext() }.toSet()
 
-    fun inSequence(layout: List<List<Long>>, id: Long): Boolean = layout.any { it.size > 1 && id in it }
+    fun inSequence(layout: List<List<Id>>, id: Id): Boolean = layout.any { it.size > 1 && id in it }
 
     /** Whether going from [before] to [after] changed any sequence (shows the Undo toast). */
-    fun sequencesChanged(before: List<List<Long>>, after: List<List<Long>>): Boolean = links(before) != links(after)
+    fun sequencesChanged(before: List<List<Id>>, after: List<List<Id>>): Boolean = links(before) != links(after)
 
     /** True when [id] is in a sequence in [before] and a single subtask in [after]. */
-    fun leaves(before: List<List<Long>>, after: List<List<Long>>, id: Long): Boolean =
+    fun leaves(before: List<List<Id>>, after: List<List<Id>>, id: Id): Boolean =
         inSequence(before, id) && !inSequence(after, id)
 
     /** The member [id] follows in [layout], if any. */
-    fun predecessor(layout: List<List<Long>>, id: Long): Long? =
+    fun predecessor(layout: List<List<Id>>, id: Id): Id? =
         layout.firstNotNullOfOrNull { g -> g.indexOf(id).takeIf { it > 0 }?.let { g[it - 1] } }
 }

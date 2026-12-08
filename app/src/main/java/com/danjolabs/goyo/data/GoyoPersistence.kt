@@ -16,27 +16,31 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import java.io.File
 import java.io.FileOutputStream
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * Everything [GoyoStore] keeps between launches: the user's data, not UI state. One JSON file, with [version] for
- * later migrations. [lastId] is the id counter, so new ids never reuse a saved one.
+ * Everything [GoyoStore] keeps between launches: the user's data, not UI state or device settings ([DevicePrefs]).
+ * One JSON file, with [version] for later migrations.
  */
 @Serializable
 data class GoyoData(
     val version: Int = VERSION,
-    val lastId: Long = 0,
+    val settings: UserSettings = UserSettings(),
     val personas: List<Persona> = emptyList(),
     val tasks: List<Task> = emptyList(),
     val memos: List<Memo> = emptyList(),
@@ -44,12 +48,20 @@ data class GoyoData(
     val appointmentGroups: List<AppointmentGroup> = emptyList(),
     val appointments: List<Appointment> = emptyList(),
     val inbox: List<InboxItem> = emptyList(),
-    /** The group page's Summary / Timeline choice (spec §5.4: remembered per device). */
-    val groupView: GroupView = GroupView.Summary,
 ) {
     companion object {
-        /** 2: an appointment's end is a date-time ([Appointment.end]) instead of a time on its day (`endTime`). */
-        const val VERSION = 2
+        /**
+         * 2: an appointment's end is a date-time ([Appointment.end]) instead of a time on its day (`endTime`).
+         * 3: ids are UUIDv7 strings ([Ids]) instead of numbers from a counter (`lastId`).
+         * 4: moments (`capturedAt`, `createdAt`, `completedAt`, `archivedAt`, `lastUsed`) carry their zone
+         *    ("2026-12-03T10:00+09:00[Asia/Seoul]"); tasks and visits get the `zone` their dates are in.
+         * 5: tasks, memos, appointment categories and groups have a `position` ([Positions]) instead of a task's
+         *    `order` number or a place in the list.
+         * 6: a task's subtasks are `subtaskById` (content) and `layout` (structure, as ids) instead of one `tree`.
+         * 7: `groupView` moved out to [DevicePrefs]: it belongs to the device, not the user's data.
+         * 8: the default persona is `settings.defaultPersonaId` ([UserSettings]) instead of a persona's `isDefault`.
+         */
+        const val VERSION = 8
     }
 }
 
@@ -58,11 +70,121 @@ data class GoyoData(
  * `version` is version 1.
  */
 internal object GoyoMigrations {
-    fun migrate(root: JsonObject): JsonObject {
+    /** [zone] is the device's: the zone that version 3's wall-clock values were in. */
+    fun migrate(root: JsonObject, zone: ZoneId = ZoneId.systemDefault()): JsonObject {
         var json = root
         val version = json["version"]?.jsonPrimitive?.intOrNull ?: 1
         if (version < 2) json = endTimesToEnds(json)
+        if (version < 3) json = idsToUuids(json)
+        if (version < 4) json = momentsWithZones(json, zone)
+        if (version < 5) json = positions(json)
+        if (version < 6) json = subtasksApart(json)
+        if (version < 7) json = withVersion(JsonObject(json - "groupView"), 7)
+        if (version < 8) json = defaultPersonaToSettings(json)
         return json
+    }
+
+    /** Version 7 → 8: the persona marked `isDefault` (else the first) becomes `settings.defaultPersonaId`. */
+    private fun defaultPersonaToSettings(root: JsonObject): JsonObject {
+        val personas = (root["personas"] as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty()
+        val default = personas.firstOrNull { it["isDefault"]?.jsonPrimitive?.booleanOrNull == true } ?: personas.firstOrNull()
+        val changed = buildMap<String, JsonElement> {
+            if (root["personas"] is JsonArray) put("personas", JsonArray(personas.map { JsonObject(it - "isDefault") }))
+            default?.get("id")?.let { put("settings", JsonObject(mapOf("defaultPersonaId" to it))) }
+        }
+        return withVersion(JsonObject(root + changed), 8)
+    }
+
+    /** Version 5 → 6: `tree` ([[{id, title, …}]]) becomes `subtaskById` ({id: {id, title, …}}) and `layout` ([[id]]). */
+    private fun subtasksApart(root: JsonObject): JsonObject {
+        val tasks = root["tasks"] as? JsonArray ?: return withVersion(root, 6)
+        val migrated = JsonArray(
+            tasks.map { element ->
+                val t = element as? JsonObject ?: return@map element
+                val tree = (t["tree"] as? JsonArray)?.map { g -> (g as JsonArray).map { it.jsonObject } }.orEmpty()
+                val byId = JsonObject(tree.flatten().associateBy { it["id"]!!.jsonPrimitive.content })
+                val layout = JsonArray(tree.map { g -> JsonArray(g.map { it["id"]!! }) })
+                JsonObject(t - "tree" + ("subtaskById" to byId) + ("layout" to layout))
+            },
+        )
+        return withVersion(JsonObject(root + ("tasks" to migrated)), 6)
+    }
+
+    /**
+     * Version 4 → 5: each reorderable list gets positions in the order it was in: tasks by their `order` number
+     * (which is dropped), memos, appointment categories and groups by their place in the saved list.
+     */
+    private fun positions(root: JsonObject): JsonObject {
+        fun placed(key: String, sortKey: (JsonObject) -> Int): Pair<String, JsonElement>? {
+            val list = (root[key] as? JsonArray)?.filterIsInstance<JsonObject>() ?: return null
+            val ranked = list.withIndex().sortedBy { (i, o) -> sortKey(o).toLong() * 100_000 + i }.map { it.value }
+            val position = ranked.zip(Positions.sequence(ranked.size)).toMap()
+            return key to JsonArray(list.map { o -> JsonObject(o - "order" + ("position" to JsonPrimitive(position.getValue(o)))) })
+        }
+        val changed = listOfNotNull(
+            placed("tasks") { it["order"]?.jsonPrimitive?.intOrNull ?: 0 },
+            placed("memos") { 0 },
+            placed("appointmentCategories") { 0 },
+            placed("appointmentGroups") { 0 },
+        )
+        return withVersion(JsonObject(root + changed), 5)
+    }
+
+    private val MOMENT_KEYS = setOf("capturedAt", "createdAt", "completedAt", "archivedAt", "lastUsed")
+
+    /**
+     * Version 3 → 4: the wall-clock moments were the device's local time, so each gets the device's [zone]
+     * ("2026-12-03T10:00" → "2026-12-03T10:00+09:00[Asia/Seoul]"). Tasks and visits get `zone` too, the zone their
+     * deadline or date was meant in.
+     */
+    private fun momentsWithZones(root: JsonObject, zone: ZoneId): JsonObject {
+        fun moments(o: JsonObject) = JsonObject(
+            o.mapValues { (k, v) ->
+                val p = v as? JsonPrimitive
+                if (k in MOMENT_KEYS && p != null && p.isString) {
+                    JsonPrimitive(LocalDateTime.parse(p.content).atZone(zone).toString())
+                } else {
+                    v
+                }
+            },
+        )
+        fun withZone(o: JsonObject) = if ("zone" in o) o else JsonObject(o + ("zone" to JsonPrimitive(zone.id)))
+        fun list(key: String, f: (JsonObject) -> JsonObject): Pair<String, JsonElement>? =
+            (root[key] as? JsonArray)?.let { a -> key to JsonArray(a.map { (it as? JsonObject)?.let(f) ?: it }) }
+        val changed = listOfNotNull(
+            list("inbox", ::moments),
+            list("memos", ::moments),
+            list("tasks") { withZone(moments(it)) },
+            list("appointments", ::withZone),
+        )
+        return withVersion(JsonObject(root + changed), 4)
+    }
+
+    /** The keys whose values are ids: an entity's own `id` and its references to other entities. */
+    private val ID_KEYS = setOf("id", "personaId", "categoryId", "groupId")
+
+    /**
+     * Version 2 → 3: every numeric id becomes a new UUIDv7. The old counter gave each entity a number no other
+     * entity had, so one map from number to UUID keeps every reference (a task's persona, a group's category,
+     * a visit's group) pointing at the same entity. `lastId` is dropped.
+     */
+    private fun idsToUuids(root: JsonObject): JsonObject {
+        val uuids = HashMap<String, String>()
+        fun remap(e: JsonElement): JsonElement = when (e) {
+            is JsonObject -> JsonObject(
+                e.mapValues { (k, v) ->
+                    val p = v as? JsonPrimitive
+                    if (k in ID_KEYS && p != null && !p.isString && p.longOrNull != null) {
+                        JsonPrimitive(uuids.getOrPut(p.content) { Ids.new() })
+                    } else {
+                        remap(v)
+                    }
+                },
+            )
+            is JsonArray -> JsonArray(e.map(::remap))
+            else -> e
+        }
+        return withVersion(JsonObject(remap(root).jsonObject - "lastId"), 3)
     }
 
     /**

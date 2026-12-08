@@ -9,6 +9,8 @@ import androidx.compose.ui.test.performTouchInput
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.feature.search.SearchScreen
 import com.danjolabs.goyo.feature.settings.SettingsScreen
+import com.danjolabs.goyo.feature.settings.TrashScreen
+import com.danjolabs.goyo.data.sampleId
 import com.danjolabs.goyo.ui.GoyoApp
 import com.danjolabs.goyo.ui.components.AppNavigator
 import com.danjolabs.goyo.ui.components.Destination
@@ -49,6 +51,17 @@ class NavigationScreenshots {
     @Test fun settingsC() {
         rule.setGoyo(store) { SettingsScreen(onBack = {}) }
         rule.shoot("12-mobile-drawer-and-search-c")
+    }
+
+    @Test fun trash() {
+        store.tasks.delete(sampleId(102))
+        store.appointments.deleteGroup(sampleId(315))
+        store.inbox.delete(store.inbox.items.first().id)
+        store.memos.delete(sampleId(204))
+        rule.setGoyo(store) { TrashScreen(onBack = {}) }
+        rule.shoot("settings-trash")
+        rule.onNodeWithText("Set up the new NAS").performClick()
+        rule.shoot("settings-trash-menu")
     }
 
     @Test fun inboxMultiSelect() {

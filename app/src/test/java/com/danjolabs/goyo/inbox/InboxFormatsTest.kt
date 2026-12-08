@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.inbox
 
+import com.danjolabs.goyo.data.sampleId
 import com.danjolabs.goyo.data.InboxItem
 import com.danjolabs.goyo.data.MoveTarget
 import com.danjolabs.goyo.feature.inbox.InboxFormats
@@ -30,7 +31,7 @@ class InboxFormatsTest {
     }
 
     @Test fun shareTextAndFirstLine() {
-        val item = InboxItem(1, "Groceries", "\nEggs, tofu\nrice", now)
+        val item = InboxItem(sampleId(1), "Groceries", "\nEggs, tofu\nrice", now.atZone(java.time.ZoneId.of("Asia/Seoul")))
         assertEquals("Groceries\n\n\nEggs, tofu\nrice", InboxFormats.shareText(item))
         assertEquals("Groceries", InboxFormats.shareText(item.copy(body = " ")))
         assertEquals("Eggs, tofu", InboxFormats.firstLine(item.body))
@@ -40,6 +41,6 @@ class InboxFormatsTest {
         assertEquals("Moved to Tasks", InboxFormats.moved(MoveTarget.Task))
         assertEquals("Moved to Appointments", InboxFormats.moved(MoveTarget.Appointment))
         assertEquals("Moved to Memos", InboxFormats.moved(MoveTarget.Memo))
-        assertEquals("Deleted “Groceries”", InboxFormats.deleted(InboxItem(4, "Groceries", "", now)))
+        assertEquals("Deleted “Groceries”", InboxFormats.deleted(InboxItem(sampleId(4), "Groceries", "", now.atZone(java.time.ZoneId.of("Asia/Seoul")))))
     }
 }

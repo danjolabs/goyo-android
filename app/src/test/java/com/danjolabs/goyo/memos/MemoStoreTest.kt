@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.memos
 
+import com.danjolabs.goyo.data.sampleId
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.MemoLine
 import com.danjolabs.goyo.feature.memos.MemoFormats
@@ -20,7 +21,7 @@ class MemoStoreTest {
 
     @Test fun canvasListOrderAndLabels() {
         val now = store.now()
-        val rows = (memos.pinned + memos.others).map { Triple(it.title, it.firstLine, MemoFormats.lastUsed(it.lastUsed, now)) }
+        val rows = (memos.pinned + memos.others).map { Triple(it.title, it.firstLine, MemoFormats.lastUsed(it.lastUsed.toLocalDateTime(), now)) }
         assertEquals(
             listOf(
                 Triple("Bank account", "Bank: Shinhan", "2 days"),
@@ -56,38 +57,38 @@ class MemoStoreTest {
 
     @Test fun deleteAndUndoRestoresPosition() {
         val before = memos.items.toList()
-        val undo = memos.delete(203)
-        assertNull(memos.get(203))
+        val undo = memos.delete(sampleId(203))
+        assertNull(memos.get(sampleId(203)))
         undo()
         assertEquals(before, memos.items.toList())
     }
 
     @Test fun pinCheckAndTouch() {
-        memos.togglePin(201)
-        assertEquals(false, memos.get(201)!!.pinned)
-        memos.toggleCheck(201, 2)
-        assertEquals(MemoLine.Check("OTP card in the drawer", true), memos.get(201)!!.description[2])
-        memos.toggleCheck(201, 0) // a text line: nothing happens
-        assertEquals(MemoLine.Text("Before transfers"), memos.get(201)!!.description[0])
-        memos.touch(206)
-        assertEquals(store.now(), memos.get(206)!!.lastUsed)
+        memos.togglePin(sampleId(201))
+        assertEquals(false, memos.get(sampleId(201))!!.pinned)
+        memos.toggleCheck(sampleId(201), 2)
+        assertEquals(MemoLine.Check("OTP card in the drawer", true), memos.get(sampleId(201))!!.description[2])
+        memos.toggleCheck(sampleId(201), 0) // a text line: nothing happens
+        assertEquals(MemoLine.Text("Before transfers"), memos.get(sampleId(201))!!.description[0])
+        memos.touch(sampleId(206))
+        assertEquals(store.moment(), memos.get(sampleId(206))!!.lastUsed)
     }
 
     @Test fun fixedOrderAndReorder() {
-        memos.touch(206) // using a memo doesn't move it
+        memos.touch(sampleId(206)) // using a memo doesn't move it
         val added = memos.addFromText("New", "")
-        assertEquals(listOf(203L, 204, 205, 206, added.id), memos.others.map { it.id })
-        memos.reorder(added.id, 203) // up: lands above the target
-        assertEquals(listOf(added.id, 203L, 204, 205, 206), memos.others.map { it.id })
-        memos.reorder(203, 205) // down: lands below the target
-        assertEquals(listOf(added.id, 204L, 205, 203, 206), memos.others.map { it.id })
-        assertEquals(listOf(201L, 202), memos.pinned.map { it.id })
+        assertEquals(listOf(203, 204, 205, 206).map(::sampleId) + added.id, memos.others.map { it.id })
+        memos.reorder(added.id, sampleId(203)) // up: lands above the target
+        assertEquals(listOf(added.id) + listOf(203, 204, 205, 206).map(::sampleId), memos.others.map { it.id })
+        memos.reorder(sampleId(203), sampleId(205)) // down: lands below the target
+        assertEquals(listOf(added.id) + listOf(204, 205, 203, 206).map(::sampleId), memos.others.map { it.id })
+        assertEquals(listOf(201, 202).map(::sampleId), memos.pinned.map { it.id })
     }
 
     @Test fun copyAll() {
         assertEquals(
             "Bank: Shinhan\nAccount: 110-123-456789\nHolder: Heo J.\n\nBefore transfers\n- [x] Check the daily limit\n- [ ] OTP card in the drawer",
-            memos.get(201)!!.copyAllText(),
+            memos.get(sampleId(201))!!.copyAllText(),
         )
     }
 }

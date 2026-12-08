@@ -114,7 +114,7 @@ internal fun GroupPage(
                 GroupView.Summary -> SummaryView(visits, today, onSlot, onVisit)
                 GroupView.Timeline -> TimelineView(visits, today, onSlot, onVisit)
             }
-            AddButtonRow("Add visit", { draft = Appointment(0, group.id, today) })
+            AddButtonRow("Add visit", { draft = Appointment(NEW_VISIT_ID, group.id, today) })
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -129,9 +129,9 @@ internal fun GroupPage(
     draft?.let { d ->
         VisitDialog(
             initial = d,
-            isNew = d.id == 0L,
+            isNew = d.id == NEW_VISIT_ID,
             onSave = { a ->
-                if (a.id == 0L) appts.addVisit(group.id, a.date, a.time, a.note, a.end) else appts.updateVisit(a)
+                if (a.id == NEW_VISIT_ID) appts.addVisit(group.id, a.date, a.time, a.note, a.end) else appts.updateVisit(a)
                 draft = null
             },
             onDelete = {
@@ -402,3 +402,6 @@ private fun TodayLine(today: LocalDate) {
         Box(Modifier.weight(1f).height(1.5.dp).background(red))
     }
 }
+
+/** The id of a visit draft that hasn't been saved yet; saving it adds a visit with a real id. */
+private const val NEW_VISIT_ID = ""

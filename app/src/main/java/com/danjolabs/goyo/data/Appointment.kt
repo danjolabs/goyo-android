@@ -1,4 +1,4 @@
-@file:UseSerializers(LocalDateSerializer::class, LocalTimeSerializer::class, LocalDateTimeSerializer::class)
+@file:UseSerializers(LocalDateSerializer::class, LocalTimeSerializer::class, LocalDateTimeSerializer::class, ZonedDateTimeSerializer::class)
 
 package com.danjolabs.goyo.data
 
@@ -7,6 +7,7 @@ import kotlinx.serialization.UseSerializers
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
 /*
@@ -18,17 +19,25 @@ import java.time.temporal.ChronoUnit
 /** One calendar (병원, 미용). Belongs to one persona; a persona can own several categories. */
 @Serializable
 data class AppointmentCategory(
-    val id: Long,
+    val id: Id,
     val name: String,
-    val personaId: Long,
+    val personaId: Id,
+    /** Place in the custom order ([Positions]). */
+    val position: String = Positions.FIRST,
+    /** When it was put in the trash; null while it is live ([trashWithUndo]). */
+    val deletedAt: ZonedDateTime? = null,
 )
 
 /** A titled set of appointments in one category, usually one place ("치과 - AAA 치과"). */
 @Serializable
 data class AppointmentGroup(
-    val id: Long,
+    val id: Id,
     val title: String,
-    val categoryId: Long,
+    val categoryId: Id,
+    /** Place among its category's groups ([Positions]). */
+    val position: String = Positions.FIRST,
+    /** When it was put in the trash; null while it is live ([trashWithUndo]). */
+    val deletedAt: ZonedDateTime? = null,
 )
 
 /**
@@ -41,12 +50,20 @@ data class AppointmentGroup(
  */
 @Serializable
 data class Appointment(
-    val id: Long,
-    val groupId: Long,
+    val id: Id,
+    val groupId: Id,
     val date: LocalDate,
     val time: LocalTime? = null,
     val note: String = "",
     val end: LocalDateTime? = null,
+    /**
+     * The time zone [date], [time] and [end] are in (an IANA id such as "Asia/Seoul"), set to the device's zone
+     * when the visit is added: a 15:00 visit in Seoul stays 15:00 Seoul time. Null would mean floating. The app shows
+     * the wall-clock values as they are; converting between zones comes with sync.
+     */
+    val zone: String? = null,
+    /** When it was put in the trash; null while it is live ([trashWithUndo]). */
+    val deletedAt: ZonedDateTime? = null,
 ) {
     /** When a timed appointment starts; null for a date-only one. */
     val start: LocalDateTime? get() = time?.let(date::atTime)

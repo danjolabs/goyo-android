@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.inbox
 
+import com.danjolabs.goyo.data.Id
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -46,7 +47,7 @@ import kotlinx.coroutines.launch
  * (screenshot tests).
  */
 @Composable
-fun InboxScreen(initialPageId: Long? = null, initialEditId: Long? = null) {
+fun InboxScreen(initialPageId: Id? = null, initialEditId: Id? = null) {
     val store = LocalGoyoStore.current
     val nav = LocalAppNavigator.current
     var pageId by rememberSaveable { mutableStateOf(initialPageId) }
@@ -86,7 +87,7 @@ fun InboxScreen(initialPageId: Long? = null, initialEditId: Long? = null) {
  * checkboxes instead of ⋮, swipes and "+ Add item" go away, and the nav gives way to the Delete bar.
  */
 @Composable
-internal fun InboxList(onOpen: (Long) -> Unit, onEdit: (Long) -> Unit, selection: Selection = rememberSelection()) {
+internal fun InboxList(onOpen: (Id) -> Unit, onEdit: (Id) -> Unit, selection: Selection = rememberSelection()) {
     val store = LocalGoyoStore.current
     val toaster = LocalToaster.current
     // Opens at the end: the add row's index is the item count.
@@ -96,7 +97,7 @@ internal fun InboxList(onOpen: (Long) -> Unit, onEdit: (Long) -> Unit, selection
         store.inbox.add(it)
         scope.launch { listState.animateScrollToItem(store.inbox.count) }
     }
-    var menuFor by rememberSaveable { mutableStateOf<Long?>(null) }
+    var menuFor by rememberSaveable { mutableStateOf<Id?>(null) }
     val selecting = selection.active
     BackHandler(selecting) { selection.clear() }
     LaunchedEffect(selecting) { if (selecting) { adding.cancel(); menuFor = null } }
@@ -161,7 +162,7 @@ private fun InboxRow(
         CompactRow(
             title = item.title,
             body = InboxFormats.firstLine(item.body),
-            time = Formats.listTime(item.capturedAt, store.now()),
+            time = Formats.listTime(item.capturedAt.toLocalDateTime(), store.now()),
             onClick = onOpen,
             onMenu = { onMenu(true) },
             menuOpen = menuOpen,

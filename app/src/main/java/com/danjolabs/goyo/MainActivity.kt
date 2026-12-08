@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.lifecycle.AndroidViewModel
+import com.danjolabs.goyo.data.DevicePrefs
 import com.danjolabs.goyo.data.GoyoPersistence
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.StoreAutoSaver
@@ -22,15 +23,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val persistence = GoyoPersistence(File(app.filesDir, GoyoPersistence.FILE_NAME))
 
     /** Loaded synchronously, before the first composition: the file is small and the first frame needs it. */
-    val store: GoyoStore = GoyoStore.empty().apply { persistence.load()?.let(::restore) }
+    val store: GoyoStore = GoyoStore.empty().apply {
+        persistence.load()?.let(::restore)
+        purgeExpiredTrash()
+    }
 
     private val saver = StoreAutoSaver(store, persistence).also { it.start() }
+
+    private val prefs = DevicePrefs(app).also { it.bind(store) }
 
     fun saveNow() = saver.saveNow()
 
     override fun onCleared() {
         saver.saveNow()
         saver.stop()
+        prefs.stop()
     }
 }
 

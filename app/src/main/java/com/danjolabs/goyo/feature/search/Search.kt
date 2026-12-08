@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.search
 
+import com.danjolabs.goyo.data.Id
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.TaskState
 import com.danjolabs.goyo.data.plain
@@ -15,7 +16,7 @@ import java.util.Locale
 enum class SearchStore(val label: String) { Memos("Memos"), Appointments("Appointments"), Tasks("Tasks"), Inbox("Inbox") }
 
 /** One result row: title, a line under it, and a time or state on the right. */
-data class SearchHit(val store: SearchStore, val id: Long, val title: String, val body: String, val end: String)
+data class SearchHit(val store: SearchStore, val id: Id, val title: String, val body: String, val end: String)
 
 /**
  * Search over the in-memory stores, case-insensitive. The search screen shows the current screen's store first
@@ -41,7 +42,7 @@ object Search {
             SearchStore.Memos -> (store.memos.pinned + store.memos.others).filter { it.matches(q) }.map { m ->
                 // The line that matched, as the row shows it; else the memo's first line.
                 val line = m.copyAllText().lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() && has(it) }
-                SearchHit(where, m.id, m.title, line?.let(::plain) ?: m.firstLine, MemoFormats.lastUsed(m.lastUsed, now))
+                SearchHit(where, m.id, m.title, line?.let(::plain) ?: m.firstLine, MemoFormats.lastUsed(m.lastUsed.toLocalDateTime(), now))
             }
             // Appointment groups, matched on the title, the category or a visit's note; they open on the group page.
             SearchStore.Appointments -> store.appointments.groups.mapNotNull { g ->
@@ -53,7 +54,7 @@ object Search {
                 SearchHit(where, g.id, g.title, note ?: cat, visits.next?.let { AppointmentFormats.day(it.date, today) }.orEmpty())
             }
             SearchStore.Tasks -> store.tasks.items.filter { t -> has(t.title) || has(t.note) || t.subtasks.any { has(it.title) } }
-                .sortedBy { it.order }
+                .sortedBy { it.position }
                 .map { t ->
                     val sub = t.subtasks.firstOrNull { has(it.title) && !has(t.title) }
                     val persona = store.tasks.persona(t.personaId)?.name.orEmpty()
@@ -65,7 +66,7 @@ object Search {
                     SearchHit(where, t.id, t.title, sub?.title ?: listOfNotNull(persona, t.progress).joinToString(" · "), end)
                 }
             SearchStore.Inbox -> store.inbox.items.filter { has(it.title) || has(it.body) }.asReversed().map { i ->
-                SearchHit(where, i.id, i.title, InboxFormats.firstLine(i.body), Formats.listTime(i.capturedAt, now))
+                SearchHit(where, i.id, i.title, InboxFormats.firstLine(i.body), Formats.listTime(i.capturedAt.toLocalDateTime(), now))
             }
         }
     }

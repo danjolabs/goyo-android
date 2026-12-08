@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.memos
 
+import com.danjolabs.goyo.data.sampleId
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -51,23 +52,23 @@ class MemosBehaviourTest {
         // Open the ⋮ of the "Gift ideas" row (the 5th row).
         rule.onAllNodesWithContentDescriptionCompat("More")[4].performClick()
         rule.onNodeWithText("Delete").performClick()
-        assertNull(store.memos.get(205))
+        assertNull(store.memos.get(sampleId(205)))
         assertEquals("Deleted “Gift ideas”", toaster.current?.text)
         rule.runOnIdle { toaster.current!!.onAction!!.invoke() }
-        assertNotNull(store.memos.get(205))
+        assertNotNull(store.memos.get(sampleId(205)))
     }
 
     @Test fun tickOnPageAndEditorSaves() {
         rule.setGoyo(store) { MemosScreen() }
         rule.onNodeWithText("Bank account").performClick()
         rule.onNodeWithText("OTP card in the drawer").performClick()
-        assertEquals(MemoLine.Check("OTP card in the drawer", true), store.memos.get(201)!!.description[2])
+        assertEquals(MemoLine.Check("OTP card in the drawer", true), store.memos.get(sampleId(201))!!.description[2])
         rule.onNodeWithText("Edit").performClick()
         rule.onNodeWithText("Add field").performClick()
         rule.onNode(androidx.compose.ui.test.hasSetTextAction() and androidx.compose.ui.test.isFocused()).performTextInput("PIN")
         rule.onNodeWithText("Save").performClick()
         rule.onNodeWithText("Copy all").assertExists()
-        assertEquals(4, store.memos.get(201)!!.fields.size)
+        assertEquals(4, store.memos.get(sampleId(201))!!.fields.size)
     }
 
     @Test fun ungroupKeepsFields() {
@@ -76,7 +77,7 @@ class MemosBehaviourTest {
         rule.onNodeWithText("Edit").performClick()
         rule.onNodeWithContentDescription("Ungroup 계좌 번호").performClick()
         rule.onNodeWithText("Save").performClick()
-        assertEquals(3, store.memos.get(206)!!.fields.size)
+        assertEquals(3, store.memos.get(sampleId(206))!!.fields.size)
     }
 }
 

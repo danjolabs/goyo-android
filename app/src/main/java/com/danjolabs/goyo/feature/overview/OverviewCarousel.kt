@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.overview
 
+import com.danjolabs.goyo.data.Id
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -66,11 +67,11 @@ fun OverviewCarousel(
     state: OverviewState,
     tasks: OverviewTaskPage,
     inbox: List<InboxItem>,
-    persona: (Long) -> Persona?,
+    persona: (Id) -> Persona?,
     now: LocalDateTime,
-    onOpenTask: (Long) -> Unit,
+    onOpenTask: (Id) -> Unit,
     onToggleTask: (Task) -> Unit,
-    onOpenInboxItem: (Long) -> Unit,
+    onOpenInboxItem: (Id) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -154,9 +155,9 @@ private fun Modifier.pageEdge(): Modifier {
 @Composable
 private fun TasksPage(
     page: OverviewTaskPage,
-    persona: (Long) -> Persona?,
+    persona: (Id) -> Persona?,
     today: LocalDate,
-    onOpen: (Long) -> Unit,
+    onOpen: (Id) -> Unit,
     onToggle: (Task) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -188,12 +189,12 @@ private fun TasksPage(
 }
 
 @Composable
-private fun InboxPage(items: List<InboxItem>, now: LocalDateTime, onOpen: (Long) -> Unit) {
+private fun InboxPage(items: List<InboxItem>, now: LocalDateTime, onOpen: (Id) -> Unit) {
     LazyColumn(Modifier.fillMaxSize()) {
         items(items, key = { it.id }) { item ->
             SideRow(item.title, done = false, check = null, onCheck = null, onClick = { onOpen(item.id) }) {
                 Text(
-                    Formats.listTime(item.capturedAt, now), style = Goyo.type.rowTime, color = Goyo.colors.mutedForeground,
+                    Formats.listTime(item.capturedAt.toLocalDateTime(), now), style = Goyo.type.rowTime, color = Goyo.colors.mutedForeground,
                     maxLines = 1,
                 )
             }

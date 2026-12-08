@@ -9,6 +9,7 @@ import com.danjolabs.goyo.ui.theme.PersonaColor
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
 /**
@@ -20,22 +21,31 @@ class AppointmentStore(private val store: GoyoStore) {
     val groups: SnapshotStateList<AppointmentGroup> = mutableStateListOf()
     val items: SnapshotStateList<Appointment> = mutableStateListOf()
 
-    /** The group page's view, remembered for every group (spec §5.4: per device; in memory in this prototype). */
+    /** Deleted categories, groups and visits ([trashWithUndo]), kept until Delete forever or Empty trash. */
+    val trashedCategories: SnapshotStateList<AppointmentCategory> = mutableStateListOf()
+    val trashedGroups: SnapshotStateList<AppointmentGroup> = mutableStateListOf()
+    val trashedItems: SnapshotStateList<Appointment> = mutableStateListOf()
+
+    /** The group page's view, remembered for every group (spec §5.4: per device, saved by [DevicePrefs]). */
     var view by mutableStateOf(GroupView.Summary)
 
-    fun category(id: Long): AppointmentCategory? = categories.firstOrNull { it.id == id }
-    fun group(id: Long): AppointmentGroup? = groups.firstOrNull { it.id == id }
-    fun get(id: Long): Appointment? = items.firstOrNull { it.id == id }
+    fun category(id: Id): AppointmentCategory? = categories.firstOrNull { it.id == id }
+    fun group(id: Id): AppointmentGroup? = groups.firstOrNull { it.id == id }
+    fun get(id: Id): Appointment? = items.firstOrNull { it.id == id }
 
-    fun groupsIn(categoryId: Long): List<AppointmentGroup> = groups.filter { it.categoryId == categoryId }
+    fun groupsIn(categoryId: Id): List<AppointmentGroup> = groups.filter { it.categoryId == categoryId }
 
     /** The group's visits split into upcoming and past at the store's now. */
-    fun visits(groupId: Long): GroupVisits = GroupVisits.of(items.filter { it.groupId == groupId }, store.now())
+    fun visits(groupId: Id): GroupVisits = GroupVisits.of(items.filter { it.groupId == groupId }, store.now())
 
-    fun addCategory(name: String, personaId: Long): AppointmentCategory =
-        AppointmentCategory(store.nextId(), name, personaId).also { categories.add(it) }
+    fun addCategory(name: String, personaId: Id): AppointmentCategory =
+        AppointmentCategory(store.nextId(), name, personaId, Positions.after(categories.lastOrNull()?.position))
+            .also { categories.add(it) }
 
-    fun setCategoryPersona(id: Long, personaId: Long) {
+    /** The position after every group in [categoryId]. */
+    private fun lastIn(categoryId: Id): String = Positions.after(groupsIn(categoryId).lastOrNull()?.position)
+
+    fun setCategoryPersona(id: Id, personaId: Id) {
         val i = categories.indexOfFirst { it.id == id }
         if (i >= 0) categories[i] = categories[i].copy(personaId = personaId)
     }
@@ -43,35 +53,51 @@ class AppointmentStore(private val store: GoyoStore) {
     /**
      * Deletes the category if it has no groups (spec §5.4) and returns the undo; null when it still has groups.
      */
-    fun deleteCategory(id: Long): (() -> Unit)? {
+    fun deleteCategory(id: Id): (() -> Unit)? {
         if (groups.any { it.categoryId == id }) return null
-        return categories.removeAllWithUndo { it.id == id }
+        return categories.trashWithUndo(trashedCategories, store.deleteMoment(), ::markCategory) { it.id == id }
     }
 
     /** A new group at the end of [categoryId]'s groups. */
-    fun addGroup(categoryId: Long, title: String): AppointmentGroup =
-        AppointmentGroup(store.nextId(), title, categoryId).also { groups.add(it) }
+    fun addGroup(categoryId: Id, title: String): AppointmentGroup =
+        AppointmentGroup(store.nextId(), title, categoryId, lastIn(categoryId)).also { groups.add(it) }
 
-    fun updateGroup(id: Long, title: String, categoryId: Long) {
+    /** Renames the group; moved to another category, it goes last there. */
+    fun updateGroup(id: Id, title: String, categoryId: Id) {
         val i = groups.indexOfFirst { it.id == id }
-        if (i >= 0) groups[i] = groups[i].copy(title = title, categoryId = categoryId)
+        if (i < 0) return
+        val g = groups[i]
+        groups[i] = if (g.categoryId == categoryId) g.copy(title = title) else g.copy(title = title, categoryId = categoryId, position = lastIn(categoryId))
+        sort()
     }
 
-    /** Deletes the group with its appointments and returns one undo for both (spec §5.4). */
-    fun deleteGroup(id: Long): () -> Unit {
-        val undoGroup = groups.removeAllWithUndo { it.id == id }
-        val undoItems = items.removeAllWithUndo { it.groupId == id }
+    /** Keeps [categories] and [groups] in position order (groups by category, then position). */
+    internal fun sort() {
+        val cats = categories.sortedBy { it.position }
+        if (cats != categories.toList()) { categories.clear(); categories.addAll(cats) }
+        val gs = groups.sortedBy { it.position }
+        if (gs != groups.toList()) { groups.clear(); groups.addAll(gs) }
+    }
+
+    /**
+     * Moves the group with its appointments to the trash and returns one undo for both (spec §5.4). They share one
+     * deletedAt, so restoring the group brings back the visits deleted with it, not ones deleted before.
+     */
+    fun deleteGroup(id: Id): () -> Unit {
+        val at = store.deleteMoment()
+        val undoGroup = groups.trashWithUndo(trashedGroups, at, ::markGroup) { it.id == id }
+        val undoItems = items.trashWithUndo(trashedItems, at, ::markVisit) { it.groupId == id }
         return { undoGroup(); undoItems() }
     }
 
     /** A new visit. An [end] that isn't after the start (or comes without a [time]) is dropped. */
     fun addVisit(
-        groupId: Long,
+        groupId: Id,
         date: LocalDate,
         time: LocalTime? = null,
         note: String = "",
         end: LocalDateTime? = null,
-    ): Appointment = Appointment(store.nextId(), groupId, date, time, note, end).withValidEnd().also { items.add(it) }
+    ): Appointment = Appointment(store.nextId(), groupId, date, time, note, end, zone = store.clock.zone.id).withValidEnd().also { items.add(it) }
 
     /** Saves [a] over the visit with its id; an invalid end is dropped, as in [addVisit]. */
     fun updateVisit(a: Appointment) {
@@ -79,8 +105,55 @@ class AppointmentStore(private val store: GoyoStore) {
         if (i >= 0) items[i] = a.withValidEnd()
     }
 
-    /** Removes the appointment and returns the undo. */
-    fun deleteVisit(id: Long): () -> Unit = items.removeAllWithUndo { it.id == id }
+    /** Moves the appointment to the trash and returns the undo. */
+    fun deleteVisit(id: Id): () -> Unit = items.trashWithUndo(trashedItems, store.deleteMoment(), ::markVisit) { it.id == id }
+
+    /** Trash → Restore a category. */
+    fun restoreCategory(id: Id) {
+        categories.restoreFrom(trashedCategories, ::markCategory) { it.id == id }
+        sort()
+    }
+
+    /** Trash → Restore a group, with the visits deleted together with it, and its category if that is in the trash. */
+    fun restoreGroup(id: Id) {
+        val g = trashedGroups.firstOrNull { it.id == id } ?: return
+        restoreCategory(g.categoryId)
+        groups.restoreFrom(trashedGroups, ::markGroup) { it.id == id }
+        items.restoreFrom(trashedItems, ::markVisit) { it.groupId == id && it.deletedAt == g.deletedAt }
+        sort()
+    }
+
+    /** Trash → Restore one visit, and its group (without the group's other visits) if that is in the trash. */
+    fun restoreVisit(id: Id) {
+        val a = trashedItems.firstOrNull { it.id == id } ?: return
+        trashedGroups.firstOrNull { it.id == a.groupId }?.let { g ->
+            restoreCategory(g.categoryId)
+            groups.restoreFrom(trashedGroups, ::markGroup) { it.id == g.id }
+            sort()
+        }
+        items.restoreFrom(trashedItems, ::markVisit) { it.id == id }
+    }
+
+    /** Trash → Delete forever: a category. */
+    fun purgeCategory(id: Id) {
+        trashedCategories.removeAll { it.id == id }
+    }
+
+    /** Trash → Delete forever: a group, with the visits deleted together with it. */
+    fun purgeGroup(id: Id) {
+        val g = trashedGroups.firstOrNull { it.id == id } ?: return
+        trashedGroups.remove(g)
+        trashedItems.removeAll { it.groupId == id && it.deletedAt == g.deletedAt }
+    }
+
+    /** Trash → Delete forever: one visit. */
+    fun purgeVisit(id: Id) {
+        trashedItems.removeAll { it.id == id }
+    }
+
+    private fun markCategory(c: AppointmentCategory, at: ZonedDateTime?) = c.copy(deletedAt = at)
+    private fun markGroup(g: AppointmentGroup, at: ZonedDateTime?) = g.copy(deletedAt = at)
+    private fun markVisit(a: Appointment, at: ZonedDateTime?) = a.copy(deletedAt = at)
 
     /**
      * Inbox Move to → Appointment, with defaults: the spec asks for a group and a date at triage (§4), which isn't
@@ -89,12 +162,12 @@ class AppointmentStore(private val store: GoyoStore) {
      */
     fun addFromText(title: String, @Suppress("UNUSED_PARAMETER") body: String): AppointmentGroup {
         val unsorted = categories.firstOrNull { it.name == UNSORTED }
-            ?: addCategory(UNSORTED, store.tasks.personas.firstOrNull { it.isDefault }?.id ?: 0L)
+            ?: addCategory(UNSORTED, store.tasks.defaultPersona.id)
         return addGroup(unsorted.id, title)
     }
 
     /** Removes a group made by [addFromText] (the Move to undo), and its category if that is now an empty Unsorted. */
-    fun remove(groupId: Long) {
+    fun remove(groupId: Id) {
         val g = group(groupId) ?: return
         groups.removeAll { it.id == groupId }
         items.removeAll { it.groupId == groupId }
@@ -115,28 +188,29 @@ class AppointmentStore(private val store: GoyoStore) {
     internal fun seed() {
         val personas = store.tasks.personas
         val health = personas.firstOrNull { it.name == "Health" }
-            ?: Persona(4, "Health", PersonaColor.Green).also { personas.add(it) }
+            ?: Persona(sampleId(4), "Health", PersonaColor.Green).also { personas.add(it) }
         val personal = personas.firstOrNull { it.name == "Personal" } ?: store.tasks.defaultPersona
         val shift = ChronoUnit.DAYS.between(CANVAS_TODAY, store.today())
         fun d(y: Int, m: Int, day: Int): LocalDate = LocalDate.of(y, m, day).plusDays(shift)
 
         categories.addAll(
             listOf(
-                AppointmentCategory(301, "병원", health.id),
-                AppointmentCategory(303, "미용", personal.id),
+                AppointmentCategory(sampleId(301), "병원", health.id, "1"),
+                AppointmentCategory(sampleId(303), "미용", personal.id, "2"),
             ),
         )
         groups.addAll(
             listOf(
-                AppointmentGroup(311, "치과 - AAA 치과", 301),
-                AppointmentGroup(312, "안과 - BBB 안과", 301),
-                AppointmentGroup(313, "피부과 - DDD 피부과", 301),
-                AppointmentGroup(315, "머리 - CCC 헤어", 303),
+                AppointmentGroup(sampleId(311), "치과 - AAA 치과", sampleId(301), "1"),
+                AppointmentGroup(sampleId(312), "안과 - BBB 안과", sampleId(301), "2"),
+                AppointmentGroup(sampleId(313), "피부과 - DDD 피부과", sampleId(301), "3"),
+                AppointmentGroup(sampleId(315), "머리 - CCC 헤어", sampleId(303), "1"),
             ),
         )
+        sort()
         var id = 330L
-        fun a(group: Long, date: LocalDate, note: String, time: LocalTime? = null, end: LocalTime? = null) =
-            Appointment(++id, group, date, time, note, end?.let(date::atTime))
+        fun a(group: Int, date: LocalDate, note: String, time: LocalTime? = null, end: LocalTime? = null) =
+            Appointment(sampleId(++id), sampleId(group), date, time, note, end?.let(date::atTime), zone = store.clock.zone.id)
         items.addAll(
             listOf(
                 a(311, d(2026, 11, 12), "Filling, lower left"),

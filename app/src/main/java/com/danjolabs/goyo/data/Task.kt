@@ -1,11 +1,11 @@
-@file:UseSerializers(LocalDateSerializer::class, LocalTimeSerializer::class, LocalDateTimeSerializer::class)
+@file:UseSerializers(LocalDateSerializer::class, LocalTimeSerializer::class, LocalDateTimeSerializer::class, ZonedDateTimeSerializer::class)
 
 package com.danjolabs.goyo.data
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import java.time.LocalDate
-import java.time.LocalDateTime
+import java.time.ZonedDateTime
 import java.time.LocalTime
 
 /*
@@ -16,15 +16,17 @@ import java.time.LocalTime
  * A root task: the tree that carries the persona and the deadline (concept.md). Its state is derived,
  * never stored; see [state].
  *
- * [tree] is the structure document from concept.md at depth two: each entry is one subtask (a list of one)
- * or a sequence of 2+ subtasks whose members happen in order. Order is position.
+ * Subtasks are kept as data and structure apart, so editing a subtask and rearranging the tree change different
+ * fields: [subtaskById] holds each subtask's content, and [layout] is the structure document from concept.md at
+ * depth two, as ids: each entry is one subtask (a list of one) or a sequence of 2+ subtasks whose members happen in
+ * order. Order is position. [tree] puts the two together.
  */
 @Serializable
 data class Task(
-    val id: Long,
+    val id: Id,
     val title: String,
     val note: String = "",
-    val personaId: Long,
+    val personaId: Id,
     /** End of this day is the commitment. Null = no deadline. */
     val deadline: LocalDate? = null,
     /**
@@ -32,15 +34,37 @@ data class Task(
      * Only meaningful with a deadline. Today draws a timed task on its hour line, the rest in its Due strip.
      */
     val dueTime: LocalTime? = null,
-    val completedAt: LocalDateTime? = null,
+    /**
+     * The time zone [deadline] and [dueTime] are in (an IANA id such as "Asia/Seoul"), set to the device's zone
+     * when the task is made. Null would mean floating: the same wall-clock time in whatever zone the device is in.
+     * The app shows the wall-clock values as they are; converting between zones comes with sync.
+     */
+    val zone: String? = null,
+    val completedAt: ZonedDateTime? = null,
     /** When it was archived. Null = not archived. Never set together with [completedAt]. */
-    val archivedAt: LocalDateTime? = null,
-    val createdAt: LocalDateTime,
-    /** Position in the user's custom order. */
-    val order: Int = 0,
-    val tree: List<List<Subtask>> = emptyList(),
+    val archivedAt: ZonedDateTime? = null,
+    val createdAt: ZonedDateTime,
+    /** Place in the custom order ([Positions]): a fractional index, so a move rewrites only this row. */
+    val position: String = Positions.FIRST,
+    /** Each subtask's content, by id. */
+    val subtaskById: Map<Id, Subtask> = emptyMap(),
+    /** The structure, as subtask ids ([tree]). */
+    val layout: List<List<Id>> = emptyList(),
+    /** When it was put in the trash; null while it is live ([trashWithUndo]). */
+    val deletedAt: ZonedDateTime? = null,
 ) {
     val archived: Boolean get() = archivedAt != null
+
+    /**
+     * The structure with each id's subtask. It repairs what sync could leave behind: an id with no subtask is
+     * skipped, an id is used once, and a subtask the layout doesn't name (added on another device) goes at the end.
+     */
+    val tree: List<List<Subtask>>
+        get() {
+            val seen = HashSet<Id>()
+            val placed = layout.map { g -> g.mapNotNull { id -> subtaskById[id]?.takeIf { seen.add(id) } } }.filter { it.isNotEmpty() }
+            return placed + subtaskById.values.filter { it.id !in seen }.map { listOf(it) }
+        }
 
     /** Every subtask in tree order. */
     val subtasks: List<Subtask> get() = tree.flatten()
@@ -58,17 +82,22 @@ data class Task(
         else -> TaskState.Due
     }
 
-    /** The tree as ids, for `Sequences` in feature/tasks. */
-    val layout: List<List<Long>> get() = tree.map { g -> g.map { it.id } }
+    /** A new structure (ids of this task's subtasks, from `Sequences` in feature/tasks). Unknown ids are dropped. */
+    fun withLayout(layout: List<List<Id>>): Task =
+        copy(layout = layout.map { g -> g.filter { it in subtaskById } }.filter { it.isNotEmpty() })
 
-    /** Rebuilds the tree from [layout] (ids of this task's subtasks). Unknown ids are dropped. */
-    fun withLayout(layout: List<List<Long>>): Task {
-        val byId = subtasks.associateBy { it.id }
-        return copy(tree = layout.map { g -> g.mapNotNull { byId[it] } }.filter { it.isNotEmpty() })
+    /** Changes one subtask's content; the structure stays as it is. */
+    fun updateSubtask(id: Id, change: (Subtask) -> Subtask): Task {
+        val s = subtaskById[id] ?: return this
+        return copy(subtaskById = subtaskById + (id to change(s)))
     }
 
-    fun updateSubtask(id: Long, change: (Subtask) -> Subtask): Task =
-        copy(tree = tree.map { g -> g.map { if (it.id == id) change(it) else it } })
+    /** Adds [s] at the end of the tree, on its own. */
+    fun withSubtask(s: Subtask): Task = copy(subtaskById = subtaskById + (s.id to s), layout = layout + listOf(listOf(s.id)))
+
+    /** Replaces data and structure with [tree]. */
+    fun withTree(tree: List<List<Subtask>>): Task =
+        copy(subtaskById = tree.flatten().associateBy { it.id }, layout = tree.map { g -> g.map { it.id } })
 }
 
 /** Derived states (concept.md, State). Tabs: Open, Due = Due + Backlog, Done, Archived = Archive. */
@@ -77,7 +106,7 @@ enum class TaskState { Open, Due, Backlog, Done, Archive }
 /** A subtask: content, completion, and an optional planned duration. Subtasks have no subtasks (concept.md). */
 @Serializable
 data class Subtask(
-    val id: Long,
+    val id: Id,
     val title: String,
     val done: Boolean = false,
     val durationMinutes: Int? = null,

@@ -1,11 +1,11 @@
-@file:UseSerializers(LocalDateSerializer::class, LocalTimeSerializer::class, LocalDateTimeSerializer::class)
+@file:UseSerializers(LocalDateSerializer::class, LocalTimeSerializer::class, LocalDateTimeSerializer::class, ZonedDateTimeSerializer::class)
 
 package com.danjolabs.goyo.data
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import com.danjolabs.goyo.ui.theme.PersonaColor
-import java.time.LocalDateTime
+import java.time.ZonedDateTime
 
 /** Titles are 1–255 characters (functional spec §1, Text). Inputs cut longer text. */
 const val TITLE_MAX_LENGTH = 255
@@ -24,17 +24,19 @@ const val TITLE_MAX_LENGTH = 255
 /** An inbox item: something captured but not yet decided about. No persona, no structure (concept.md). */
 @Serializable
 data class InboxItem(
-    val id: Long,
+    val id: Id,
     val title: String,
     val body: String,
-    val capturedAt: LocalDateTime,
+    /** When it was captured, in the zone it was captured in ([Moments]). */
+    val capturedAt: ZonedDateTime,
+    /** When it was put in the trash; null while it is live ([trashWithUndo]). */
+    val deletedAt: ZonedDateTime? = null,
 )
 
-/** A persona categorises a task tree. Exactly one is the default (concept.md, Personas). */
+/** A persona categorises a task tree. One is the default ([UserSettings.defaultPersonaId]; concept.md, Personas). */
 @Serializable
 data class Persona(
-    val id: Long,
+    val id: Id,
     val name: String,
     val color: PersonaColor,
-    val isDefault: Boolean = false,
 )

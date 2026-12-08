@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.screenshot
 
+import com.danjolabs.goyo.data.sampleId
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -62,7 +63,7 @@ class NavigationTest {
         app(Destination.Tasks)
         rule.onNodeWithContentDescription("Open menu").performClick()
         rule.onAllNodesWithText("Work").onLast().performClick() // the drawer draws over the chips
-        assertEquals(2L, store.personaFilter)
+        assertEquals(sampleId(2), store.personaFilter)
         rule.onNodeWithText("Fix the bike's back brake").assertDoesNotExist()
         rule.onNodeWithText("Clean up the shared drive").assertExists()
         rule.onNodeWithContentDescription("Open menu").performClick()
@@ -91,9 +92,9 @@ class NavigationTest {
         rule.onNodeWithText("Add task").assertDoesNotExist()
         rule.onNodeWithText("Delete").performClick()
         rule.onNodeWithText("Deleted 2 tasks and 10 subtasks").assertExists()
-        assertNull(store.tasks.get(102))
+        assertNull(store.tasks.get(sampleId(102)))
         rule.onNodeWithText("Undo").performClick()
-        assertEquals(listOf(101L, 102L, 103L), store.tasks.items.take(3).map { it.id })
+        assertEquals(listOf(101, 102, 103).map(::sampleId), store.tasks.items.take(3).map { it.id })
     }
 
     @Test fun selectingAndLeavingWithClose() {

@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.overview
 
+import com.danjolabs.goyo.data.sampleId
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.feature.overview.CarouselPage
@@ -102,10 +103,10 @@ class OverviewScreenshots {
      */
     private fun withAppointments(): GoyoStore = overviewStore().also { s ->
         val today = s.today()
-        s.appointments.addVisit(312, today, note = "Drops")
-        s.appointments.addVisit(311, today, LocalTime.of(10, 0), "Check-up")
-        s.appointments.addVisit(313, today, LocalTime.of(14, 0), "Follow-up on the rash")
-        s.appointments.addVisit(315, today, LocalTime.of(14, 30), "Cut")
+        s.appointments.addVisit(sampleId(312), today, note = "Drops")
+        s.appointments.addVisit(sampleId(311), today, LocalTime.of(10, 0), "Check-up")
+        s.appointments.addVisit(sampleId(313), today, LocalTime.of(14, 0), "Follow-up on the rash")
+        s.appointments.addVisit(sampleId(315), today, LocalTime.of(14, 30), "Cut")
     }
 
     @Test fun homeE_appointments() {

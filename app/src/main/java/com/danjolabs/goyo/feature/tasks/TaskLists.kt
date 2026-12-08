@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.tasks
 
+import com.danjolabs.goyo.data.Id
 import com.danjolabs.goyo.data.Task
 import com.danjolabs.goyo.data.TaskState
 import java.time.LocalDate
@@ -51,7 +52,7 @@ object TaskLists {
     private val time = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 
     /** The rows of [tab], filtered to [personaId] (null = All), grouped and sorted. */
-    fun groups(tasks: List<Task>, tab: TaskTab, sort: SortMode, personaId: Long?, today: LocalDate): List<TaskGroup> {
+    fun groups(tasks: List<Task>, tab: TaskTab, sort: SortMode, personaId: Id?, today: LocalDate): List<TaskGroup> {
         val shown = tasks.filter { tab.holds(it.state(today)) && (personaId == null || it.personaId == personaId) }
         return when (tab) {
             TaskTab.Open -> listOf(TaskGroup("open", null, shown.sortedWith(comparator(sort))))
@@ -83,9 +84,9 @@ object TaskLists {
     }
 
     fun comparator(sort: SortMode): Comparator<Task> = when (sort) {
-        SortMode.Custom -> compareBy<Task> { it.order }
-        SortMode.Recent -> compareByDescending<Task> { it.createdAt }.thenBy { it.order }
-        SortMode.Earliest -> compareBy<Task> { it.createdAt }.thenBy { it.order }
+        SortMode.Custom -> compareBy<Task> { it.position }
+        SortMode.Recent -> compareByDescending<Task> { it.createdAt }.thenBy { it.position }
+        SortMode.Earliest -> compareBy<Task> { it.createdAt }.thenBy { it.position }
     }
 
     /**
@@ -100,7 +101,7 @@ object TaskLists {
     }
 
     /** [ids] with [id] moved to [target]'s index (so it lands above the target going up, below it going down). */
-    fun reorder(ids: List<Long>, id: Long, target: Long): List<Long> {
+    fun reorder(ids: List<Id>, id: Id, target: Id): List<Id> {
         val from = ids.indexOf(id)
         val to = ids.indexOf(target)
         if (from < 0 || to < 0 || from == to) return ids

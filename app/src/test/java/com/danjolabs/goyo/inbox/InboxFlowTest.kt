@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.inbox
 
+import com.danjolabs.goyo.data.sampleId
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -81,7 +82,7 @@ class InboxFlowTest {
         rule.onNodeWithText("Save").performClick()
         rule.onNodeWithText("2 of 4").assertExists()
         rule.onNodeWithText("Studio Wi-Fi").assertExists()
-        assertEquals("Studio Wi-Fi", store.inbox.get(3)!!.title)
+        assertEquals("Studio Wi-Fi", store.inbox.get(sampleId(3))!!.title)
     }
 
     @Test fun backFromThePageReturnsToTheList() {

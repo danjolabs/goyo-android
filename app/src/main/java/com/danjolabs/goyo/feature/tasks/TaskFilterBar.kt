@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.tasks
 
+import com.danjolabs.goyo.data.Id
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,8 +54,8 @@ const val PERSONA_CHIPS_TAG = "tasks.personaChips"
 @Composable
 fun TaskFilterBar(
     personas: List<Persona>,
-    personaId: Long?,
-    onPersona: (Long?) -> Unit,
+    personaId: Id?,
+    onPersona: (Id?) -> Unit,
     sort: SortMode?,
     onSort: (SortMode) -> Unit = {},
     sortMenuOpen: Boolean = false,

@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.appointments
 
+import com.danjolabs.goyo.data.sampleId
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -53,18 +54,18 @@ class AppointmentsBehaviourTest {
         rule.onNodeWithText("안과 - BBB 안과").performClick()
         rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithText("Delete group").performClick()
-        assertNull(store.appointments.group(312))
+        assertNull(store.appointments.group(sampleId(312)))
         assertEquals("Deleted “안과 - BBB 안과”", toaster.current?.text)
         rule.onNodeWithText("Add category").assertExists() // back on the list
         rule.runOnIdle { toaster.current!!.onAction!!.invoke() }
-        assertNotNull(store.appointments.group(312))
+        assertNotNull(store.appointments.group(sampleId(312)))
         rule.onNodeWithText("안과 - BBB 안과").assertExists()
     }
 
     @Test fun personaFilterShowsOnlyItsCategories() {
         rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
         rule.onNodeWithText("Personal").performClick()
-        assertEquals(1L, store.personaFilter)
+        assertEquals(sampleId(1), store.personaFilter)
         rule.onNodeWithText("머리 - CCC 헤어").assertExists()
         rule.onNodeWithText("치과 - AAA 치과").assertDoesNotExist()
         rule.onNodeWithText("Personal").performClick()
@@ -80,7 +81,7 @@ class AppointmentsBehaviourTest {
         rule.onNodeWithText("Cancel").assertExists()
         rule.onAllNodesWithEditable().performTextInput("네일 - EEE 네일")
         rule.onNodeWithText("Add").performClick()
-        assertEquals("네일 - EEE 네일", store.appointments.groupsIn(303).last().title)
+        assertEquals("네일 - EEE 네일", store.appointments.groupsIn(sampleId(303)).last().title)
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithEditable() =

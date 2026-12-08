@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.tasks
 
+import com.danjolabs.goyo.data.Id
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -91,13 +92,13 @@ private val TREE_TABS = listOf("Tree", "Gantt (P2)")
  * of a sequence, "+ Add subtask", and long-press drag to reorder or sequence (see [Sequences]).
  */
 @Composable
-fun TaskTreeScreen(taskId: Long, onBack: () -> Unit) {
+fun TaskTreeScreen(taskId: Id, onBack: () -> Unit) {
     val store = LocalGoyoStore.current
     val task = store.tasks.get(taskId) ?: return
     val toaster = LocalToaster.current
     val today = store.today()
     var tab by rememberSaveable { mutableStateOf(0) }
-    var selected by rememberSaveable { mutableStateOf<Long?>(null) }
+    var selected by rememberSaveable { mutableStateOf<Id?>(null) }
     var menu by remember { mutableStateOf<String?>(null) }
     val add = rememberInlineAddState { store.tasks.addSubtask(taskId, it) }
 
@@ -253,19 +254,19 @@ private fun TreeTabs(selected: Int, onSelect: (Int) -> Unit) {
 /** State of a drag in the tree: which subtask is lifted, where the finger is, and where it would land. */
 @Stable
 private class TreeDrag {
-    var id by mutableStateOf<Long?>(null)
+    var id by mutableStateOf<Id?>(null)
     var y by mutableFloatStateOf(0f)
     var grab = 0f
-    var target by mutableStateOf<Pair<Long, Drop>?>(null)
+    var target by mutableStateOf<Pair<Id, Drop>?>(null)
 }
 
 @Composable
-private fun TreeBody(task: Task, selected: Long?, onSelect: (Long?) -> Unit, addRow: @Composable () -> Unit) {
+private fun TreeBody(task: Task, selected: Id?, onSelect: (Id?) -> Unit, addRow: @Composable () -> Unit) {
     val store = LocalGoyoStore.current
     val toaster = LocalToaster.current
     val haptics = LocalHapticFeedback.current
     val drag = remember { TreeDrag() }
-    val rows = remember { HashMap<Long, LayoutCoordinates>() }
+    val rows = remember { HashMap<Id, LayoutCoordinates>() }
     var slot by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var slotTop by remember { mutableFloatStateOf(0f) }
     var body by remember { mutableStateOf<LayoutCoordinates?>(null) }

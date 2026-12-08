@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.tasks
 
+import com.danjolabs.goyo.data.sampleId
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -73,18 +74,18 @@ class TasksScreenshots {
         val store = canvasStore().apply {
             tasks.personas.addAll(
                 listOf(
-                    Persona(4, "Health", PersonaColor.Green),
-                    Persona(5, "Side project", PersonaColor.Purple),
-                    Persona(6, "Volunteering", PersonaColor.Blue),
+                    Persona(sampleId(4), "Health", PersonaColor.Green),
+                    Persona(sampleId(5), "Side project", PersonaColor.Purple),
+                    Persona(sampleId(6), "Volunteering", PersonaColor.Blue),
                 ),
             )
             val health = tasks.addFromText("Book a health check-up")
-            tasks.update(health.id) { it.copy(personaId = 4) }
+            tasks.update(health.id) { it.copy(personaId = sampleId(4)) }
             val app = tasks.addFromText("Ship the recipe app beta")
-            tasks.update(app.id) { it.copy(personaId = 5) }
+            tasks.update(app.id) { it.copy(personaId = sampleId(5)) }
             repeat(9) { i -> val s = tasks.addSubtask(app.id, "Step ${i + 1}"); if (i < 3) tasks.toggleSubtask(app.id, s.id) }
-            tasks.reorder(health.id, 103)
-            tasks.reorder(app.id, 103)
+            tasks.reorder(health.id, sampleId(103))
+            tasks.reorder(app.id, sampleId(103))
         }
         val chips = ScrollState(0)
         rule.setGoyo(store) { TasksScreen(chipScroll = chips) }
@@ -191,7 +192,7 @@ class TasksScreenshots {
     }
 
     private companion object {
-        const val PASSPORT = 116L
+        val PASSPORT = sampleId(116)
         const val PAY = "Pay the fee"
         const val VISIT = "Book a visit at the district office"
         const val PICK = "Pick up the passport"

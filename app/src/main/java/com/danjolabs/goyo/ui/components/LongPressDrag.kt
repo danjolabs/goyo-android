@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.ui.components
 
+import com.danjolabs.goyo.data.Id
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Stable
@@ -65,7 +66,7 @@ suspend fun PointerInputScope.detectLongPressDrag(
  */
 @Stable
 class ListDrag(private val list: LazyListState) {
-    var key by mutableStateOf<Long?>(null)
+    var key by mutableStateOf<Id?>(null)
         private set
     private var group: String? = null
     private var initialOffset = 0
@@ -77,7 +78,7 @@ class ListDrag(private val list: LazyListState) {
     val displacement: Float
         get() = info(key)?.let { initialOffset + delta - it.offset } ?: 0f
 
-    fun start(id: Long, dragGroup: String): Boolean {
+    fun start(id: Id, dragGroup: String): Boolean {
         val item = info(id) ?: return false
         key = id
         group = dragGroup
@@ -86,15 +87,15 @@ class ListDrag(private val list: LazyListState) {
         return true
     }
 
-    fun drag(dy: Float, groupOf: (Long) -> String?, onMove: (from: Long, to: Long) -> Unit) {
+    fun drag(dy: Float, groupOf: (Id) -> String?, onMove: (from: Id, to: Id) -> Unit) {
         delta += dy
         val current = info(key) ?: return
         val middle = current.offset + displacement + current.size / 2f
         val target = list.layoutInfo.visibleItemsInfo.firstOrNull {
-            it.key != current.key && it.key is Long && middle.toInt() in it.offset..(it.offset + it.size) &&
-                groupOf(it.key as Long) == group
+            it.key != current.key && it.key is String && middle.toInt() in it.offset..(it.offset + it.size) &&
+                groupOf(it.key as Id) == group
         } ?: return
-        onMove(current.key as Long, target.key as Long)
+        onMove(current.key as Id, target.key as Id)
     }
 
     fun end() {

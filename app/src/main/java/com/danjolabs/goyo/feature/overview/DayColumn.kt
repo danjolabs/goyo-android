@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.overview
 
+import com.danjolabs.goyo.data.Id
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -119,8 +120,8 @@ fun DayColumn(
     showTasks: Boolean,
     tasksShown: Float,
     restWidth: Dp,
-    onOpenAppointment: (Long) -> Unit,
-    onOpenTask: (Long) -> Unit,
+    onOpenAppointment: (Id) -> Unit,
+    onOpenTask: (Id) -> Unit,
     onShowAllTasks: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -215,7 +216,7 @@ private fun Strip(
  * [GoyoDimens.targetMin] square, reaching above and below its 24 dp row so the strip keeps its height.
  */
 @Composable
-private fun DueLine(untimed: List<Task>, onOpenTask: (Long) -> Unit, onShowAll: () -> Unit, modifier: Modifier = Modifier) {
+private fun DueLine(untimed: List<Task>, onOpenTask: (Id) -> Unit, onShowAll: () -> Unit, modifier: Modifier = Modifier) {
     val first = untimed.firstOrNull() ?: return
     val more = untimed.size - 1
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -266,8 +267,8 @@ private fun HourGrid(
     tasksShown: Float,
     showTasks: Boolean,
     restItemWidth: Dp,
-    onOpenAppointment: (Long) -> Unit,
-    onOpenTask: (Long) -> Unit,
+    onOpenAppointment: (Id) -> Unit,
+    onOpenTask: (Id) -> Unit,
     gutter: Dp,
 ) {
     val c = Goyo.colors

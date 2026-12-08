@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.tasks
 
+import com.danjolabs.goyo.data.sampleId
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -32,7 +33,7 @@ class TaskDueEditTest {
     private fun chip(text: String) = rule.onNode(hasText(text) and isChip)
 
     @Test fun setDateAndTimeThenClearTheDate() {
-        rule.setGoyo(store, toaster = toaster) { TasksScreen(initialTaskId = 101) } // Fix the bike's back brake: no deadline
+        rule.setGoyo(store, toaster = toaster) { TasksScreen(initialTaskId = sampleId(101)) } // Fix the bike's back brake: no deadline
         chip("No deadline").performClick()
         rule.onNodeWithText("Pick a date…").performClick()
         rule.onNodeWithText("December 15", substring = true).performClick()
@@ -44,25 +45,25 @@ class TaskDueEditTest {
         rule.onNodeWithText("OK").performClick() // the picker starts at 17:00
         chip("Due Tue 15 Dec · 17:00").assertExists()
         assertEquals("Due by 17:00", toaster.current?.text)
-        assertEquals(LocalTime.of(17, 0), store.tasks.get(101)!!.dueTime)
+        assertEquals(LocalTime.of(17, 0), store.tasks.get(sampleId(101))!!.dueTime)
 
         chip("Due Tue 15 Dec · 17:00").performClick()
         rule.onNode(hasText("No deadline") and !isChip).performClick()
         chip("No deadline").assertExists()
-        assertNull(store.tasks.get(101)!!.deadline)
-        assertNull(store.tasks.get(101)!!.dueTime)
+        assertNull(store.tasks.get(sampleId(101))!!.deadline)
+        assertNull(store.tasks.get(sampleId(101))!!.dueTime)
         chip("No deadline").performClick()
         rule.onNodeWithText("Due time…").assertDoesNotExist()
     }
 
     @Test fun noTimeClearsOnlyTheTime() {
-        rule.setGoyo(store, toaster = toaster) { TasksScreen(initialTaskId = 113) } // Send invoice to Acme: today 17:00
+        rule.setGoyo(store, toaster = toaster) { TasksScreen(initialTaskId = sampleId(113)) } // Send invoice to Acme: today 17:00
         chip("Due Thu 3 Dec · 17:00").performClick()
         rule.onNodeWithText("Due time…").performClick()
         rule.onNodeWithText("No time").performClick()
         chip("Due Thu 3 Dec").assertExists()
         assertEquals("Due time cleared", toaster.current?.text)
-        assertNull(store.tasks.get(113)!!.dueTime)
+        assertNull(store.tasks.get(sampleId(113))!!.dueTime)
         rule.runOnIdle { toaster.current!!.onAction!!.invoke() }
         chip("Due Thu 3 Dec · 17:00").assertExists()
     }

@@ -1,5 +1,7 @@
 package com.danjolabs.goyo.appointments
 
+import com.danjolabs.goyo.data.Id
+import com.danjolabs.goyo.data.sampleId
 import com.danjolabs.goyo.data.Appointment
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.GroupVisits
@@ -23,47 +25,47 @@ class AppointmentModelTest {
     private val appts = store.appointments
     private val today = LocalDate.of(2026, 12, 3)
 
-    private fun lastText(id: Long) = appts.visits(id).last?.let {
+    private fun lastText(id: Id) = appts.visits(id).last?.let {
         AppointmentFormats.day(it.date, today) to AppointmentFormats.relative(it.date, today)
     }
 
-    private fun nextText(id: Long) = appts.visits(id).next?.let {
+    private fun nextText(id: Id) = appts.visits(id).next?.let {
         AppointmentFormats.dayTime(it, today) to AppointmentFormats.relative(it.date, today)
     }
 
-    private fun gap(id: Long) = appts.visits(id).usualGapDays?.let(AppointmentFormats::usualGap)
+    private fun gap(id: Id) = appts.visits(id).usualGapDays?.let(AppointmentFormats::usualGap)
 
     @Test fun canvasRowsReadAsDrawn() {
-        assertEquals("Thu 12 Nov" to "3 weeks ago", lastText(311))
-        assertEquals("Tue 15 Dec · 15:00–16:00" to "in 12 days", nextText(311))
-        assertEquals("Thu 4 Jun" to "6 months ago", lastText(312))
-        assertNull(nextText(312))
-        assertNull(lastText(313))
-        assertEquals("Fri 11 Dec · 10:30–11:15" to "in 8 days", nextText(313))
-        assertEquals("Thu 29 Oct" to "5 weeks ago", lastText(315))
-        assertEquals("Sat 12 Dec · 11:00–12:00" to "in 9 days", nextText(315))
+        assertEquals("Thu 12 Nov" to "3 weeks ago", lastText(sampleId(311)))
+        assertEquals("Tue 15 Dec · 15:00–16:00" to "in 12 days", nextText(sampleId(311)))
+        assertEquals("Thu 4 Jun" to "6 months ago", lastText(sampleId(312)))
+        assertNull(nextText(sampleId(312)))
+        assertNull(lastText(sampleId(313)))
+        assertEquals("Fri 11 Dec · 10:30–11:15" to "in 8 days", nextText(sampleId(313)))
+        assertEquals("Thu 29 Oct" to "5 weeks ago", lastText(sampleId(315)))
+        assertEquals("Sat 12 Dec · 11:00–12:00" to "in 9 days", nextText(sampleId(315)))
         // A group with no visits (the canvas's 네일, not in the samples) has neither.
-        val empty = appts.addGroup(303, "네일 - EEE 네일").id
+        val empty = appts.addGroup(sampleId(303), "네일 - EEE 네일").id
         assertNull(lastText(empty))
         assertNull(nextText(empty))
         // Over a year ago, the year shows. (The canvas's 건강검진 row says "Wed 9 Dec 2025"; it was a Tuesday.)
-        val yearly = appts.addGroup(301, "건강검진 - HHH 병원").id
+        val yearly = appts.addGroup(sampleId(301), "건강검진 - HHH 병원").id
         appts.addVisit(yearly, LocalDate.of(2025, 12, 9), note = "Yearly check-up")
         assertEquals("Tue 9 Dec 2025" to "1 year ago", lastText(yearly))
     }
 
     @Test fun usualGapNeedsTwoPastVisits() {
-        assertEquals("about every 6 weeks", gap(315))
-        assertNull(gap(313)) // no past visits
-        assertNull(gap(311)) // one past visit (the samples keep 병원 to a last and a next)
-        assertNull(gap(312))
+        assertEquals("about every 6 weeks", gap(sampleId(315)))
+        assertNull(gap(sampleId(313))) // no past visits
+        assertNull(gap(sampleId(311))) // one past visit (the samples keep 병원 to a last and a next)
+        assertNull(gap(sampleId(312)))
         // With the canvas's older visits back, 치과 and 안과 read as drawn.
-        appts.addVisit(311, LocalDate.of(2025, 11, 14), note = "Check-up")
-        appts.addVisit(311, LocalDate.of(2026, 5, 21), note = "Check-up and scaling")
-        appts.addVisit(312, LocalDate.of(2025, 12, 2), note = "Dry eye check")
-        assertEquals("about every 6 months", gap(311))
-        assertEquals("about every 6 months", gap(312))
-        val once = appts.addGroup(301, "건강검진 - HHH 병원").id
+        appts.addVisit(sampleId(311), LocalDate.of(2025, 11, 14), note = "Check-up")
+        appts.addVisit(sampleId(311), LocalDate.of(2026, 5, 21), note = "Check-up and scaling")
+        appts.addVisit(sampleId(312), LocalDate.of(2025, 12, 2), note = "Dry eye check")
+        assertEquals("about every 6 months", gap(sampleId(311)))
+        assertEquals("about every 6 months", gap(sampleId(312)))
+        val once = appts.addGroup(sampleId(301), "건강검진 - HHH 병원").id
         appts.addVisit(once, LocalDate.of(2025, 12, 9))
         assertNull(gap(once)) // one past visit
     }
@@ -80,7 +82,7 @@ class AppointmentModelTest {
 
     @Test fun passesAtEndOfDayOrAtItsTime() {
         val now = LocalDateTime.of(2026, 12, 3, 10, 0)
-        val dateOnly = Appointment(1, 1, LocalDate.of(2026, 12, 3))
+        val dateOnly = Appointment(sampleId(1), sampleId(1), LocalDate.of(2026, 12, 3))
         assertFalse(dateOnly.hasPassed(now))
         assertTrue(dateOnly.copy(date = LocalDate.of(2026, 12, 2)).hasPassed(now))
         assertTrue(dateOnly.copy(time = LocalTime.of(9, 30)).hasPassed(now))
@@ -90,7 +92,7 @@ class AppointmentModelTest {
 
     @Test fun withAnEndItPassesAtTheEnd() {
         val now = LocalDateTime.of(2026, 12, 3, 10, 0)
-        val timed = Appointment(1, 1, LocalDate.of(2026, 12, 3), LocalTime.of(9, 30))
+        val timed = Appointment(sampleId(1), sampleId(1), LocalDate.of(2026, 12, 3), LocalTime.of(9, 30))
         fun at(h: Int, m: Int = 0, day: Int = 3) = LocalDateTime.of(2026, 12, day, h, m)
         assertFalse(timed.copy(end = at(10, 30)).hasPassed(now)) // still going on
         assertTrue(timed.copy(end = at(10)).hasPassed(now))
@@ -98,9 +100,9 @@ class AppointmentModelTest {
         // An invalid end (not after the start) is ignored: it passes at its start, as without an end.
         assertTrue(timed.copy(end = at(9)).hasPassed(now))
         // An end without a start means nothing: a date-only one passes at the end of its day.
-        assertFalse(Appointment(1, 1, LocalDate.of(2026, 12, 3), end = at(9)).hasPassed(now))
+        assertFalse(Appointment(sampleId(1), sampleId(1), LocalDate.of(2026, 12, 3), end = at(9)).hasPassed(now))
         // Overnight from the day before: still going on until its end today.
-        val overnight = Appointment(1, 1, LocalDate.of(2026, 12, 2), LocalTime.of(22, 0), end = at(10, 30))
+        val overnight = Appointment(sampleId(1), sampleId(1), LocalDate.of(2026, 12, 2), LocalTime.of(22, 0), end = at(10, 30))
         assertFalse(overnight.hasPassed(now))
         assertTrue(overnight.hasPassed(at(10, 30)))
     }
@@ -117,13 +119,13 @@ class AppointmentModelTest {
         assertFalse(Appointment.isValidEnd(at(9), at(10, day = 2)))
         assertFalse(Appointment.isValidEnd(null, at(9)))
         // The store drops an invalid end on add and on update.
-        val bad = appts.addVisit(313, today, LocalTime.of(14, 0), end = today.atTime(13, 0))
+        val bad = appts.addVisit(sampleId(313), today, LocalTime.of(14, 0), end = today.atTime(13, 0))
         assertNull(appts.get(bad.id)!!.end)
-        val noStart = appts.addVisit(313, today, end = today.atTime(13, 0))
+        val noStart = appts.addVisit(sampleId(313), today, end = today.atTime(13, 0))
         assertNull(appts.get(noStart.id)!!.end)
-        val good = appts.addVisit(313, today, LocalTime.of(14, 0), end = today.atTime(14, 45))
+        val good = appts.addVisit(sampleId(313), today, LocalTime.of(14, 0), end = today.atTime(14, 45))
         assertEquals(today.atTime(14, 45), appts.get(good.id)!!.end)
-        val overnight = appts.addVisit(313, today, LocalTime.of(23, 0), end = today.plusDays(1).atTime(1, 0))
+        val overnight = appts.addVisit(sampleId(313), today, LocalTime.of(23, 0), end = today.plusDays(1).atTime(1, 0))
         assertEquals(today.plusDays(1).atTime(1, 0), appts.get(overnight.id)!!.end)
         appts.updateVisit(good.copy(time = LocalTime.of(15, 0)))
         assertNull(appts.get(good.id)!!.end)
@@ -139,10 +141,10 @@ class AppointmentModelTest {
     @Test fun anAppointmentIsOnEveryDayItCovers() {
         val d3 = LocalDate.of(2026, 12, 3)
         fun on(a: Appointment) = (1..8).map { LocalDate.of(2026, 12, it) }.filter(a::isOn)
-        val dateOnly = Appointment(1, 1, d3)
+        val dateOnly = Appointment(sampleId(1), sampleId(1), d3)
         assertEquals(listOf(d3), dateOnly.days())
         assertEquals(listOf(d3), on(dateOnly))
-        val sameDay = Appointment(1, 1, d3, LocalTime.of(10, 0), end = d3.atTime(11, 0))
+        val sameDay = Appointment(sampleId(1), sampleId(1), d3, LocalTime.of(10, 0), end = d3.atTime(11, 0))
         assertEquals(listOf(d3), sameDay.days())
         val overnight = sameDay.copy(time = LocalTime.of(22, 0), end = d3.plusDays(1).atTime(1, 30))
         assertEquals(listOf(d3, d3.plusDays(1)), overnight.days())
@@ -181,7 +183,7 @@ class AppointmentModelTest {
     }
 
     @Test fun timesShowTheEnd() {
-        val a = Appointment(1, 1, LocalDate.of(2026, 12, 15), LocalTime.of(15, 0), end = LocalDateTime.of(2026, 12, 15, 16, 0))
+        val a = Appointment(sampleId(1), sampleId(1), LocalDate.of(2026, 12, 15), LocalTime.of(15, 0), end = LocalDateTime.of(2026, 12, 15, 16, 0))
         assertEquals("15:00–16:00", AppointmentFormats.time(a))
         assertEquals("Tue 15 Dec · 15:00–16:00", AppointmentFormats.dayTime(a, today))
         assertEquals("15:00", AppointmentFormats.time(a.copy(end = null)))
@@ -195,7 +197,7 @@ class AppointmentModelTest {
     }
 
     @Test fun visitMovesFromNextToLastByItself() {
-        val visits = appts.items.filter { it.groupId == 311L }
+        val visits = appts.items.filter { it.groupId == sampleId(311) }
         // Scaling runs 15:00–16:00: it is still Next while it goes on, and Last from its end.
         val done = LocalDateTime.of(2026, 12, 15, 16, 0)
         assertEquals("Filling, lower left", GroupVisits.of(visits, done.minusMinutes(1)).last?.note)
@@ -205,8 +207,8 @@ class AppointmentModelTest {
     }
 
     @Test fun moreThanOneUpcomingNextIsTheEarliest() {
-        appts.addVisit(311, today.plusDays(40), note = "Follow-up")
-        val v = appts.visits(311)
+        appts.addVisit(sampleId(311), today.plusDays(40), note = "Follow-up")
+        val v = appts.visits(sampleId(311))
         assertEquals(2, v.upcoming.size)
         assertEquals("Scaling. Bring the insurance card.", v.next?.note)
     }
@@ -237,18 +239,18 @@ class AppointmentModelTest {
 
     @Test fun deleteGroupTakesItsVisitsAndUndoBringsThemBack() {
         val before = appts.items.size
-        val undo = appts.deleteGroup(311)
-        assertNull(appts.group(311))
+        val undo = appts.deleteGroup(sampleId(311))
+        assertNull(appts.group(sampleId(311)))
         assertEquals(before - 2, appts.items.size)
         undo()
-        assertNotNull(appts.group(311))
+        assertNotNull(appts.group(sampleId(311)))
         assertEquals(before, appts.items.size)
-        assertEquals(listOf(311L, 312L, 313L), appts.groupsIn(301).map { it.id })
+        assertEquals(listOf(311, 312, 313).map(::sampleId), appts.groupsIn(sampleId(301)).map { it.id })
     }
 
     @Test fun categoryDeletesOnlyWhenEmpty() {
-        assertNull(appts.deleteCategory(301))
-        val empty = appts.addCategory("운동", 1)
+        assertNull(appts.deleteCategory(sampleId(301)))
+        val empty = appts.addCategory("운동", sampleId(1))
         val undo = appts.deleteCategory(empty.id)
         assertNotNull(undo)
         assertNull(appts.category(empty.id))

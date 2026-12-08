@@ -1,5 +1,7 @@
 package com.danjolabs.goyo.feature.tasks
 
+import com.danjolabs.goyo.data.Id
+import com.danjolabs.goyo.data.sampleId
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.Task
 import org.junit.Assert.assertEquals
@@ -13,7 +15,7 @@ import java.time.LocalTime
 class TaskListsTest {
     private val store = GoyoStore.withSamples(GoyoStore.CanvasClock)
     private val today = store.today()
-    private fun groups(tab: TaskTab, sort: SortMode = SortMode.Custom, persona: Long? = null) =
+    private fun groups(tab: TaskTab, sort: SortMode = SortMode.Custom, persona: Id? = null) =
         TaskLists.groups(store.tasks.items, tab, sort, persona, today)
     private fun titles(g: TaskGroup) = g.tasks.map { it.title }
 
@@ -38,7 +40,7 @@ class TaskListsTest {
     }
 
     @Test fun noTodaySectionWhenNothingIsDueToday() {
-        val gs = groups(TaskTab.Due, persona = 1) // Personal has nothing due today
+        val gs = groups(TaskTab.Due, persona = sampleId(1)) // Personal has nothing due today
         assertEquals(listOf("Overdue · 1", "Tomorrow", "Fri 11 Dec · in 8 days"), gs.map { it.label })
     }
 
@@ -60,14 +62,14 @@ class TaskListsTest {
     }
 
     @Test fun restoreKeepsTheDeadlineSoATaskCanComeBackOverdue() {
-        store.tasks.restore(131)
+        store.tasks.restore(sampleId(131))
         val overdue = groups(TaskTab.Due).first()
         assertEquals("Overdue · 3", overdue.label)
         assertEquals("Kitchen renovation quotes", overdue.tasks.first().title) // 5 days late: the latest
     }
 
     @Test fun personaFilter() {
-        assertEquals(listOf("Clean up the shared drive"), titles(groups(TaskTab.Open, persona = 2).single()))
+        assertEquals(listOf("Clean up the shared drive"), titles(groups(TaskTab.Open, persona = sampleId(2)).single()))
     }
 
     @Test fun sortByAddedTime() {
@@ -76,19 +78,19 @@ class TaskListsTest {
     }
 
     @Test fun dragKeys() {
-        val t = store.tasks.get(113)!!
+        val t = store.tasks.get(sampleId(113))!!
         assertEquals("due:$today", TaskLists.dragKey(t, TaskTab.Due, SortMode.Custom))
         assertNull(TaskLists.dragKey(t, TaskTab.Due, SortMode.Recent))
         assertNull(TaskLists.dragKey(t, TaskTab.Done, SortMode.Custom))
     }
 
     @Test fun reorderMovesToTheTargetsIndex() {
-        assertEquals(listOf(2L, 3L, 1L, 4L), TaskLists.reorder(listOf(1, 2, 3, 4), 1, 3))
-        assertEquals(listOf(1L, 4L, 2L, 3L), TaskLists.reorder(listOf(1, 2, 3, 4), 4, 2))
+        assertEquals(listOf(2, 3, 1, 4).map(::sampleId), TaskLists.reorder(listOf(1, 2, 3, 4).map(::sampleId), sampleId(1), sampleId(3)))
+        assertEquals(listOf(1, 4, 2, 3).map(::sampleId), TaskLists.reorder(listOf(1, 2, 3, 4).map(::sampleId), sampleId(4), sampleId(2)))
     }
 
     @Test fun storeReorderChangesCustomOrder() {
-        store.tasks.reorder(105, 101)
+        store.tasks.reorder(sampleId(105), sampleId(101))
         assertEquals("Reorganise the photo library", titles(groups(TaskTab.Open).single()).first())
     }
 
@@ -107,7 +109,7 @@ class TaskListsTest {
 
     @Test fun addFromTextStillMakesAnOpenTaskInTheDefaultPersona() {
         val t: Task = store.tasks.addFromText("From the inbox", "note")
-        assertEquals(1L, t.personaId)
+        assertEquals(sampleId(1), t.personaId)
         assertEquals("From the inbox", titles(groups(TaskTab.Open).single()).last())
         store.tasks.remove(t.id)
         assertNull(store.tasks.get(t.id))

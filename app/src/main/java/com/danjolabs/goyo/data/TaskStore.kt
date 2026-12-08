@@ -6,18 +6,25 @@ import com.danjolabs.goyo.ui.theme.PersonaColor
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZonedDateTime
 
 /** Owned by the tasks branch. Keep [addFromText] and [remove]: the inbox's Move to uses them. */
 class TaskStore(private val store: GoyoStore) {
     val personas: SnapshotStateList<Persona> = mutableStateListOf()
     val items: SnapshotStateList<Task> = mutableStateListOf()
 
-    fun persona(id: Long): Persona? = personas.firstOrNull { it.id == id }
-    val defaultPersona: Persona get() = personas.first { it.isDefault }
+    /** Deleted tasks with their subtasks ([trashWithUndo]), kept until Delete forever or Empty trash. */
+    val trash: SnapshotStateList<Task> = mutableStateListOf()
 
-    fun get(id: Long): Task? = items.firstOrNull { it.id == id }
+    fun persona(id: Id): Persona? = personas.firstOrNull { it.id == id }
+    val defaultPersona: Persona get() = personas.first { it.id == store.settings.defaultPersonaId }
 
-    private fun nextOrder(): Int = (items.maxOfOrNull { it.order } ?: 0) + 1
+    fun isDefault(p: Persona): Boolean = p.id == store.settings.defaultPersonaId
+
+    fun get(id: Id): Task? = items.firstOrNull { it.id == id }
+
+    /** After every task, live or in the trash (a restored task keeps its place). */
+    private fun nextPosition(): String = Positions.after((items + trash).maxOfOrNull { it.position })
 
     /** A new task with no deadline in the default persona, at the end of the custom order. */
     fun addFromText(title: String, note: String = ""): Task = add(title, note, deadline = null)
@@ -26,34 +33,43 @@ class TaskStore(private val store: GoyoStore) {
      * A new task with [deadline] (Due's "Add task due today" passes today) in [personaId] (the persona the list is
      * filtered to), or the default persona when that is null or no longer exists.
      */
-    fun add(title: String, note: String = "", deadline: LocalDate?, personaId: Long? = null): Task =
+    fun add(title: String, note: String = "", deadline: LocalDate?, personaId: Id? = null): Task =
         Task(
             id = store.nextId(),
             title = title,
             note = note,
             personaId = personaId?.let(::persona)?.id ?: defaultPersona.id,
             deadline = deadline,
-            createdAt = store.now(),
-            order = nextOrder(),
+            zone = store.clock.zone.id,
+            createdAt = store.moment(),
+            position = nextPosition(),
         ).also { items.add(it) }
 
-    fun remove(id: Long) {
+    fun remove(id: Id) {
         items.removeAll { it.id == id }
     }
 
-    /** Removes the task and returns a function that puts it back (for the Undo toast). */
-    fun delete(id: Long): () -> Unit {
-        val i = items.indexOfFirst { it.id == id }
-        if (i < 0) return {}
-        val removed = items.removeAt(i)
-        return { items.add(i.coerceAtMost(items.size), removed) }
+    /** Moves the task to the trash and returns a function that puts it back (for the Undo toast). */
+    fun delete(id: Id): () -> Unit = deleteAll(listOf(id))
+
+    /** Moves all of [ids] with their subtasks to the trash (multi-select Delete) and returns one undo for the batch. */
+    fun deleteAll(ids: Collection<Id>): () -> Unit =
+        items.trashWithUndo(trash, store.deleteMoment(), { t, at -> t.copy(deletedAt = at) }) { it.id in ids }
+
+    /** Trash → Restore. It keeps its place in the custom order. A persona that is gone becomes the default. */
+    fun restoreFromTrash(id: Id) {
+        items.restoreFrom(trash, { t, at -> t.copy(deletedAt = at) }) { it.id == id }.forEach { t ->
+            if (persona(t.personaId) == null) update(t.id) { it.copy(personaId = defaultPersona.id) }
+        }
     }
 
-    /** Removes all of [ids] with their subtasks (multi-select Delete) and returns one undo for the batch. */
-    fun deleteAll(ids: Collection<Long>): () -> Unit = items.removeAllWithUndo { it.id in ids }
+    /** Trash → Delete forever. */
+    fun purge(id: Id) {
+        trash.removeAll { it.id == id }
+    }
 
     /** Applies [change] to the task and returns an undo that puts the old version back. */
-    fun update(id: Long, change: (Task) -> Task): () -> Unit {
+    fun update(id: Id, change: (Task) -> Task): () -> Unit {
         val i = items.indexOfFirst { it.id == id }
         if (i < 0) return {}
         val old = items[i]
@@ -64,48 +80,51 @@ class TaskStore(private val store: GoyoStore) {
         }
     }
 
-    fun setCompleted(id: Long, completed: Boolean): () -> Unit =
-        update(id) { it.copy(completedAt = if (completed) store.now() else null, archivedAt = null) }
+    fun setCompleted(id: Id, completed: Boolean): () -> Unit =
+        update(id) { it.copy(completedAt = if (completed) store.moment() else null, archivedAt = null) }
 
-    fun archive(id: Long): () -> Unit = update(id) { it.copy(archivedAt = store.now(), completedAt = null) }
+    fun archive(id: Id): () -> Unit = update(id) { it.copy(archivedAt = store.moment(), completedAt = null) }
 
     /** Takes the task off the shelf. The deadline is kept, so it may come back overdue. */
-    fun restore(id: Long): () -> Unit = update(id) { it.copy(archivedAt = null) }
+    fun restore(id: Id): () -> Unit = update(id) { it.copy(archivedAt = null) }
 
     /** Clearing the deadline clears the due time with it. */
-    fun setDeadline(id: Long, deadline: LocalDate?): () -> Unit =
+    fun setDeadline(id: Id, deadline: LocalDate?): () -> Unit =
         update(id) { it.copy(deadline = deadline, dueTime = it.dueTime.takeIf { deadline != null }) }
 
     /** Sets the time on the deadline day the task is due by; null clears it. A task with no deadline keeps none. */
-    fun setDueTime(id: Long, time: LocalTime?): () -> Unit =
+    fun setDueTime(id: Id, time: LocalTime?): () -> Unit =
         update(id) { t -> t.copy(dueTime = time.takeIf { t.deadline != null }) }
 
-    fun setPersona(id: Long, personaId: Long): () -> Unit = update(id) { it.copy(personaId = personaId) }
+    fun setPersona(id: Id, personaId: Id): () -> Unit = update(id) { it.copy(personaId = personaId) }
 
     /** Moves [id] to [targetId]'s place in the custom order: above it when moving up, below it when moving down. */
-    fun reorder(id: Long, targetId: Long) {
-        val ordered = items.sortedBy { it.order }.map { it.id }
-        val from = ordered.indexOf(id)
-        val to = ordered.indexOf(targetId)
+    fun reorder(id: Id, targetId: Id) {
+        val ordered = items.sortedBy { it.position }
+        val from = ordered.indexOfFirst { it.id == id }
+        val to = ordered.indexOfFirst { it.id == targetId }
         if (from < 0 || to < 0 || from == to) return
-        val next = ordered.toMutableList().apply { add(to, removeAt(from)) }
-        val rank = next.withIndex().associate { (i, v) -> v to i + 1 }
-        for (i in items.indices) {
-            val t = items[i]
-            val r = rank.getValue(t.id)
-            if (t.order != r) items[i] = t.copy(order = r)
+        val others = ordered.filter { it.id != id }
+        val position = Positions.at(others.map { it.position }, to)
+        if (position != null) {
+            update(id) { it.copy(position = position) }
+        } else {
+            // Neighbours share a position: give the whole list fresh ones in the new order.
+            val next = others.toMutableList().apply { add(to, ordered[from]) }
+            val fresh = next.map { it.id }.zip(Positions.sequence(next.size)).toMap()
+            for (i in items.indices) items[i] = items[i].copy(position = fresh.getValue(items[i].id))
         }
     }
 
-    fun setLayout(id: Long, layout: List<List<Long>>): () -> Unit = update(id) { it.withLayout(layout) }
+    fun setLayout(id: Id, layout: List<List<Id>>): () -> Unit = update(id) { it.withLayout(layout) }
 
-    fun addSubtask(id: Long, title: String): Subtask =
-        Subtask(store.nextId(), title).also { s -> update(id) { it.copy(tree = it.tree + listOf(listOf(s))) } }
+    fun addSubtask(id: Id, title: String): Subtask =
+        Subtask(store.nextId(), title).also { s -> update(id) { it.withSubtask(s) } }
 
-    fun toggleSubtask(id: Long, subtaskId: Long): () -> Unit =
+    fun toggleSubtask(id: Id, subtaskId: Id): () -> Unit =
         update(id) { t -> t.updateSubtask(subtaskId) { it.copy(done = !it.done) } }
 
-    fun renameSubtask(id: Long, subtaskId: Long, title: String) {
+    fun renameSubtask(id: Id, subtaskId: Id, title: String) {
         update(id) { t -> t.updateSubtask(subtaskId) { it.copy(title = title) } }
     }
 
@@ -114,41 +133,42 @@ class TaskStore(private val store: GoyoStore) {
      * An existing persona is promoted first; otherwise a new one is made like the samples' default.
      */
     internal fun ensureDefaultPersona() {
-        if (personas.any { it.isDefault }) return
-        if (personas.isNotEmpty()) personas[0] = personas[0].copy(isDefault = true)
-        else personas.add(Persona(store.nextId(), DEFAULT_PERSONA_NAME, DEFAULT_PERSONA_COLOR, isDefault = true))
+        if (personas.any(::isDefault)) return
+        val p = personas.firstOrNull()
+            ?: Persona(Ids.DEFAULT_PERSONA, DEFAULT_PERSONA_NAME, DEFAULT_PERSONA_COLOR).also { personas.add(it) }
+        store.settings = store.settings.copy(defaultPersonaId = p.id)
     }
 
     /** The canvas's task samples (web-canvas.html, `03-mobile-*`), relative to the store's today. */
     internal fun seed() {
         personas.addAll(
             listOf(
-                Persona(1, DEFAULT_PERSONA_NAME, DEFAULT_PERSONA_COLOR, isDefault = true),
-                Persona(2, "Work", PersonaColor.Gray),
-                Persona(3, "Family", PersonaColor.Brown),
+                Persona(sampleId(1), DEFAULT_PERSONA_NAME, DEFAULT_PERSONA_COLOR),
+                Persona(sampleId(2), "Work", PersonaColor.Gray),
+                Persona(sampleId(3), "Family", PersonaColor.Brown),
             ),
         )
         val now = store.now()
         val today = store.today()
         var sub = 5000L
-        fun s(title: String, done: Boolean = false, minutes: Int? = null) = Subtask(sub++, title, done, minutes)
+        fun s(title: String, done: Boolean = false, minutes: Int? = null) = Subtask(sampleId(sub++), title, done, minutes)
 
         /** Single subtasks; the first [done] are complete. */
         fun steps(done: Int, vararg titles: String) = titles.mapIndexed { i, t -> listOf(s(t, i < done)) }
-        fun at(day: LocalDate, h: Int, m: Int): LocalDateTime = day.atTime(h, m)
-        val created = { days: Long -> now.minusDays(days) }
-        val P = 1L
-        val W = 2L
-        val F = 3L
-        var order = 0
+        fun at(day: LocalDate, h: Int, m: Int): ZonedDateTime = store.moment(day.atTime(h, m))
+        val created = { days: Long -> store.moment(now.minusDays(days)) }
+        val P = sampleId(1)
+        val W = sampleId(2)
+        val F = sampleId(3)
+        val positions = Positions.sequence(100).iterator()
         fun t(
-            id: Long, title: String, persona: Long, deadline: LocalDate? = null, tree: List<List<Subtask>> = emptyList(),
-            completedAt: LocalDateTime? = null, archivedAt: LocalDateTime? = null, createdDaysAgo: Long = 10,
+            id: Int, title: String, persona: Id, deadline: LocalDate? = null, tree: List<List<Subtask>> = emptyList(),
+            completedAt: ZonedDateTime? = null, archivedAt: ZonedDateTime? = null, createdDaysAgo: Long = 10,
             dueTime: LocalTime? = null,
         ) = Task(
-            id, title, personaId = persona, deadline = deadline, dueTime = dueTime, completedAt = completedAt, archivedAt = archivedAt,
-            createdAt = created(createdDaysAgo), order = ++order, tree = tree,
-        )
+            sampleId(id), title, personaId = persona, deadline = deadline, dueTime = dueTime, completedAt = completedAt, archivedAt = archivedAt,
+            zone = store.clock.zone.id, createdAt = created(createdDaysAgo), position = positions.next(),
+        ).withTree(tree)
 
         items.addAll(
             listOf(

@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.inbox
 
+import com.danjolabs.goyo.data.Id
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -58,9 +59,9 @@ import kotlinx.coroutines.launch
  */
 @Composable
 internal fun InboxItemPage(
-    startId: Long,
-    onCurrentChange: (Long) -> Unit,
-    onEdit: (Long) -> Unit,
+    startId: Id,
+    onCurrentChange: (Id) -> Unit,
+    onEdit: (Id) -> Unit,
     onClose: () -> Unit,
 ) {
     val store = LocalGoyoStore.current
@@ -173,7 +174,7 @@ private fun ItemContent(item: InboxItem) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             GoyoIcon(Lucide.Clock3, null, size = 13.dp, tint = c.mutedForeground)
-            Text(InboxFormats.caption(item.capturedAt, store.now()), style = Goyo.type.caption, color = c.mutedForeground)
+            Text(InboxFormats.caption(item.capturedAt.toLocalDateTime(), store.now()), style = Goyo.type.caption, color = c.mutedForeground)
         }
     }
 }
