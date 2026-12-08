@@ -5,8 +5,22 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import kotlinx.coroutines.flow.first
+import kotlin.math.abs
+import kotlin.math.sign
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
@@ -69,16 +83,25 @@ val LocalToaster = staticCompositionLocalOf { Toaster() }
 /**
  * `.mtoast`: full width with 16 px margins, primary fill, 10 px radius, `--shadow-toast`, 48 dp tall; Undo on the right.
  * Place it at the bottom of a Box; [bottomOffset] is the space it keeps clear (the canvas puts it 16 above the nav).
+ * Swiping it up or down dismisses it (without undoing); it doesn't time out while a finger is on it.
  */
 @Composable
 fun BoxScope.ToastHost(toaster: Toaster, bottomOffset: Dp, modifier: Modifier = Modifier) {
     val msg = toaster.current
+    // How far the toast is dragged up (−) or down (+), in px; a new toast starts in place.
+    var drag by remember(msg) { mutableFloatStateOf(0f) }
+    var held by remember(msg) { mutableStateOf(false) }
     LaunchedEffect(msg) {
         if (msg != null) {
             delay(msg.durationMillis)
+            snapshotFlow { held }.first { !it } // not while a finger is on it
             if (toaster.current == msg) toaster.dismiss()
         }
     }
+    val density = LocalDensity.current
+    val dismissAt = with(density) { SWIPE_DISMISS.toPx() }
+    val flyTo = with(density) { SWIPE_FLY.toPx() }
+    val flingAt = with(density) { SWIPE_FLING.toPx() }
     AnimatedVisibility(
         visible = msg != null,
         modifier = modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = bottomOffset),
@@ -86,12 +109,44 @@ fun BoxScope.ToastHost(toaster: Toaster, bottomOffset: Dp, modifier: Modifier = 
         exit = fadeOut() + slideOutVertically { it / 2 },
     ) {
         val shown = msg ?: return@AnimatedVisibility
-        Toast(shown, onAction = { shown.onAction?.invoke(); toaster.dismiss() })
+        val dismiss = { if (toaster.current == shown) toaster.dismiss() }
+        Toast(
+            shown,
+            onAction = { shown.onAction?.invoke(); toaster.dismiss() },
+            onDismiss = dismiss,
+            modifier = Modifier
+                .graphicsLayer {
+                    translationY = drag
+                    alpha = 1f - (abs(drag) / flyTo).coerceIn(0f, 1f)
+                }
+                // Swiped up or down far enough (or flicked), it flies off that way and goes; else it springs back.
+                .draggable(
+                    rememberDraggableState { drag += it },
+                    Orientation.Vertical,
+                    onDragStarted = { held = true },
+                    onDragStopped = { velocity ->
+                        held = false
+                        val away = abs(drag) > dismissAt || abs(velocity) > flingAt
+                        val direction = sign(if (drag != 0f) drag else velocity)
+                        animate(drag, if (away) direction * flyTo else 0f, velocity) { v, _ -> drag = v }
+                        if (away) dismiss()
+                    },
+                ),
+        )
     }
 }
 
+/** How far a toast is swiped before letting go dismisses it. */
+private val SWIPE_DISMISS = 24.dp
+
+/** How far a dismissed toast flies off (it is gone by then). */
+private val SWIPE_FLY = 96.dp
+
+/** A flick faster than this (per second) dismisses a toast however short. */
+private val SWIPE_FLING = 400.dp
+
 @Composable
-fun Toast(msg: ToastMessage, onAction: () -> Unit, modifier: Modifier = Modifier) {
+fun Toast(msg: ToastMessage, onAction: () -> Unit, modifier: Modifier = Modifier, onDismiss: (() -> Unit)? = null) {
     val c = Goyo.colors
     val shape = RoundedCornerShape(GoyoDimens.radius)
     Row(
@@ -102,7 +157,11 @@ fun Toast(msg: ToastMessage, onAction: () -> Unit, modifier: Modifier = Modifier
             .background(c.toastBg)
             .defaultMinSize(minHeight = GoyoDimens.targetMin)
             .padding(start = 16.dp, end = 8.dp)
-            .semantics { liveRegion = LiveRegionMode.Polite },
+            .semantics {
+                liveRegion = LiveRegionMode.Polite
+                // The swipe, for a screen reader.
+                if (onDismiss != null) customActions = listOf(CustomAccessibilityAction("Dismiss") { onDismiss(); true })
+            },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

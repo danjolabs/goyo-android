@@ -20,6 +20,9 @@ val LocalGoyoTypography = staticCompositionLocalOf { GoyoTypography() }
 
 /** Spacing, radius and size tokens (tokens.css `--space-*`, `--radius-*`, canvas `--target-min`). */
 object GoyoDimens {
+    /** How faint a control is drawn when it has nothing behind it yet (Settings rows, drawer items). */
+    const val unavailableAlpha: Float = 0.4f
+
     /** Smallest tap target (canvas `--target-min`, Android 48 dp). */
     val targetMin: Dp = 48.dp
     /** `--radius` (10). Buttons, inputs, toast, icon button shade. */

@@ -30,10 +30,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -95,13 +97,15 @@ fun NavDrawer() {
                         close()
                     }
                 }
-                DrawerItem("Manage personas", Lucide.Plus) { close(); nav.settingsOpen = true }
+                // Manage personas and Sync have nothing behind them yet (their Settings rows are faint too).
+                DrawerItem("Manage personas", Lucide.Plus, onClick = null)
                 DrawerRule()
                 DrawerItem("Archived tasks", Lucide.Archive) { close(); nav.open(Destination.Tasks, OpenRequest.ArchivedTasks) }
                 DrawerItem(
                     "Sync", Lucide.RefreshCw,
                     trailing = store.syncToReview.takeIf { it > 0 }?.let { "$it to review" },
-                ) { close(); nav.settingsOpen = true }
+                    onClick = null,
+                )
                 Spacer(Modifier.weight(1f))
                 DrawerRule()
                 DrawerItem("Settings", Lucide.Settings) { close(); nav.settingsOpen = true }
@@ -125,7 +129,10 @@ private fun DrawerRule() {
     Hairline(Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
 }
 
-/** `.mdrawer .di`: 48 tall pill row, 20 px icon, 15 px label; `.on` is muted and semibold. */
+/**
+ * `.mdrawer .di`: 48 tall pill row, 20 px icon, 15 px label; `.on` is muted and semibold. With no [onClick] (nothing
+ * behind it yet in this prototype) it is drawn faint and does nothing, as the Settings rows are.
+ */
 @Composable
 private fun DrawerItem(
     label: String,
@@ -133,7 +140,7 @@ private fun DrawerItem(
     on: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
     trailing: String? = null,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
 ) {
     val c = Goyo.colors
     Row(
@@ -142,7 +149,10 @@ private fun DrawerItem(
             .defaultMinSize(minHeight = GoyoDimens.targetMin)
             .clip(CircleShape)
             .background(if (on) c.muted else c.background)
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(
+                if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick)
+                else Modifier.alpha(GoyoDimens.unavailableAlpha).semantics { disabled() },
+            )
             .semantics { selected = on }
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

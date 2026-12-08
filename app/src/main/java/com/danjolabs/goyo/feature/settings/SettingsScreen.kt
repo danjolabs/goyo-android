@@ -21,8 +21,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.ui.components.BackHeader
@@ -38,8 +41,8 @@ import com.danjolabs.goyo.ui.theme.GoyoDimens
 
 /**
  * Settings (`12-mobile-drawer-and-search-c`), opened from the drawer's foot: a back screen with no bottom bar.
- * Sections Account, Organise, Appearance, Data and About. Most rows are placeholders in this prototype; Data has
- * Load sample data and Clear all data, each behind a confirm dialog.
+ * Sections Account, Organise, Appearance, Data and About. Most rows are placeholders in this prototype, drawn faint
+ * ([Setting.unavailable]); Data has Load sample data and Clear all data, each behind a confirm dialog.
  */
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
@@ -96,7 +99,10 @@ private data class Setting(
     val chevron: Boolean = true,
     val destructive: Boolean = false,
     val onClick: (() -> Unit)? = null,
-)
+) {
+    /** A row that leads somewhere (a chevron) but has nothing behind it yet in this prototype. */
+    val unavailable: Boolean get() = chevron && onClick == null
+}
 
 /** A confirm step in the app's dialog style (the appointment dialogs): Cancel, then the action. */
 @Composable
@@ -137,7 +143,10 @@ private fun SettingsCard(section: String, rows: List<Setting>) {
             Row(
                 Modifier.fillMaxWidth()
                     .then(if (r.onClick != null) Modifier.clickable(role = Role.Button, onClick = r.onClick) else Modifier)
-                    .defaultMinSize(minHeight = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+                    .defaultMinSize(minHeight = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp)
+                    .then(
+                        if (r.unavailable) Modifier.alpha(GoyoDimens.unavailableAlpha).semantics { disabled() } else Modifier,
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
