@@ -1,5 +1,8 @@
 package com.danjolabs.goyo.feature.appointments
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.danjolabs.goyo.ui.components.jsonSaver
+import kotlinx.serialization.builtins.nullable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -80,10 +83,10 @@ internal fun GroupPage(
     val today = store.today()
     val visits = appts.visits(group.id)
     var menu by remember { mutableStateOf(initialMenu) }
-    var editGroup by remember { mutableStateOf(false) }
+    var editGroup by rememberSaveable { mutableStateOf(false) }
     var quick by remember { mutableStateOf<Slot?>(null) }
     // A visit being edited, or a new one (id 0) from "+ Add visit".
-    var draft by remember { mutableStateOf<Appointment?>(null) }
+    var draft by rememberSaveable(stateSaver = jsonSaver(Appointment.serializer().nullable)) { mutableStateOf<Appointment?>(null) }
 
     PageScaffold(
         header = {

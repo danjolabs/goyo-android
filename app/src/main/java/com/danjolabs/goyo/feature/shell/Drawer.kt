@@ -42,11 +42,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.data.LocalGoyoStore
-import com.danjolabs.goyo.ui.components.Destination
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.components.LocalAppNavigator
-import com.danjolabs.goyo.ui.components.OpenRequest
 import com.danjolabs.goyo.ui.components.PersonaDot
 import com.danjolabs.goyo.ui.icons.Lucide
 import com.danjolabs.goyo.ui.theme.Goyo
@@ -54,7 +52,8 @@ import com.danjolabs.goyo.ui.theme.GoyoDimens
 
 /**
  * The ☰ drawer (`12-mobile-drawer-and-search-a`): over the screen with a scrim, 300 wide, no logo. Personas filter
- * the lists (All, then each persona, then Manage personas); then Archived tasks and Sync ("N to review"); Settings
+ * the lists (All, then each persona, then Manage personas); then Trash (replacing the canvas's Archived tasks: the
+ * Tasks screen has an Archived tab) and Sync ("N to review"); Settings
  * at the foot. Tapping the scrim, an item or Back closes it.
  */
 @Composable
@@ -100,7 +99,10 @@ fun NavDrawer() {
                 // Manage personas and Sync have nothing behind them yet (their Settings rows are faint too).
                 DrawerItem("Manage personas", Lucide.Plus, onClick = null)
                 DrawerRule()
-                DrawerItem("Archived tasks", Lucide.Archive) { close(); nav.open(Destination.Tasks, OpenRequest.ArchivedTasks) }
+                DrawerItem(
+                    "Trash", Lucide.Trash2,
+                    trailing = store.trash.size.takeIf { it > 0 }?.toString(),
+                ) { close(); nav.trashOpen = true }
                 DrawerItem(
                     "Sync", Lucide.RefreshCw,
                     trailing = store.syncToReview.takeIf { it > 0 }?.let { "$it to review" },

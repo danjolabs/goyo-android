@@ -43,18 +43,21 @@ class ShellScreenshots {
     @get:Rule val rule = createComposeRule()
 
     @Test fun inboxList() {
-        rule.setGoyo(canvasStore()) { GoyoApp(canvasStore(), start = Destination.Inbox) }
+        val app = canvasStore()
+        rule.setGoyo(app) { GoyoApp(app, start = Destination.Inbox) }
         rule.shoot("shell-inbox-list")
     }
 
     @Test fun inboxAdding() {
-        rule.setGoyo { GoyoApp(canvasStore(), start = Destination.Inbox) }
+        val app = canvasStore()
+        rule.setGoyo { GoyoApp(app, start = Destination.Inbox) }
         rule.onNodeWithText("Add item").performClick()
         rule.shoot("shell-inbox-adding")
     }
 
     @Test @Config(qualifiers = PHONE_DARK) fun inboxListDark() {
-        rule.setGoyo(dark = true) { GoyoApp(canvasStore(), start = Destination.Inbox) }
+        val app = canvasStore()
+        rule.setGoyo(dark = true) { GoyoApp(app, start = Destination.Inbox) }
         rule.shoot("shell-inbox-list-dark")
     }
 

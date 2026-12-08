@@ -49,6 +49,9 @@ class AppNavigator(initial: Destination, private val onChange: (Destination) -> 
 
     var settingsOpen by androidx.compose.runtime.mutableStateOf(false)
 
+    /** The drawer's Trash, over the destinations like Settings. */
+    var trashOpen by androidx.compose.runtime.mutableStateOf(false)
+
     /** A pending [OpenRequest]; the destination that handles it sets it back to null. */
     var request by androidx.compose.runtime.mutableStateOf<OpenRequest?>(null)
 
@@ -72,6 +75,24 @@ class AppNavigator(initial: Destination, private val onChange: (Destination) -> 
     fun select(d: Destination) {
         if (d == current) reselectCount++ else current = d
         onChange(d)
+    }
+
+    companion object {
+        /**
+         * Keeps where the user is across rotation and process death: the destination, and whether search, Settings
+         * or Trash covers it. The drawer and a pending request are moments, not places, so they aren't kept.
+         */
+        fun saver(onChange: (Destination) -> Unit = {}): androidx.compose.runtime.saveable.Saver<AppNavigator, Any> =
+            androidx.compose.runtime.saveable.listSaver(
+                save = { listOf(it.current.name, it.searchFrom?.name, it.settingsOpen, it.trashOpen) },
+                restore = { v ->
+                    AppNavigator(Destination.valueOf(v[0] as String), onChange).apply {
+                        searchFrom = (v[1] as String?)?.let(Destination::valueOf)
+                        settingsOpen = v[2] as Boolean
+                        trashOpen = v[3] as Boolean
+                    }
+                },
+            )
     }
 }
 

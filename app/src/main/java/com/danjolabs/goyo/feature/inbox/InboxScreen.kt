@@ -1,5 +1,7 @@
 package com.danjolabs.goyo.feature.inbox
 
+import com.danjolabs.goyo.data.Memo
+import com.danjolabs.goyo.ui.components.jsonSaver
 import com.danjolabs.goyo.data.Id
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.items
@@ -89,11 +91,12 @@ fun InboxScreen(initialPageId: Id? = null, initialEditId: Id? = null) {
     val editing = editId?.let(store.inbox::get)
     when {
         moving != null && movingTarget == MoveTarget.Memo -> {
-            val draft = remember(moving.id) { store.memos.draft(moving.title, moving.body) }
+            val draft = rememberSaveable(moving.id, saver = jsonSaver(Memo.serializer())) { store.memos.draft(moving.title, moving.body) }
             MemoEditorScreen(
                 memo = draft,
                 onCancel = ::endMove,
                 onSave = { memo -> moved(MoveTarget.Memo, store.inbox.moveToMemo(moving.id, memo)) },
+                isNew = true,
             )
         }
         editing != null -> InboxEditScreen(

@@ -1,5 +1,13 @@
 package com.danjolabs.goyo.ui
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.danjolabs.goyo.feature.search.SearchScreen
 import com.danjolabs.goyo.feature.settings.SettingsScreen
+import com.danjolabs.goyo.feature.settings.TrashScreen
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.danjolabs.goyo.feature.shell.NavDrawer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -25,14 +35,45 @@ import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.Toaster
 
 /**
+ * Moves [store]'s "now" on ([GoyoStore.tick]) every minute (the system's TIME_TICK), when the date, time or zone
+ * changes, and when the app comes back to the foreground.
+ */
+@Composable
+private fun ClockTicks(store: GoyoStore) {
+    val context = LocalContext.current
+    DisposableEffect(context, store) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = store.tick()
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_DATE_CHANGED)
+        }
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    LifecycleResumeEffect(store) {
+        store.tick()
+        onPauseOrDispose {}
+    }
+}
+
+/**
  * The app shell: provides the store, the navigator and the toaster, and shows the current destination.
  * Landing is Today (design README Q13). Back from any other destination returns to Today.
  * Each destination keeps its own saved state while you switch between them, or while Settings or search covers it.
  * The ☰ drawer draws over everything.
  */
 @Composable
-fun GoyoApp(store: GoyoStore, start: Destination = Destination.Overview, navigator: AppNavigator = remember { AppNavigator(start) }) {
+fun GoyoApp(
+    store: GoyoStore,
+    start: Destination = Destination.Overview,
+    navigator: AppNavigator = rememberSaveable(saver = AppNavigator.saver()) { AppNavigator(start) },
+) {
     val toaster = remember { Toaster() }
+    ClockTicks(store)
     val states = rememberSaveableStateHolder()
     CompositionLocalProvider(
         LocalGoyoStore provides store,
@@ -43,6 +84,7 @@ fun GoyoApp(store: GoyoStore, start: Destination = Destination.Overview, navigat
             val searchFrom = navigator.searchFrom
             when {
                 navigator.settingsOpen -> SettingsScreen(onBack = { navigator.settingsOpen = false })
+                navigator.trashOpen -> TrashScreen(onBack = { navigator.trashOpen = false })
                 searchFrom != null -> SearchScreen(searchFrom, onClose = { navigator.searchFrom = null })
                 else -> {
                     BackHandler(enabled = navigator.current != Destination.Overview) { navigator.select(Destination.Overview) }

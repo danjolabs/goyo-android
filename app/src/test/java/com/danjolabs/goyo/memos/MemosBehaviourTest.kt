@@ -3,6 +3,8 @@ package com.danjolabs.goyo.memos
 import com.danjolabs.goyo.data.sampleId
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -45,6 +47,31 @@ class MemosBehaviourTest {
         rule.onNodeWithText("Copy all").assertExists()
         back()
         rule.onNodeWithText("Add memo").assertExists()
+    }
+
+    @Test fun saveWaitsForAChangeAndBackAsksBeforeDiscarding() {
+        rule.setGoyo(store, toaster = toaster) { MemosScreen() }
+        rule.onNodeWithText("Gift ideas").performClick()
+        rule.onNodeWithText("Edit").performClick()
+        rule.onNodeWithText("Save").assertIsNotEnabled()
+        rule.onNodeWithText("Gift ideas").performTextInput("New ")
+        rule.onNodeWithText("Save").assertIsEnabled()
+        back()
+        rule.onNodeWithText("Discard changes?").assertExists()
+        rule.onNodeWithText("Discard").performClick()
+        rule.onNodeWithText("Copy all").assertExists() // back on the page, unsaved
+        assertEquals("Gift ideas", store.memos.get(sampleId(205))!!.title)
+    }
+
+    @Test fun theDraftSurvivesRecreation() {
+        val restoration = androidx.compose.ui.test.junit4.StateRestorationTester(rule)
+        restoration.setContent { com.danjolabs.goyo.ui.theme.GoyoTheme { androidx.compose.runtime.CompositionLocalProvider(com.danjolabs.goyo.data.LocalGoyoStore provides store) { MemosScreen() } } }
+        rule.onNodeWithText("Gift ideas").performClick()
+        rule.onNodeWithText("Edit").performClick()
+        rule.onNodeWithText("Gift ideas").performTextInput("New ")
+        restoration.emulateSavedInstanceStateRestore()
+        rule.onNodeWithText("New Gift ideas").assertExists()
+        rule.onNodeWithText("Save").assertIsEnabled()
     }
 
     @Test fun deleteFromMenuThenUndo() {

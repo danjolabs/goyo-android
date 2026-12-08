@@ -219,15 +219,15 @@ class TaskStore(private val store: GoyoStore) {
                 t(124, "Send the wedding RSVP", F, completedAt = at(today.minusDays(3), 9, 12), createdDaysAgo = 25),
                 // Archived. Kitchen renovation quotes keeps a past deadline, so Restore brings it back overdue.
                 t(
-                    131, "Kitchen renovation quotes", F, deadline = today.minusDays(5), archivedAt = at(LocalDate.of(today.year, 11, 21), 20, 0), createdDaysAgo = 40,
+                    131, "Kitchen renovation quotes", F, deadline = today.minusDays(5), archivedAt = at(today.minusDays(12), 20, 0), createdDaysAgo = 40,
                     tree = steps(1, "List what to change", "Ask three companies", "Compare the quotes", "Check the budget", "Decide"),
                 ),
                 t(
-                    132, "Redesign the portfolio site", W, archivedAt = at(LocalDate.of(today.year, 11, 3), 18, 0), createdDaysAgo = 60,
+                    132, "Redesign the portfolio site", W, archivedAt = at(today.minusDays(30), 18, 0), createdDaysAgo = 60,
                     tree = steps(2, "Collect references", "Pick a template", "Write the about page", "Update the case studies", "Take new photos", "Set up the domain", "Launch"),
                 ),
                 t(
-                    133, "Learn Japanese", P, archivedAt = at(LocalDate.of(today.year, 10, 12), 9, 0), createdDaysAgo = 120,
+                    133, "Learn Japanese", P, archivedAt = at(today.minusDays(52), 9, 0), createdDaysAgo = 120,
                     tree = steps(4, *Array(20) { "Lesson ${it + 1}" }),
                 ),
             ),

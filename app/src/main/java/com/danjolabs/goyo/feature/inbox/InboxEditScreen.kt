@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.inbox
 
+import com.danjolabs.goyo.ui.components.DiscardChangesDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +30,8 @@ import com.danjolabs.goyo.ui.theme.GoyoDimens
 /**
  * `02-mobile-item-page-e`: the edit screen, full screen. "Edit" alone in the header (no buttons); the title and a
  * body that takes the height left; Cancel and Save in the bar above the keyboard. [onDone] gets the edited item,
- * or null for Cancel and Back. A title can't be empty (spec §1), so Save waits for one.
+ * or null for Cancel and Back. A title can't be empty (spec §1), so Save waits for one, and for a change. Back with
+ * changes asks "Discard changes?".
  */
 @Composable
 internal fun InboxEditScreen(item: InboxItem, onDone: (InboxItem?) -> Unit) {
@@ -37,7 +39,11 @@ internal fun InboxEditScreen(item: InboxItem, onDone: (InboxItem?) -> Unit) {
     var body by rememberSaveable(item.id) { mutableStateOf(item.body) }
     val titleFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { titleFocus.requestFocus() }
-    BackHandler { onDone(null) }
+    val changed = title != item.title || body != item.body
+    // Back asks before throwing changes away; Cancel is the explicit way to.
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    BackHandler { if (changed) confirmDiscard = true else onDone(null) }
+    if (confirmDiscard) DiscardChangesDialog(onDiscard = { confirmDiscard = false; onDone(null) }, onKeepEditing = { confirmDiscard = false })
     PageScaffold(
         header = {
             // `ihead("Edit", "", 12 px spacer)`: the title starts 20 dp in.
@@ -50,7 +56,7 @@ internal fun InboxEditScreen(item: InboxItem, onDone: (InboxItem?) -> Unit) {
                 onCancel = { onDone(null) },
                 onConfirm = { onDone(item.copy(title = title.trim(), body = body.trimEnd())) },
                 confirmLabel = "Save",
-                confirmEnabled = title.isNotBlank(),
+                confirmEnabled = changed && title.isNotBlank(),
             )
         },
     ) {

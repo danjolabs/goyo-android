@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.ui.components.BackHeader
+import com.danjolabs.goyo.ui.components.ConfirmDialog
 import com.danjolabs.goyo.ui.components.ButtonVariant
 import com.danjolabs.goyo.ui.components.GoyoButton
 import com.danjolabs.goyo.ui.components.GoyoIcon
@@ -43,33 +43,25 @@ import com.danjolabs.goyo.ui.theme.GoyoDimens
 /**
  * Settings (`12-mobile-drawer-and-search-c`), opened from the drawer's foot: a back screen with no bottom bar.
  * Sections Account, Organise, Appearance, Data and About. Most rows are placeholders in this prototype, drawn faint
- * ([Setting.unavailable]); Data has Trash ([TrashScreen]), Load sample data and Clear all data, the last two behind
- * a confirm dialog.
+ * ([Setting.unavailable]); Data has Load sample data and Clear all data, each behind a confirm dialog. Trash is in
+ * the drawer.
  */
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
     val store = LocalGoyoStore.current
     var confirm by remember { mutableStateOf<Confirm?>(null) }
-    var trashOpen by rememberSaveable { mutableStateOf(false) }
-    if (trashOpen) {
-        TrashScreen(onBack = { trashOpen = false })
-        return
-    }
     BackHandler(onBack = onBack)
     PageScaffold(header = { BackHeader(onBack, title = "Settings") }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             val personas = store.tasks.personas.joinToString(" · ") { if (store.tasks.isDefault(it)) "${it.name} (default)" else it.name }
             SettingsCard("Account", listOf(Setting("Account and devices", "2 signed-in devices")))
             SettingsCard("Organise", listOf(Setting("Personas", personas)))
-            SettingsCard("Appearance", listOf(Setting("Theme and language", "System · English · Monday")))
+            SettingsCard("Appearance", listOf(Setting("Theme and language", "System · English · Sunday")))
             SettingsCard(
                 "Data",
                 listOf(
                     Setting("Sync", store.syncToReview.let { if (it > 0) "$it changes to review" else "Up to date" }),
                     Setting("Export JSON"),
-                    Setting("Trash", store.trash.size.let { if (it == 0) "Empty" else if (it == 1) "1 item" else "$it items" }) {
-                        trashOpen = true
-                    },
                     Setting("Load sample data", "Adds the demo data to what you have", chevron = false) {
                         confirm = Confirm.LoadSamples
                     },
@@ -112,33 +104,6 @@ private data class Setting(
 ) {
     /** A row that leads somewhere (a chevron) but has nothing behind it yet in this prototype. */
     val unavailable: Boolean get() = chevron && onClick == null
-}
-
-/** A confirm step in the app's dialog style (the appointment dialogs): Cancel, then the action. */
-@Composable
-internal fun ConfirmDialog(
-    title: String,
-    text: String,
-    action: String,
-    destructive: Boolean = false,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val c = Goyo.colors
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title, style = Goyo.type.backTitle) },
-        text = { Text(text, style = Goyo.type.control, color = c.mutedForeground) },
-        confirmButton = {
-            GoyoButton(
-                action, onConfirm, Modifier.heightIn(min = GoyoDimens.targetMin),
-                variant = if (destructive) ButtonVariant.Danger else ButtonVariant.Primary,
-            )
-        },
-        dismissButton = { GoyoButton("Cancel", onDismiss, Modifier.heightIn(min = GoyoDimens.targetMin), variant = ButtonVariant.Ghost) },
-        containerColor = c.card,
-        shape = RoundedCornerShape(GoyoDimens.radiusXl),
-    )
 }
 
 /** `sec(…)` then `.card` with `.r` rows: title over a muted sub line, chevron on the right. */

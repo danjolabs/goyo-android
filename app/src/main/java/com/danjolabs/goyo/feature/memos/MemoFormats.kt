@@ -1,11 +1,9 @@
 package com.danjolabs.goyo.feature.memos
 
-import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
-import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
 /** Wording for the memo list's "last used" column (canvas MEMOS `used`). */
@@ -21,7 +19,7 @@ object MemoFormats {
         val day = at.toLocalDate()
         val today = now.toLocalDate()
         val days = ChronoUnit.DAYS.between(day, today)
-        val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        val weekStart = com.danjolabs.goyo.ui.Formats.weekStart(today)
         return when {
             days <= 0L -> "today"
             days == 1L -> "yesterday"

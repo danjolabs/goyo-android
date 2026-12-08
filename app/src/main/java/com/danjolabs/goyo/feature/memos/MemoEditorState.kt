@@ -80,11 +80,11 @@ data class FocusTarget(val key: Long, val caret: Int = 0)
 
 /** The memo editor's state: the title, the fields card and the description as rendered lines. */
 @Stable
-class MemoEditorState(memo: Memo) {
+class MemoEditorState(memo: Memo, draft: Memo = memo) {
     private val original = memo
-    var title by mutableStateOf(memo.title)
+    var title by mutableStateOf(draft.title)
     val entries = mutableStateListOf<EditEntry>().also { list ->
-        memo.fields.forEach { f ->
+        draft.fields.forEach { f ->
             list += when (f) {
                 is MemoField.Pair -> EditEntry.Single(EditField(f.label, f.value))
                 is MemoField.Group -> EditEntry.Group(f.name, f.pairs.map { EditField(it.label, it.value) })
@@ -92,7 +92,7 @@ class MemoEditorState(memo: Memo) {
         }
     }
     val lines = mutableStateListOf<EditLine>().also { list ->
-        memo.description.forEach { l ->
+        draft.description.forEach { l ->
             list += when (l) {
                 is MemoLine.Text -> EditLine(l.text)
                 is MemoLine.Check -> EditLine(l.text, check = true, done = l.done)
@@ -259,6 +259,24 @@ class MemoEditorState(memo: Memo) {
         lines.removeAt(i)
         focusTarget = FocusTarget(prev.key, join)
         return true
+    }
+
+    /**
+     * The memo as it would be saved untouched, to compare [toMemo] with ([changed]): saving normalises (trims, drops
+     * empty rows), so the original itself would differ. Lazy, so building it doesn't build another baseline.
+     */
+    private val unchanged: Memo by lazy { MemoEditorState(original).toMemo() }
+
+    /** Whether anything was edited: Save waits for a change, and leaving with one asks first. */
+    val changed: Boolean get() = toMemo() != unchanged
+
+    companion object {
+        /** Keeps the draft across rotation and process death: the memo it started from and the edited memo. */
+        val Saver: androidx.compose.runtime.saveable.Saver<MemoEditorState, Any> = androidx.compose.runtime.saveable.listSaver(
+            save = { listOf(Json.encodeToString(Memo.serializer(), it.original), Json.encodeToString(Memo.serializer(), it.toMemo())) },
+            restore = { MemoEditorState(Json.decodeFromString(Memo.serializer(), it[0]), Json.decodeFromString(Memo.serializer(), it[1])) },
+        )
+        private val Json get() = com.danjolabs.goyo.data.GoyoPersistence.JSON
     }
 
     /** The edited memo. Empty rows are dropped; an empty text line is a gap. */

@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.appointments
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.danjolabs.goyo.data.Id
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -168,13 +169,13 @@ internal fun VisitDialog(
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var date by remember { mutableStateOf(initial.date) }
-    var time by remember { mutableStateOf(initial.time) }
-    var end by remember { mutableStateOf(initial.validEnd) }
+    var date by rememberSaveable(initial.id) { mutableStateOf(initial.date) }
+    var time by rememberSaveable(initial.id) { mutableStateOf(initial.time) }
+    var end by rememberSaveable(initial.id) { mutableStateOf(initial.validEnd) }
     val start = time?.let(date::atTime)
     val endValid = Appointment.isValidEnd(start, end)
-    var note by remember { mutableStateOf(initial.note) }
-    var picking by remember { mutableStateOf<String?>(null) }
+    var note by rememberSaveable(initial.id) { mutableStateOf(initial.note) }
+    var picking by rememberSaveable(initial.id) { mutableStateOf<String?>(null) }
     val c = Goyo.colors
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -348,8 +349,8 @@ internal fun FieldRow(label: String, value: String, muted: Boolean = false, onCl
 @Composable
 internal fun EditGroupDialog(group: AppointmentGroup, onSave: (String, Id) -> Unit, onDismiss: () -> Unit) {
     val store = LocalGoyoStore.current
-    var title by remember { mutableStateOf(group.title) }
-    var categoryId by remember { mutableStateOf(group.categoryId) }
+    var title by rememberSaveable(group.id) { mutableStateOf(group.title) }
+    var categoryId by rememberSaveable(group.id) { mutableStateOf(group.categoryId) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Edit group", style = Goyo.type.backTitle) },

@@ -1,5 +1,9 @@
 package com.danjolabs.goyo.ui.components
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -82,7 +86,8 @@ val LocalToaster = staticCompositionLocalOf { Toaster() }
 
 /**
  * `.mtoast`: full width with 16 px margins, primary fill, 10 px radius, `--shadow-toast`, 48 dp tall; Undo on the right.
- * Place it at the bottom of a Box; [bottomOffset] is the space it keeps clear (the canvas puts it 16 above the nav).
+ * Place it at the bottom of a Box; [bottomOffset] is the space it keeps clear above the system navigation bar (the
+ * canvas puts it 16 above the nav). It also stays clear of the keyboard.
  * Swiping it up or down dismisses it (without undoing); it doesn't time out while a finger is on it.
  */
 @Composable
@@ -99,12 +104,17 @@ fun BoxScope.ToastHost(toaster: Toaster, bottomOffset: Dp, modifier: Modifier = 
         }
     }
     val density = LocalDensity.current
+    // [bottomOffset] is measured from the top of the system navigation bar (gesture or 3-button), and the toast
+    // stays above the keyboard when one is up.
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+    val bottom = maxOf(bottomOffset + navBottom, imeBottom + 16.dp)
     val dismissAt = with(density) { SWIPE_DISMISS.toPx() }
     val flyTo = with(density) { SWIPE_FLY.toPx() }
     val flingAt = with(density) { SWIPE_FLING.toPx() }
     AnimatedVisibility(
         visible = msg != null,
-        modifier = modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = bottomOffset),
+        modifier = modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = bottom),
         enter = fadeIn() + slideInVertically { it / 2 },
         exit = fadeOut() + slideOutVertically { it / 2 },
     ) {

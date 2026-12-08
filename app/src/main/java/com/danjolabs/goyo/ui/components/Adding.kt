@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.ui.components
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -126,7 +127,15 @@ fun Modifier.finishAddOnTapOutside(vararg states: InlineAddState): Modifier = co
 @Composable
 fun rememberInlineAddState(onAdd: (String) -> Unit): InlineAddState {
     val latest = androidx.compose.runtime.rememberUpdatedState(onAdd)
-    return remember { InlineAddState { latest.value(it) } }
+    // The row and its text survive rotation; Back while adding stops adding (keeping any text) instead of leaving.
+    val state = rememberSaveable(
+        saver = androidx.compose.runtime.saveable.listSaver(
+            save = { listOf(it.editing, it.text) },
+            restore = { v -> InlineAddState { t -> latest.value(t) }.apply { if (v[0] as Boolean) start(); text = v[1] as String } },
+        ),
+    ) { InlineAddState { latest.value(it) } }
+    androidx.activity.compose.BackHandler(state.editing) { state.finish() }
+    return state
 }
 
 /**

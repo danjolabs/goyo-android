@@ -22,6 +22,7 @@ import com.danjolabs.goyo.data.TrashEntry
 import com.danjolabs.goyo.feature.appointments.AppointmentFormats
 import com.danjolabs.goyo.ui.Formats
 import com.danjolabs.goyo.ui.components.BackHeader
+import com.danjolabs.goyo.ui.components.ConfirmDialog
 import com.danjolabs.goyo.ui.components.CompactRow
 import com.danjolabs.goyo.ui.components.GoyoButton
 import com.danjolabs.goyo.ui.components.ButtonVariant

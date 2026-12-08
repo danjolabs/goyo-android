@@ -16,11 +16,25 @@ import java.time.ZonedDateTime
  * The app's data, held in memory and saved to a file by [GoyoPersistence]. Lists are snapshot state, so composables that read them recompose on change.
  * One sub-store per destination, each in its own file, so the screen branches don't edit the same file.
  */
-class GoyoStore(val clock: Clock = Clock.systemDefaultZone()) {
+class GoyoStore(val clock: Clock = DeviceClock) {
     /** A new UUIDv7 ([Ids]), timed by [clock]. */
     internal fun nextId(): Id = Ids.new(clock)
 
-    fun now(): LocalDateTime = LocalDateTime.now(clock)
+    /**
+     * Bumped every minute and when the date, time or zone changes ([tick]). [now] and [today] read it, so whatever
+     * shows them (the now-line, Due and Backlog, Next and Last, "Yesterday") recomposes and moves on by itself.
+     */
+    private var ticks by mutableIntStateOf(0)
+
+    /** The clock moved on (the system's minute tick, or a date, time or zone change). */
+    fun tick() {
+        ticks++
+    }
+
+    fun now(): LocalDateTime {
+        ticks
+        return LocalDateTime.now(clock)
+    }
 
     /** Now as a moment: the instant with the zone it happens in. Set on createdAt, completedAt and the like. */
     fun moment(): ZonedDateTime = ZonedDateTime.now(clock)
@@ -42,7 +56,7 @@ class GoyoStore(val clock: Clock = Clock.systemDefaultZone()) {
 
     /** [at], a wall-clock time in this store's zone, as a moment (sample data). */
     internal fun moment(at: LocalDateTime): ZonedDateTime = at.atZone(clock.zone)
-    fun today(): LocalDate = LocalDate.now(clock)
+    fun today(): LocalDate = now().toLocalDate()
 
     val tasks = TaskStore(this)
     val memos = MemoStore(this)
@@ -221,10 +235,10 @@ class GoyoStore(val clock: Clock = Clock.systemDefaultZone()) {
         )
 
         /** The app's starting point when nothing is saved: no data, just the default persona. */
-        fun empty(clock: Clock = Clock.systemDefaultZone()): GoyoStore = GoyoStore(clock).apply { tasks.ensureDefaultPersona() }
+        fun empty(clock: Clock = DeviceClock): GoyoStore = GoyoStore(clock).apply { tasks.ensureDefaultPersona() }
 
         /** A store filled with the canvas sample data. */
-        fun withSamples(clock: Clock = Clock.systemDefaultZone()): GoyoStore =
+        fun withSamples(clock: Clock = DeviceClock): GoyoStore =
             GoyoStore(clock).apply {
                 inbox.seed()
                 tasks.seed()
@@ -233,6 +247,16 @@ class GoyoStore(val clock: Clock = Clock.systemDefaultZone()) {
                 syncToReview = 2
             }
     }
+}
+
+/**
+ * The system clock in the device's current zone. Unlike [Clock.systemDefaultZone], which keeps the zone it was made
+ * in, it follows a zone change (travel, or the user changing it) without restarting the app.
+ */
+object DeviceClock : Clock() {
+    override fun getZone(): ZoneId = ZoneId.systemDefault()
+    override fun withZone(zone: ZoneId): Clock = Clock.system(zone)
+    override fun instant(): java.time.Instant = java.time.Instant.now()
 }
 
 /** Adds each of these rows to [live], or to [trash] when [deletedAt] says it was deleted. */

@@ -59,7 +59,7 @@ class NavigationTest {
         assertEquals(listOf(SearchStore.Tasks, SearchStore.Inbox), Search.everywhere(store, "dentist").map { it.first })
     }
 
-    @Test fun drawerPersonaFiltersTasksAndArchivedOpensThatTab() {
+    @Test fun drawerPersonaFiltersTasksAndTrashOpens() {
         app(Destination.Tasks)
         rule.onNodeWithContentDescription("Open menu").performClick()
         rule.onAllNodesWithText("Work").onLast().performClick() // the drawer draws over the chips
@@ -70,8 +70,23 @@ class NavigationTest {
         rule.onAllNodesWithText("All").onLast().performClick()
         assertNull(store.personaFilter)
         rule.onNodeWithContentDescription("Open menu").performClick()
-        rule.onNodeWithText("Archived tasks").performClick()
-        rule.onNodeWithText("Learn Japanese").assertExists()
+        rule.onNodeWithText("Trash").performClick()
+        rule.onNodeWithText("Nothing in the trash").assertExists()
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.onNodeWithText("Clean up the shared drive").assertExists()
+    }
+
+    @Test fun whereYouAreSurvivesRecreation() {
+        val restoration = androidx.compose.ui.test.junit4.StateRestorationTester(rule)
+        restoration.setContent {
+            com.danjolabs.goyo.ui.theme.GoyoTheme { com.danjolabs.goyo.ui.GoyoApp(store, Destination.Memos) }
+        }
+        rule.onNodeWithContentDescription("Open menu").performClick()
+        rule.onNodeWithText("Settings").performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        rule.onNodeWithText("Export JSON").assertExists()
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.onNodeWithText("Packing list").assertExists() // still Memos, not Today
     }
 
     @Test fun settingsFromTheDrawerFoot() {

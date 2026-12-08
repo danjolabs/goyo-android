@@ -1,5 +1,7 @@
 package com.danjolabs.goyo.feature.memos
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.danjolabs.goyo.ui.components.DiscardChangesDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -87,23 +89,31 @@ import kotlin.math.roundToInt
 
 /**
  * The memo editor (`04-mobile-memo-page-c` … `-f`, `memoEditor`): ← Edit, the title, the fields card, and the
- * description edited as rendered text. Cancel and Save sit above the keyboard with the ☑ tool on the left.
+ * description edited as rendered text. Cancel and Save sit above the keyboard with the ☑ tool on the left. Save
+ * waits for a change; ← and Back with changes ask "Discard changes?"; the draft survives rotation.
  */
 @Composable
 internal fun MemoEditorScreen(
     memo: Memo,
     onCancel: () -> Unit,
     onSave: (Memo) -> Unit,
-    state: MemoEditorState = remember(memo.id) { MemoEditorState(memo) },
+    /** A memo that isn't saved yet (Move to → Memo): Save works without a change. */
+    isNew: Boolean = false,
+    state: MemoEditorState = rememberSaveable(memo.id, saver = MemoEditorState.Saver) { MemoEditorState(memo) },
 ) {
-    BackHandler(onBack = onCancel)
+    // ← and Back ask before throwing changes away; Cancel is the explicit way to.
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    val leave = { if (state.changed) confirmDiscard = true else onCancel() }
+    BackHandler(onBack = leave)
+    if (confirmDiscard) DiscardChangesDialog(onDiscard = { confirmDiscard = false; onCancel() }, onKeepEditing = { confirmDiscard = false })
     PageScaffold(
-        header = { BackHeader(onCancel, title = "Edit") },
+        header = { BackHeader(leave, title = "Edit") },
         bottomBar = {
             KeyboardBar(
                 onCancel = onCancel,
                 onConfirm = { onSave(state.toMemo()) },
                 confirmLabel = "Save",
+                confirmEnabled = isNew || state.changed,
                 leading = { ChecklistTool(state.checkOn, state::toggleCheckLine) },
             )
         },

@@ -7,7 +7,6 @@ import com.danjolabs.goyo.data.Task
 import com.danjolabs.goyo.data.TaskState
 import com.danjolabs.goyo.feature.appointments.AppointmentFormats
 import com.danjolabs.goyo.ui.theme.PersonaColor
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -15,7 +14,6 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
-import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
 /**
@@ -30,7 +28,7 @@ object OverviewCalendar {
     const val MONTH_ROWS = 6
 
     /** The Sunday that starts [day]'s week. */
-    fun weekStart(day: LocalDate): LocalDate = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
+    fun weekStart(day: LocalDate): LocalDate = com.danjolabs.goyo.ui.Formats.weekStart(day)
 
     /** The seven days of [day]'s week, Sunday first. */
     fun week(day: LocalDate): List<LocalDate> = weekStart(day).let { s -> List(7) { s.plusDays(it.toLong()) } }
