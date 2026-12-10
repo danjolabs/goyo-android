@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.feature.inbox
 
-import com.danjolabs.goyo.data.Id
+import com.danjolabs.goyo.data.model.Id
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -33,7 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.danjolabs.goyo.data.InboxItem
+import com.danjolabs.goyo.data.model.InboxItem
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.MoveTarget
 import com.danjolabs.goyo.data.indexAfterRemoval

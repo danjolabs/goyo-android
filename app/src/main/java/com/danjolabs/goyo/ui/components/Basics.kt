@@ -47,7 +47,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.danjolabs.goyo.data.TITLE_MAX_LENGTH
+import com.danjolabs.goyo.data.model.TITLE_MAX_LENGTH
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import com.danjolabs.goyo.ui.theme.PersonaColor

@@ -1,8 +1,8 @@
 package com.danjolabs.goyo.feature.tasks
 
-import com.danjolabs.goyo.data.Id
-import com.danjolabs.goyo.data.Task
-import com.danjolabs.goyo.data.TaskState
+import com.danjolabs.goyo.data.model.Id
+import com.danjolabs.goyo.data.model.Task
+import com.danjolabs.goyo.data.model.TaskState
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime

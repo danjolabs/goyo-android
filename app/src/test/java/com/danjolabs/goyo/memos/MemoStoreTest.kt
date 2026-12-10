@@ -1,8 +1,8 @@
 package com.danjolabs.goyo.memos
 
-import com.danjolabs.goyo.data.sampleId
+import com.danjolabs.goyo.data.model.sampleId
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.data.MemoLine
+import com.danjolabs.goyo.data.model.MemoLine
 import com.danjolabs.goyo.feature.memos.MemoFormats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

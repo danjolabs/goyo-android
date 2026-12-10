@@ -18,7 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.LocalGoyoStore
-import com.danjolabs.goyo.data.Memo
+import com.danjolabs.goyo.data.model.Memo
 import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.ButtonVariant
 import com.danjolabs.goyo.ui.components.GoyoIconButton

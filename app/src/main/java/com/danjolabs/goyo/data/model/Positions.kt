@@ -1,4 +1,4 @@
-package com.danjolabs.goyo.data
+package com.danjolabs.goyo.data.model
 
 /**
  * Fractional indexing (LexoRank style) for the custom order of tasks, memos, appointment categories and groups.

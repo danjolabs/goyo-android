@@ -1,8 +1,8 @@
 package com.danjolabs.goyo.memos
 
-import com.danjolabs.goyo.data.sampleId
-import com.danjolabs.goyo.data.Memo
-import com.danjolabs.goyo.data.MemoField
+import com.danjolabs.goyo.data.model.sampleId
+import com.danjolabs.goyo.data.model.Memo
+import com.danjolabs.goyo.data.model.MemoField
 import com.danjolabs.goyo.feature.memos.DropAt
 import com.danjolabs.goyo.feature.memos.EditEntry
 import com.danjolabs.goyo.feature.memos.MemoEditorState

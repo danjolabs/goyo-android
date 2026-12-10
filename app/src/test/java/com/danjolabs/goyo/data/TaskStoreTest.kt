@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.data
 
-import com.danjolabs.goyo.data.sampleId
+import com.danjolabs.goyo.data.model.sampleId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

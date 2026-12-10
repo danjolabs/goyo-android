@@ -1,5 +1,7 @@
 package com.danjolabs.goyo.data
 
+import com.danjolabs.goyo.data.model.Subtask
+import com.danjolabs.goyo.data.model.Task
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlinx.serialization.json.jsonObject

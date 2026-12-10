@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.feature.appointments
 
-import com.danjolabs.goyo.data.Appointment
+import com.danjolabs.goyo.data.model.Appointment
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter

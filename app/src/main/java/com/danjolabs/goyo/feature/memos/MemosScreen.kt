@@ -3,7 +3,7 @@ package com.danjolabs.goyo.feature.memos
 import com.danjolabs.goyo.ui.components.EmptyListMessage
 import com.danjolabs.goyo.ui.components.moveActions
 import com.danjolabs.goyo.ui.components.neighbours
-import com.danjolabs.goyo.data.Id
+import com.danjolabs.goyo.data.model.Id
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +27,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.danjolabs.goyo.data.LocalGoyoStore
-import com.danjolabs.goyo.data.Memo
+import com.danjolabs.goyo.data.model.Memo
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.CompactRow
 import com.danjolabs.goyo.navigation.Destination

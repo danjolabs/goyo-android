@@ -1,4 +1,4 @@
-package com.danjolabs.goyo.data
+package com.danjolabs.goyo.data.model
 
 import java.security.SecureRandom
 import java.time.Clock

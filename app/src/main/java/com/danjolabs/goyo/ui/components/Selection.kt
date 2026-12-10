@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.ui.components
 
-import com.danjolabs.goyo.data.Id
+import com.danjolabs.goyo.data.model.Id
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateListOf

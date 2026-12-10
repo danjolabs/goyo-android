@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.feature.tasks
 
-import com.danjolabs.goyo.data.sampleId
+import com.danjolabs.goyo.data.model.sampleId
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher

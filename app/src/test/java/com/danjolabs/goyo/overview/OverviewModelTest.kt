@@ -1,10 +1,10 @@
 package com.danjolabs.goyo.overview
 
-import com.danjolabs.goyo.data.Id
-import com.danjolabs.goyo.data.sampleId
-import com.danjolabs.goyo.data.AppointmentGroup
+import com.danjolabs.goyo.data.model.Id
+import com.danjolabs.goyo.data.model.sampleId
+import com.danjolabs.goyo.data.model.AppointmentGroup
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.data.Task
+import com.danjolabs.goyo.data.model.Task
 import com.danjolabs.goyo.feature.overview.BlockLine
 import com.danjolabs.goyo.feature.overview.BlockText
 import com.danjolabs.goyo.feature.appointments.personaColor

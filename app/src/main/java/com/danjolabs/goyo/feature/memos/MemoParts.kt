@@ -37,9 +37,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.danjolabs.goyo.data.Memo
-import com.danjolabs.goyo.data.MemoField
-import com.danjolabs.goyo.data.MemoLine
+import com.danjolabs.goyo.data.model.Memo
+import com.danjolabs.goyo.data.model.MemoField
+import com.danjolabs.goyo.data.model.MemoLine
 import com.danjolabs.goyo.ui.components.ButtonVariant
 import com.danjolabs.goyo.ui.components.GoyoButton
 import com.danjolabs.goyo.ui.components.GoyoIcon

@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.overview
 
-import com.danjolabs.goyo.data.sampleId
+import com.danjolabs.goyo.data.model.sampleId
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.feature.overview.CarouselPage

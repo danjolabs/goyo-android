@@ -1,4 +1,4 @@
-package com.danjolabs.goyo.data
+package com.danjolabs.goyo.data.model
 
 import kotlinx.serialization.Serializable
 

@@ -10,7 +10,7 @@ import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.feature.search.SearchScreen
 import com.danjolabs.goyo.feature.settings.SettingsScreen
 import com.danjolabs.goyo.feature.trash.TrashScreen
-import com.danjolabs.goyo.data.sampleId
+import com.danjolabs.goyo.data.model.sampleId
 import com.danjolabs.goyo.app.GoyoApp
 import com.danjolabs.goyo.navigation.AppNavigator
 import com.danjolabs.goyo.navigation.Destination

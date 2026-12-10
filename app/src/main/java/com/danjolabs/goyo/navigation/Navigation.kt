@@ -5,7 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import com.danjolabs.goyo.data.Id
+import com.danjolabs.goyo.data.model.Id
 
 /*
  * The navigation contract between the app shell (app/) and the screens (feature/): where you can go, what a

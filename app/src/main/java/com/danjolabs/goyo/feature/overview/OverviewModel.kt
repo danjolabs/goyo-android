@@ -1,10 +1,10 @@
 package com.danjolabs.goyo.feature.overview
 
-import com.danjolabs.goyo.data.Id
-import com.danjolabs.goyo.data.Appointment
-import com.danjolabs.goyo.data.AppointmentGroup
-import com.danjolabs.goyo.data.Task
-import com.danjolabs.goyo.data.TaskState
+import com.danjolabs.goyo.data.model.Id
+import com.danjolabs.goyo.data.model.Appointment
+import com.danjolabs.goyo.data.model.AppointmentGroup
+import com.danjolabs.goyo.data.model.Task
+import com.danjolabs.goyo.data.model.TaskState
 import com.danjolabs.goyo.feature.appointments.AppointmentFormats
 import com.danjolabs.goyo.ui.theme.PersonaColor
 import java.time.LocalDate

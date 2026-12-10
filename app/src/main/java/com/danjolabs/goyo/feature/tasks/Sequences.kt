@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.feature.tasks
 
-import com.danjolabs.goyo.data.Id
+import com.danjolabs.goyo.data.model.Id
 /** Where a dragged subtask lands relative to the row under the finger (design README, "drag in the tree"). */
 enum class Drop {
     /** Top half, left or right third: move above it. */

@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.feature.overview
 
-import com.danjolabs.goyo.data.Id
+import com.danjolabs.goyo.data.model.Id
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -39,9 +39,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.danjolabs.goyo.data.InboxItem
-import com.danjolabs.goyo.data.Persona
-import com.danjolabs.goyo.data.Task
+import com.danjolabs.goyo.data.model.InboxItem
+import com.danjolabs.goyo.data.model.Persona
+import com.danjolabs.goyo.data.model.Task
 import com.danjolabs.goyo.feature.tasks.TaskLists
 import com.danjolabs.goyo.ui.Formats
 import com.danjolabs.goyo.ui.components.GoyoIcon

@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.data
 
+import com.danjolabs.goyo.data.model.GroupView
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import kotlinx.coroutines.CoroutineScope

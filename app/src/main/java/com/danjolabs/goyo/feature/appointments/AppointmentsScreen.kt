@@ -1,10 +1,11 @@
 package com.danjolabs.goyo.feature.appointments
 
+import com.danjolabs.goyo.data.model.Persona
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.danjolabs.goyo.ui.components.EmptyListMessage
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
-import com.danjolabs.goyo.data.Id
+import com.danjolabs.goyo.data.model.Id
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,9 +40,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import com.danjolabs.goyo.data.Appointment
-import com.danjolabs.goyo.data.AppointmentCategory
-import com.danjolabs.goyo.data.AppointmentGroup
+import com.danjolabs.goyo.data.model.Appointment
+import com.danjolabs.goyo.data.model.AppointmentCategory
+import com.danjolabs.goyo.data.model.AppointmentGroup
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.feature.tasks.TaskFilterBar

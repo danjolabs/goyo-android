@@ -1,11 +1,12 @@
 package com.danjolabs.goyo.feature.tasks
 
+import com.danjolabs.goyo.data.model.Persona
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import com.danjolabs.goyo.data.Id
+import com.danjolabs.goyo.data.model.Id
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,9 +65,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.danjolabs.goyo.data.LocalGoyoStore
-import com.danjolabs.goyo.data.Subtask
-import com.danjolabs.goyo.data.Task
-import com.danjolabs.goyo.data.TaskState
+import com.danjolabs.goyo.data.model.Subtask
+import com.danjolabs.goyo.data.model.Task
+import com.danjolabs.goyo.data.model.TaskState
 import com.danjolabs.goyo.ui.components.AddRow
 import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.GoyoChip

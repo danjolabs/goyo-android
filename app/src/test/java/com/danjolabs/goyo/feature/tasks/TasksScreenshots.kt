@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.feature.tasks
 
-import com.danjolabs.goyo.data.sampleId
+import com.danjolabs.goyo.data.model.sampleId
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -13,7 +13,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.data.Persona
+import com.danjolabs.goyo.data.model.Persona
 import com.danjolabs.goyo.screenshot.PHONE
 import com.danjolabs.goyo.screenshot.PHONE_DARK
 import com.danjolabs.goyo.screenshot.canvasStore

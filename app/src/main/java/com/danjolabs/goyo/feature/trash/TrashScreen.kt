@@ -18,7 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.LocalGoyoStore
-import com.danjolabs.goyo.data.TrashEntry
+import com.danjolabs.goyo.data.model.TrashEntry
 import com.danjolabs.goyo.feature.appointments.AppointmentFormats
 import com.danjolabs.goyo.ui.Formats
 import com.danjolabs.goyo.ui.components.BackHeader

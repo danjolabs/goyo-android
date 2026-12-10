@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.app
 
+import com.danjolabs.goyo.data.model.Persona
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.activity.compose.BackHandler

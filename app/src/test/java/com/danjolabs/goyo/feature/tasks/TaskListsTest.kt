@@ -1,9 +1,9 @@
 package com.danjolabs.goyo.feature.tasks
 
-import com.danjolabs.goyo.data.Id
-import com.danjolabs.goyo.data.sampleId
+import com.danjolabs.goyo.data.model.Id
+import com.danjolabs.goyo.data.model.sampleId
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.data.Task
+import com.danjolabs.goyo.data.model.Task
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

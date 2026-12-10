@@ -1,7 +1,8 @@
 package com.danjolabs.goyo.feature.appointments
 
+import com.danjolabs.goyo.data.model.AppointmentCategory
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.danjolabs.goyo.data.Id
+import com.danjolabs.goyo.data.model.Id
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,10 +38,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import com.danjolabs.goyo.data.Appointment
-import com.danjolabs.goyo.data.AppointmentGroup
+import com.danjolabs.goyo.data.model.Appointment
+import com.danjolabs.goyo.data.model.AppointmentGroup
 import com.danjolabs.goyo.data.LocalGoyoStore
-import com.danjolabs.goyo.data.TITLE_MAX_LENGTH
+import com.danjolabs.goyo.data.model.TITLE_MAX_LENGTH
 import com.danjolabs.goyo.ui.components.ButtonVariant
 import com.danjolabs.goyo.ui.components.GoyoButton
 import com.danjolabs.goyo.ui.components.GoyoChip

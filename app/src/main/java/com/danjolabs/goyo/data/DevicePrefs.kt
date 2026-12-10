@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.data
 
+import com.danjolabs.goyo.data.model.GroupView
 import android.content.Context
 import androidx.compose.runtime.snapshotFlow
 import androidx.datastore.core.DataStore

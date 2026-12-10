@@ -1,5 +1,7 @@
 package com.danjolabs.goyo.data
 
+import com.danjolabs.goyo.data.model.TrashEntry
+import com.danjolabs.goyo.data.model.sampleId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

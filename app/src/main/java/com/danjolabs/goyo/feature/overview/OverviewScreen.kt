@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.feature.overview
 
-import com.danjolabs.goyo.data.Id
+import com.danjolabs.goyo.data.model.Id
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -43,7 +43,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.danjolabs.goyo.data.AppointmentGroup
+import com.danjolabs.goyo.data.model.AppointmentGroup
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.feature.appointments.personaColor
 import com.danjolabs.goyo.navigation.Destination

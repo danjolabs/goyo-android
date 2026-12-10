@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.memos
 
-import com.danjolabs.goyo.data.sampleId
+import com.danjolabs.goyo.data.model.sampleId
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
@@ -11,7 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import com.danjolabs.goyo.data.MemoLine
+import com.danjolabs.goyo.data.model.MemoLine
 import com.danjolabs.goyo.screenshot.PHONE
 import com.danjolabs.goyo.screenshot.canvasStore
 import com.danjolabs.goyo.screenshot.setGoyo

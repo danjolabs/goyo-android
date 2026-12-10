@@ -1,15 +1,15 @@
 package com.danjolabs.goyo.memos
 
-import com.danjolabs.goyo.data.MemoField
-import com.danjolabs.goyo.data.MemoField.Group
-import com.danjolabs.goyo.data.MemoField.Pair
-import com.danjolabs.goyo.data.MemoLine
-import com.danjolabs.goyo.data.MemoLine.Check
-import com.danjolabs.goyo.data.MemoLine.Gap
-import com.danjolabs.goyo.data.MemoLine.Text
-import com.danjolabs.goyo.data.MemoParser
+import com.danjolabs.goyo.data.model.MemoField
+import com.danjolabs.goyo.data.model.MemoField.Group
+import com.danjolabs.goyo.data.model.MemoField.Pair
+import com.danjolabs.goyo.data.model.MemoLine
+import com.danjolabs.goyo.data.model.MemoLine.Check
+import com.danjolabs.goyo.data.model.MemoLine.Gap
+import com.danjolabs.goyo.data.model.MemoLine.Text
+import com.danjolabs.goyo.data.model.MemoParser
 import com.danjolabs.goyo.data.MemoStore
-import com.danjolabs.goyo.data.MemoText
+import com.danjolabs.goyo.data.model.MemoText
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

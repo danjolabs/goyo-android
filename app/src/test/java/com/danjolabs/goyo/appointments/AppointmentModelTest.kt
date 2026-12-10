@@ -1,10 +1,10 @@
 package com.danjolabs.goyo.appointments
 
-import com.danjolabs.goyo.data.Id
-import com.danjolabs.goyo.data.sampleId
-import com.danjolabs.goyo.data.Appointment
+import com.danjolabs.goyo.data.model.Id
+import com.danjolabs.goyo.data.model.sampleId
+import com.danjolabs.goyo.data.model.Appointment
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.data.GroupVisits
+import com.danjolabs.goyo.data.model.GroupVisits
 import com.danjolabs.goyo.feature.appointments.AppointmentFormats
 import com.danjolabs.goyo.feature.appointments.endLabel
 import com.danjolabs.goyo.feature.appointments.movedEnd

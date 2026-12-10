@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.feature.overview
 
-import com.danjolabs.goyo.data.Id
+import com.danjolabs.goyo.data.model.Id
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
-import com.danjolabs.goyo.data.Task
+import com.danjolabs.goyo.data.model.Task
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.components.PersonaDot
@@ -362,7 +362,7 @@ private val BLOCK_GAP = 2.dp
  * it, which always shows, and the note on the second line; a narrow one (too little room for the title beside the
  * time) has the time, then the title. The second line, cut with "…", is left out when the block is too short for
  * two lines, and a block too thin for any text ([BlockText.MIN_TEXT_DP]) is bare. Blocks that overlap share the width ([TimedSlot]). A passed one
- * ([com.danjolabs.goyo.data.Appointment.hasPassed]: at its end, or at its start when it has none) is muted.
+ * ([com.danjolabs.goyo.data.model.Appointment.hasPassed]: at its end, or at its start when it has none) is muted.
  */
 @Composable
 private fun TimedAppointment(

@@ -1,6 +1,6 @@
 @file:UseSerializers(LocalDateSerializer::class, LocalTimeSerializer::class, LocalDateTimeSerializer::class, ZonedDateTimeSerializer::class)
 
-package com.danjolabs.goyo.data
+package com.danjolabs.goyo.data.model
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers

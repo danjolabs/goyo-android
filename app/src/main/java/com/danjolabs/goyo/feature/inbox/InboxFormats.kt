@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.feature.inbox
 
-import com.danjolabs.goyo.data.InboxItem
+import com.danjolabs.goyo.data.model.InboxItem
 import com.danjolabs.goyo.data.MoveTarget
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter

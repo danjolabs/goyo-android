@@ -1,9 +1,9 @@
 package com.danjolabs.goyo.feature.inbox
 
 import com.danjolabs.goyo.ui.components.EmptyListMessage
-import com.danjolabs.goyo.data.Memo
+import com.danjolabs.goyo.data.model.Memo
 import com.danjolabs.goyo.ui.components.jsonSaver
-import com.danjolabs.goyo.data.Id
+import com.danjolabs.goyo.data.model.Id
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -15,7 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.danjolabs.goyo.data.InboxItem
+import com.danjolabs.goyo.data.model.InboxItem
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.MoveTarget
 import com.danjolabs.goyo.data.indexAfterRemoval

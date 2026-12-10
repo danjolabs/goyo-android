@@ -1,13 +1,13 @@
 package com.danjolabs.goyo.appointments
 
-import com.danjolabs.goyo.data.sampleId
+import com.danjolabs.goyo.data.model.sampleId
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import com.danjolabs.goyo.data.GroupView
+import com.danjolabs.goyo.data.model.GroupView
 import com.danjolabs.goyo.feature.appointments.AppointmentsScreen
 import com.danjolabs.goyo.screenshot.PHONE
 import com.danjolabs.goyo.screenshot.canvasStore

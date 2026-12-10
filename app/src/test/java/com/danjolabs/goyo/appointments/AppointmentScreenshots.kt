@@ -1,10 +1,10 @@
 package com.danjolabs.goyo.appointments
 
-import com.danjolabs.goyo.data.Id
-import com.danjolabs.goyo.data.sampleId
+import com.danjolabs.goyo.data.model.Id
+import com.danjolabs.goyo.data.model.sampleId
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import com.danjolabs.goyo.data.GroupView
+import com.danjolabs.goyo.data.model.GroupView
 import com.danjolabs.goyo.feature.appointments.AppointmentsScreen
 import com.danjolabs.goyo.feature.appointments.GroupPage
 import com.danjolabs.goyo.screenshot.PHONE

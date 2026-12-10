@@ -41,10 +41,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.danjolabs.goyo.data.Appointment
-import com.danjolabs.goyo.data.AppointmentGroup
-import com.danjolabs.goyo.data.GroupView
-import com.danjolabs.goyo.data.GroupVisits
+import com.danjolabs.goyo.data.model.Appointment
+import com.danjolabs.goyo.data.model.AppointmentGroup
+import com.danjolabs.goyo.data.model.GroupView
+import com.danjolabs.goyo.data.model.GroupVisits
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.GoyoIcon

@@ -1,5 +1,7 @@
 package com.danjolabs.goyo.feature.inbox
 
+import com.danjolabs.goyo.data.model.AppointmentCategory
+import com.danjolabs.goyo.data.model.Persona
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -16,10 +18,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.danjolabs.goyo.data.Id
-import com.danjolabs.goyo.data.InboxItem
+import com.danjolabs.goyo.data.model.Id
+import com.danjolabs.goyo.data.model.InboxItem
 import com.danjolabs.goyo.data.LocalGoyoStore
-import com.danjolabs.goyo.data.TITLE_MAX_LENGTH
+import com.danjolabs.goyo.data.model.TITLE_MAX_LENGTH
 import com.danjolabs.goyo.feature.appointments.AppointmentFormats
 import com.danjolabs.goyo.feature.appointments.CategoryDot
 import com.danjolabs.goyo.feature.appointments.DateDialog

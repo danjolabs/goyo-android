@@ -1,9 +1,9 @@
 package com.danjolabs.goyo.feature.search
 
-import com.danjolabs.goyo.data.Id
+import com.danjolabs.goyo.data.model.Id
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.data.TaskState
-import com.danjolabs.goyo.data.plain
+import com.danjolabs.goyo.data.model.TaskState
+import com.danjolabs.goyo.data.model.plain
 import com.danjolabs.goyo.feature.appointments.AppointmentFormats
 import com.danjolabs.goyo.feature.inbox.InboxFormats
 import com.danjolabs.goyo.feature.memos.MemoFormats

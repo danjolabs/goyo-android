@@ -1,6 +1,8 @@
 package com.danjolabs.goyo.data
 
-import com.danjolabs.goyo.data.sampleId
+import com.danjolabs.goyo.data.model.GroupView
+import com.danjolabs.goyo.data.model.Ids
+import com.danjolabs.goyo.data.model.sampleId
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals

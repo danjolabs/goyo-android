@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.inbox
 
-import com.danjolabs.goyo.data.sampleId
+import com.danjolabs.goyo.data.model.sampleId
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.indexAfterRemoval
 import com.danjolabs.goyo.ui.Formats

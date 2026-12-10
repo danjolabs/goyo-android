@@ -75,7 +75,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.danjolabs.goyo.data.Memo
+import com.danjolabs.goyo.data.model.Memo
 import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.GoyoTextField
@@ -132,7 +132,7 @@ internal fun MemoEditorScreen(
                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp)
                         .onFocusChanged { if (it.isFocused) state.focusedLine = null },
                     placeholder = "Title",
-                    maxLength = com.danjolabs.goyo.data.TITLE_MAX_LENGTH,
+                    maxLength = com.danjolabs.goyo.data.model.TITLE_MAX_LENGTH,
                     textStyle = Goyo.type.detailTitle.copy(fontSize = 19.sp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),

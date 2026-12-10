@@ -7,10 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
-import com.danjolabs.goyo.data.Memo
-import com.danjolabs.goyo.data.MemoField
-import com.danjolabs.goyo.data.MemoLine
-import com.danjolabs.goyo.data.MemoParser
+import com.danjolabs.goyo.data.model.Memo
+import com.danjolabs.goyo.data.model.MemoField
+import com.danjolabs.goyo.data.model.MemoLine
+import com.danjolabs.goyo.data.model.MemoParser
 import java.util.concurrent.atomic.AtomicLong
 
 private val keys = AtomicLong()
