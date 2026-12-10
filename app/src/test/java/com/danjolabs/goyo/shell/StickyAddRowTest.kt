@@ -9,8 +9,8 @@ import com.danjolabs.goyo.inbox.manyStore
 import com.danjolabs.goyo.screenshot.PHONE
 import com.danjolabs.goyo.screenshot.setGoyo
 import com.danjolabs.goyo.screenshot.shoot
-import com.danjolabs.goyo.ui.GoyoApp
-import com.danjolabs.goyo.ui.components.Destination
+import com.danjolabs.goyo.app.GoyoApp
+import com.danjolabs.goyo.navigation.Destination
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

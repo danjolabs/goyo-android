@@ -18,8 +18,8 @@ import com.danjolabs.goyo.screenshot.PHONE_DARK
 import com.danjolabs.goyo.screenshot.canvasStore
 import com.danjolabs.goyo.screenshot.setGoyo
 import com.danjolabs.goyo.screenshot.shoot
-import com.danjolabs.goyo.ui.GoyoApp
-import com.danjolabs.goyo.ui.components.Destination
+import com.danjolabs.goyo.app.GoyoApp
+import com.danjolabs.goyo.navigation.Destination
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Rule

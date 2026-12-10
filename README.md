@@ -18,9 +18,12 @@ Today's date on the canvas is Thu 3 Dec 2026. `GoyoStore.CanvasClock` pins the a
 | `ui/theme` | Tokens: `Goyo.colors`, `Goyo.type`, `GoyoDimens`. Pretendard is bundled in `res/font`. |
 | `ui/icons/Lucide.kt` | Lucide icons generated from the canvas by `tools/gen_icons.py`. Don't edit it by hand. Put extra icons in your own file. |
 | `ui/components` | Shared pieces: `PageHeader` (☰ · title · search), `SelectionHeader` + `SelectionBar` + `Selection` (multi-select), `BackHeader`, `BottomNav` (with `CountBadge`), `DestinationScaffold`, `PageScaffold`, `CompactRow`, `SwipeRow`, `GoyoMenu*`, `GoyoTabs`, `GoyoChip`, `PersonaDot`, `SectionLabel`, `AddRow` + `InlineAddState` + `KeyboardBar`, `TitleBodyEditor`, `Toast`/`Toaster`, `PagerDots`, `BottomBar`, `SplitButton`, `GoyoButton`, `GoyoIconButton`, `GoyoTextField`, `GoyoSwitch` |
-| `ui/GoyoApp.kt` | The shell. It provides the store, the navigator and the toaster, and shows Settings, search and the ☰ drawer over the destinations. Landing is Today (`Destination.Overview`). |
+| `app` | The shell: `GoyoApp` provides the store, the navigator and the toaster, and shows Settings, search, Trash and the ☰ drawer (`Drawer.kt`) over the destinations. Landing is Today (`Destination.Overview`). |
+| `navigation` | The contract between the shell and the screens: `Destination`, `OpenRequest`, `AppNavigator`. |
 | `data` | The model and `GoyoStore`, with one sub-store per destination. Ids are UUIDv7 strings (`Ids`); moments keep their zone; custom order is a fractional-index `position` (`Positions`); deletes go to the trash (`Trash.kt`). `GoyoPersistence` saves the user's data to one versioned JSON file and migrates older files on load; `DevicePrefs` keeps device-only settings in DataStore. |
-| `feature/<name>` | One package per destination, plus `shell` (the drawer), `search` and `settings`. |
+| `feature/<name>` | One package per destination, plus `search`, `settings` and `trash`. |
+
+Imports go one way: `app` → `feature/*` → `ui`, `navigation` and `data`. `ui` never imports `app` or a feature.
 
 ## Build and screenshots
 

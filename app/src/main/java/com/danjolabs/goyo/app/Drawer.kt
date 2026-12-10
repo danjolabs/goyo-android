@@ -1,4 +1,4 @@
-package com.danjolabs.goyo.feature.shell
+package com.danjolabs.goyo.app
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.Hairline
-import com.danjolabs.goyo.ui.components.LocalAppNavigator
+import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.PersonaDot
 import com.danjolabs.goyo.ui.icons.Lucide
 import com.danjolabs.goyo.ui.theme.Goyo

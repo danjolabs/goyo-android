@@ -1,4 +1,4 @@
-package com.danjolabs.goyo.feature.settings
+package com.danjolabs.goyo.feature.trash
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box

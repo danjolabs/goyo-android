@@ -9,11 +9,11 @@ import androidx.compose.ui.test.performTouchInput
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.feature.search.SearchScreen
 import com.danjolabs.goyo.feature.settings.SettingsScreen
-import com.danjolabs.goyo.feature.settings.TrashScreen
+import com.danjolabs.goyo.feature.trash.TrashScreen
 import com.danjolabs.goyo.data.sampleId
-import com.danjolabs.goyo.ui.GoyoApp
-import com.danjolabs.goyo.ui.components.AppNavigator
-import com.danjolabs.goyo.ui.components.Destination
+import com.danjolabs.goyo.app.GoyoApp
+import com.danjolabs.goyo.navigation.AppNavigator
+import com.danjolabs.goyo.navigation.Destination
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

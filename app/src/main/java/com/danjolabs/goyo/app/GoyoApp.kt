@@ -1,4 +1,4 @@
-package com.danjolabs.goyo.ui
+package com.danjolabs.goyo.app
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -15,9 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.danjolabs.goyo.feature.search.SearchScreen
 import com.danjolabs.goyo.feature.settings.SettingsScreen
-import com.danjolabs.goyo.feature.settings.TrashScreen
+import com.danjolabs.goyo.feature.trash.TrashScreen
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.danjolabs.goyo.feature.shell.NavDrawer
+import com.danjolabs.goyo.app.NavDrawer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -28,9 +28,9 @@ import com.danjolabs.goyo.feature.inbox.InboxScreen
 import com.danjolabs.goyo.feature.memos.MemosScreen
 import com.danjolabs.goyo.feature.tasks.TasksScreen
 import com.danjolabs.goyo.feature.overview.OverviewScreen
-import com.danjolabs.goyo.ui.components.AppNavigator
-import com.danjolabs.goyo.ui.components.Destination
-import com.danjolabs.goyo.ui.components.LocalAppNavigator
+import com.danjolabs.goyo.navigation.AppNavigator
+import com.danjolabs.goyo.navigation.Destination
+import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.Toaster
 

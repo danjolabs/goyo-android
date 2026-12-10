@@ -28,8 +28,8 @@ import com.danjolabs.goyo.feature.overview.OverviewState
 import com.danjolabs.goyo.feature.overview.rememberOverviewState
 import com.danjolabs.goyo.screenshot.PHONE
 import com.danjolabs.goyo.screenshot.setGoyo
-import com.danjolabs.goyo.ui.GoyoApp
-import com.danjolabs.goyo.ui.components.Destination
+import com.danjolabs.goyo.app.GoyoApp
+import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.ui.theme.GoyoTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

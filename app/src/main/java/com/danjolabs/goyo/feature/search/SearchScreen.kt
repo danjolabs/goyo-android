@@ -40,10 +40,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.ui.components.CompactRow
-import com.danjolabs.goyo.ui.components.Destination
+import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.ui.components.GoyoIcon
-import com.danjolabs.goyo.ui.components.LocalAppNavigator
-import com.danjolabs.goyo.ui.components.OpenRequest
+import com.danjolabs.goyo.navigation.LocalAppNavigator
+import com.danjolabs.goyo.navigation.OpenRequest
 import com.danjolabs.goyo.ui.components.SectionLabel
 import com.danjolabs.goyo.ui.icons.Lucide
 import com.danjolabs.goyo.ui.theme.Goyo

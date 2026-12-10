@@ -10,11 +10,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
-import com.danjolabs.goyo.ui.GoyoApp
+import com.danjolabs.goyo.app.GoyoApp
 import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.BottomBar
 import com.danjolabs.goyo.ui.components.ButtonVariant
-import com.danjolabs.goyo.ui.components.Destination
+import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.ui.components.GoyoButton
 import com.danjolabs.goyo.ui.components.GoyoChip
 import com.danjolabs.goyo.ui.components.GoyoIconButton

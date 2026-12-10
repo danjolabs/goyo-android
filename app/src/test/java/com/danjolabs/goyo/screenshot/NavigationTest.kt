@@ -14,8 +14,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.hasSetTextAction
 import com.danjolabs.goyo.feature.search.Search
 import com.danjolabs.goyo.feature.search.SearchStore
-import com.danjolabs.goyo.ui.GoyoApp
-import com.danjolabs.goyo.ui.components.Destination
+import com.danjolabs.goyo.app.GoyoApp
+import com.danjolabs.goyo.navigation.Destination
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -79,7 +79,7 @@ class NavigationTest {
     @Test fun whereYouAreSurvivesRecreation() {
         val restoration = androidx.compose.ui.test.junit4.StateRestorationTester(rule)
         restoration.setContent {
-            com.danjolabs.goyo.ui.theme.GoyoTheme { com.danjolabs.goyo.ui.GoyoApp(store, Destination.Memos) }
+            com.danjolabs.goyo.ui.theme.GoyoTheme { com.danjolabs.goyo.app.GoyoApp(store, Destination.Memos) }
         }
         rule.onNodeWithContentDescription("Open menu").performClick()
         rule.onNodeWithText("Settings").performClick()

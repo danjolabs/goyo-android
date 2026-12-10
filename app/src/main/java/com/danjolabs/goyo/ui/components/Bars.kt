@@ -1,5 +1,7 @@
 package com.danjolabs.goyo.ui.components
 
+import com.danjolabs.goyo.navigation.Destination
+import com.danjolabs.goyo.navigation.LocalAppNavigator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -37,7 +39,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,17 +46,6 @@ import com.danjolabs.goyo.ui.icons.Lucide
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
-/**
- * The five destinations, in the order the bottom nav shows them: Inbox, Tasks, Today (the centre home button),
- * Appointments, Memos. Appointments was Agenda (design README, "Appointments (was Agenda), mobile").
- */
-enum class Destination(val label: String, val icon: ImageVector) {
-    Inbox("Inbox", Lucide.Inbox),
-    Tasks("Tasks", Lucide.ListChecks),
-    Overview("Today", Lucide.House),
-    Appointments("Appointments", Lucide.CalendarCheck),
-    Memos("Memos", Lucide.NotebookPen),
-}
 
 /**
  * `.mhead`: a top-level screen's top bar. 56 tall: ☰ (opens the drawer), the 22 bold title, and search on the
@@ -216,7 +206,7 @@ fun BottomNav(
                         val pillBg = if (on) c.muted else Color.Transparent
                         // The pill's fill is drawn, not clipped, so the badge can overflow its top edge.
                         Box(Modifier.background(pillBg, CircleShape).padding(horizontal = 20.dp, vertical = 6.dp)) {
-                            GoyoIcon(d.icon, null, size = 22.dp, tint = if (on) c.foreground else c.mutedForeground)
+                            GoyoIcon(d.icon(), null, size = 22.dp, tint = if (on) c.foreground else c.mutedForeground)
                             if (d == Destination.Inbox) {
                                 // top: -6px, right: -9px on the canvas, measured from the icon; the ring adds 2.
                                 CountBadge(
@@ -307,4 +297,13 @@ fun SplitButton(
             ) { GoyoIcon(Lucide.ChevronDown, menuContentDescription, size = 18.dp) }
         }
     }
+}
+
+/** The bottom nav's icon for each destination. */
+private fun Destination.icon(): ImageVector = when (this) {
+    Destination.Inbox -> Lucide.Inbox
+    Destination.Tasks -> Lucide.ListChecks
+    Destination.Overview -> Lucide.House
+    Destination.Appointments -> Lucide.CalendarCheck
+    Destination.Memos -> Lucide.NotebookPen
 }

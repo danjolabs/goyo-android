@@ -27,7 +27,7 @@ import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.Memo
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.CompactRow
-import com.danjolabs.goyo.ui.components.Destination
+import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.ui.components.DestinationScaffold
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.GoyoMenu
@@ -36,9 +36,9 @@ import com.danjolabs.goyo.ui.components.GoyoMenuItem
 import com.danjolabs.goyo.ui.components.HGap
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
 import com.danjolabs.goyo.ui.components.ListDrag
-import com.danjolabs.goyo.ui.components.LocalAppNavigator
+import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.LocalToaster
-import com.danjolabs.goyo.ui.components.OpenRequest
+import com.danjolabs.goyo.navigation.OpenRequest
 import com.danjolabs.goyo.ui.components.PageHeader
 import com.danjolabs.goyo.ui.components.Selection
 import com.danjolabs.goyo.ui.components.SelectionBar

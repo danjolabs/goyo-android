@@ -8,7 +8,7 @@ import com.danjolabs.goyo.feature.appointments.AppointmentFormats
 import com.danjolabs.goyo.feature.inbox.InboxFormats
 import com.danjolabs.goyo.feature.memos.MemoFormats
 import com.danjolabs.goyo.ui.Formats
-import com.danjolabs.goyo.ui.components.Destination
+import com.danjolabs.goyo.navigation.Destination
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 

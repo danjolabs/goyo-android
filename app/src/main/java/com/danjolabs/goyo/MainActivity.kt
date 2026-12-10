@@ -11,7 +11,7 @@ import com.danjolabs.goyo.data.DevicePrefs
 import com.danjolabs.goyo.data.GoyoPersistence
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.StoreAutoSaver
-import com.danjolabs.goyo.ui.GoyoApp
+import com.danjolabs.goyo.app.GoyoApp
 import com.danjolabs.goyo.ui.theme.GoyoTheme
 import java.io.File
 
