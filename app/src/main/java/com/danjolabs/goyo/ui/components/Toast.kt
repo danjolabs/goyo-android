@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.ui.components
 
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.ime
@@ -96,9 +97,15 @@ fun BoxScope.ToastHost(toaster: Toaster, bottomOffset: Dp, modifier: Modifier = 
     // How far the toast is dragged up (−) or down (+), in px; a new toast starts in place.
     var drag by remember(msg) { mutableFloatStateOf(0f) }
     var held by remember(msg) { mutableStateOf(false) }
+    // The system's recommended timeout: longer when the user asked for more time (Accessibility → Time to take
+    // action), which TalkBack users often do. Undo is a control, so it counts as one.
+    val a11y = LocalAccessibilityManager.current
     LaunchedEffect(msg) {
         if (msg != null) {
-            delay(msg.durationMillis)
+            val timeout = a11y?.calculateRecommendedTimeoutMillis(
+                msg.durationMillis, containsIcons = false, containsText = true, containsControls = msg.onAction != null,
+            ) ?: msg.durationMillis
+            delay(timeout)
             snapshotFlow { held }.first { !it } // not while a finger is on it
             if (toaster.current == msg) toaster.dismiss()
         }

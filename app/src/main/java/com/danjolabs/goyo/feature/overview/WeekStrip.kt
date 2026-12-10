@@ -222,16 +222,17 @@ private fun DayCell(
 ) {
     val c = Goyo.colors
     val fill = when {
-        isSelected && isToday -> c.today
+        isSelected && isToday -> c.todayFill
         isSelected -> c.foreground
         else -> Color.Transparent
     }
     val ink = when {
-        isSelected && isToday -> Color.White
+        isSelected && isToday -> c.onToday
         isSelected -> c.background
         isToday -> c.today
         inMonth -> c.foreground
-        else -> c.mutedForeground.copy(alpha = 0.55f)
+        // Out-of-month days: muted, but still readable (they were faded to about 2:1).
+        else -> c.mutedForeground
     }
     val weight = when {
         isSelected -> FontWeight.SemiBold

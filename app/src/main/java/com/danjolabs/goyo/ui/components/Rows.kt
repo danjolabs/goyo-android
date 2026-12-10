@@ -78,11 +78,11 @@ fun SwipeRow(
         val shown = if (x > 0) startAction else if (x < 0) endAction else null
         if (shown != null) {
             Row(
-                Modifier.matchParentSize().background(if (shown.destructive) c.destructive else c.primary).padding(horizontal = 24.dp),
+                Modifier.matchParentSize().background(if (shown.destructive) c.destructiveFill else c.primary).padding(horizontal = 24.dp),
                 horizontalArrangement = if (x > 0) Arrangement.Start else Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val fg = if (shown.destructive) Color.White else c.primaryForeground
+                val fg = if (shown.destructive) c.onDestructive else c.primaryForeground
                 GoyoIcon(shown.icon, null, size = 18.dp, tint = fg)
                 HGap(8.dp)
                 Text(shown.label, style = Goyo.type.button.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = fg)

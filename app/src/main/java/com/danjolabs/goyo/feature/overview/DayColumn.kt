@@ -546,11 +546,10 @@ private fun NowLine(now: LocalDateTime, gutter: Dp) {
             OverviewFormats.time(now.toLocalTime()),
             Modifier
                 .wrapContentWidth(Alignment.End, unbounded = true)
-                .background(c.today, CircleShape)
+                .background(c.todayFill, CircleShape)
                 .padding(horizontal = NOW_PILL_PAD, vertical = 1.dp),
             style = nowPillStyle(),
-            // White on the today red in both themes (the red doesn't change with the theme).
-            color = Color.White,
+            color = c.onToday,
             maxLines = 1,
             softWrap = false,
         )

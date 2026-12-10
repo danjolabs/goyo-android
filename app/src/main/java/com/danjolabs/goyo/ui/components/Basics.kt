@@ -1,5 +1,7 @@
 package com.danjolabs.goyo.ui.components
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -171,7 +173,9 @@ fun GoyoChip(
     Row(
         modifier
             .height(GoyoDimens.targetMin)
-            .clickable(
+            // Selectable, so TalkBack says whether the chip is on.
+            .selectable(
+                selected = selected,
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 role = Role.Tab,
@@ -288,4 +292,16 @@ fun Modifier.focusRing(focused: Boolean, shape: RoundedCornerShape, color: Color
     val w = 3.dp.toPx()
     val outline = shape.createOutline(size.copy(width = size.width + 2 * w, height = size.height + 2 * w), layoutDirection, this)
     translate(-w, -w) { drawOutline(outline, color) }
+}
+
+/**
+ * A list's empty state: one calm, muted line where the rows would be ("Nothing to triage"). The same slot will
+ * hold loading and error lines once data comes from a server.
+ */
+@Composable
+fun EmptyListMessage(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text, modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp),
+        style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center,
+    )
 }

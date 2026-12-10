@@ -1,5 +1,8 @@
 package com.danjolabs.goyo.feature.tasks
 
+import com.danjolabs.goyo.ui.components.EmptyListMessage
+import com.danjolabs.goyo.ui.components.moveActions
+import com.danjolabs.goyo.ui.components.neighbours
 import com.danjolabs.goyo.data.Id
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
@@ -27,7 +30,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.danjolabs.goyo.data.GoyoStore
@@ -231,7 +233,10 @@ private fun TaskTabPage(
                     } else {
                         Modifier.animateItem()
                     },
-                    gesture = if (key == null) Modifier else Modifier.pointerInput(task.id, key) {
+                    gesture = if (key == null) Modifier else Modifier.moveActions(
+                        up = neighbours(group.tasks.map { it.id }, task.id) { dragKeys[it] }.first?.let { prev -> { store.tasks.reorder(task.id, prev) } },
+                        down = neighbours(group.tasks.map { it.id }, task.id) { dragKeys[it] }.second?.let { next -> { store.tasks.reorder(task.id, next) } },
+                    ).pointerInput(task.id, key) {
                         detectLongPressDrag(
                             onStart = {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -254,12 +259,7 @@ private fun TaskTabPage(
             }
         }
         if (groups.all { it.tasks.isEmpty() }) {
-            item(key = "empty") {
-                Text(
-                    "No tasks in ${tab.label}", Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp),
-                    style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center,
-                )
-            }
+            item(key = "empty") { EmptyListMessage("No tasks in ${tab.label}") }
         }
     }
 }

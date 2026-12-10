@@ -1,5 +1,9 @@
 package com.danjolabs.goyo.feature.appointments
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.danjolabs.goyo.ui.components.EmptyListMessage
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import com.danjolabs.goyo.data.Id
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -139,6 +143,9 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
             "Add category", catAdding, listState,
             Modifier.fillMaxWidth().weight(1f).finishAddOnTapOutside(groupAdding),
         ) {
+            if (cats.isEmpty() && !catAdding.editing) {
+                item(key = "empty") { EmptyListMessage(if (filter == null) "No appointments yet" else "No appointments for this persona") }
+            }
             cats.forEach { cat ->
                 val groups = appts.groupsIn(cat.id)
                 item(key = "cat:${cat.id}", contentType = "category") {
@@ -212,28 +219,42 @@ private fun CategoryHeader(
             Modifier
                 .fillMaxWidth()
                 .pointerInput(cat.id) { detectTapGestures(onLongPress = { onLongPress() }) }
+                .semantics { onLongClick("Options for ${cat.name}") { onLongPress(); true } }
                 .padding(start = 16.dp, end = 2.dp, top = 6.dp)
                 .height(38.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             CategoryDot(color)
-            Text(cat.name, style = name, color = c.foreground, maxLines = 1)
-            Text("$count", style = name.copy(fontWeight = FontWeight.Medium), color = c.mutedForeground)
-            Spacer(Modifier.weight(1f))
-            Box(
-                Modifier
-                    .size(GoyoDimens.targetMin, 38.dp)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button, onClickLabel = "Add group to ${cat.name}", onClick = onAdd),
-                contentAlignment = Alignment.Center,
-            ) { GoyoIcon(Lucide.Plus, "Add group to ${cat.name}", size = 18.dp, tint = c.mutedForeground) }
+            // Name and count take the room left; a long name ellipsizes rather than pushing ⋮ and + off the row.
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(cat.name, Modifier.weight(1f, fill = false), style = name, color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("$count", style = name.copy(fontWeight = FontWeight.Medium), color = c.mutedForeground)
+            }
+            // + then ⋮, side by side with no gap: ⋮ sits at the row's edge, as an overflow menu does elsewhere.
+            // The menu also opens by long-press on the header (and TalkBack's long-click action).
+            Row {
+                HeaderButton(Lucide.Plus, "Add group to ${cat.name}", onAdd)
+                HeaderButton(Lucide.EllipsisVertical, "Options for ${cat.name}", onLongPress)
+            }
         }
         menu()
     }
 }
 
-/** Id-press on a category: its persona (the category takes its colour), then Delete category. */
+/** A category header's icon button: 44 wide (two sit close together) and the header's 38 tall. */
+@Composable
+private fun HeaderButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(44.dp, 38.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { GoyoIcon(icon, label, size = 18.dp, tint = Goyo.colors.mutedForeground) }
+}
+
+/** A category's menu (⋮, or long-press the header): its persona (the category takes its colour), then Delete category. */
 @Composable
 private fun CategoryMenu(store: GoyoStore, cat: AppointmentCategory, expanded: Boolean, onDismiss: () -> Unit, onDelete: () -> Unit) {
     GoyoMenu(expanded, onDismiss) {

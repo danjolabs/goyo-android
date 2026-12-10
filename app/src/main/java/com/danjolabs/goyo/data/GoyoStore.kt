@@ -69,8 +69,6 @@ class GoyoStore(val clock: Clock = DeviceClock) {
     /** The drawer's persona filter (null = All). The Tasks chips show and set the same filter. */
     var personaFilter by mutableStateOf<Id?>(null)
 
-    /** Sync changes waiting for a decision (the drawer's "N to review"). The prototype has no sync; samples set 2. */
-    var syncToReview by mutableIntStateOf(0)
 
     /** What is saved between launches (see [GoyoData]). Reads every list, so a snapshotFlow over it sees each change. */
     fun toData(): GoyoData = GoyoData(
@@ -104,7 +102,6 @@ class GoyoStore(val clock: Clock = DeviceClock) {
     fun clearAll() {
         clearLists()
         personaFilter = null
-        syncToReview = 0
         tasks.ensureDefaultPersona()
     }
 
@@ -244,7 +241,6 @@ class GoyoStore(val clock: Clock = DeviceClock) {
                 tasks.seed()
                 memos.seed()
                 appointments.seed()
-                syncToReview = 2
             }
     }
 }

@@ -54,14 +54,14 @@ fun SettingsScreen(onBack: () -> Unit) {
     PageScaffold(header = { BackHeader(onBack, title = "Settings") }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             val personas = store.tasks.personas.joinToString(" · ") { if (store.tasks.isDefault(it)) "${it.name} (default)" else it.name }
-            SettingsCard("Account", listOf(Setting("Account and devices", "2 signed-in devices")))
+            SettingsCard("Account", listOf(Setting("Account and devices", NOT_YET)))
             SettingsCard("Organise", listOf(Setting("Personas", personas)))
             SettingsCard("Appearance", listOf(Setting("Theme and language", "System · English · Sunday")))
             SettingsCard(
                 "Data",
                 listOf(
-                    Setting("Sync", store.syncToReview.let { if (it > 0) "$it changes to review" else "Up to date" }),
-                    Setting("Export JSON"),
+                    Setting("Sync", NOT_YET),
+                    Setting("Export JSON", NOT_YET),
                     Setting("Load sample data", "Adds the demo data to what you have", chevron = false) {
                         confirm = Confirm.LoadSamples
                     },
@@ -70,7 +70,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     },
                 ),
             )
-            SettingsCard("About", listOf(Setting("Version", "0.1.0 · API v1", chevron = false)))
+            SettingsCard("About", listOf(Setting("Version", "0.1.0", chevron = false)))
         }
     }
     when (confirm) {
@@ -92,6 +92,9 @@ fun SettingsScreen(onBack: () -> Unit) {
         null -> Unit
     }
 }
+
+/** The sub line of a row that has nothing behind it yet: no made-up status ("2 signed-in devices"). */
+private const val NOT_YET = "Not available yet"
 
 private enum class Confirm { LoadSamples, ClearAll }
 

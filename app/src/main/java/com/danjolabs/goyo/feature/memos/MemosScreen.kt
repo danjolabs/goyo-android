@@ -1,5 +1,8 @@
 package com.danjolabs.goyo.feature.memos
 
+import com.danjolabs.goyo.ui.components.EmptyListMessage
+import com.danjolabs.goyo.ui.components.moveActions
+import com.danjolabs.goyo.ui.components.neighbours
 import com.danjolabs.goyo.data.Id
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -150,6 +153,7 @@ internal fun MemoList(
         bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
     ) {
         AddRowList("Add memo", adding, listState, Modifier.fillMaxWidth().weight(1f), showAddRow = !selecting) {
+            if (memos.isEmpty() && !adding.editing) item(key = "empty") { EmptyListMessage("No memos yet") }
             items(memos, key = { it.id }) { m ->
                 val dragging = drag.key == m.id
                 val key = dragKeys.getValue(m.id)
@@ -167,7 +171,10 @@ internal fun MemoList(
                     } else {
                         Modifier.animateItem()
                     },
-                    gesture = Modifier.pointerInput(m.id, key) {
+                    gesture = Modifier.moveActions(
+                        up = neighbours(memos.map { it.id }, m.id) { dragKeys[it] }.first?.let { prev -> { store.memos.reorder(m.id, prev) } },
+                        down = neighbours(memos.map { it.id }, m.id) { dragKeys[it] }.second?.let { next -> { store.memos.reorder(m.id, next) } },
+                    ).pointerInput(m.id, key) {
                         detectLongPressDrag(
                             onStart = {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)

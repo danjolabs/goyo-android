@@ -1,5 +1,7 @@
 package com.danjolabs.goyo.app
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,7 +54,7 @@ import com.danjolabs.goyo.ui.theme.GoyoDimens
 /**
  * The ☰ drawer (`12-mobile-drawer-and-search-a`): over the screen with a scrim, 300 wide, no logo. Personas filter
  * the lists (All, then each persona, then Manage personas); then Trash (replacing the canvas's Archived tasks: the
- * Tasks screen has an Archived tab) and Sync ("N to review"); Settings
+ * Tasks screen has an Archived tab) and Sync (faint until sync exists); Settings
  * at the foot. Tapping the scrim, an item or Back closes it.
  */
 @Composable
@@ -88,27 +89,31 @@ fun NavDrawer() {
                     .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                DrawerSection("Personas")
-                DrawerItem("All", Lucide.ListChecks, on = store.personaFilter == null) { store.personaFilter = null; close() }
-                store.tasks.personas.forEach { p ->
-                    DrawerItem(p.name, leading = { PersonaDot(p.color) }, on = store.personaFilter == p.id) {
-                        store.personaFilter = p.id
-                        close()
+                // Personas, Trash and Sync scroll (many personas, large text, landscape); Settings stays at the foot.
+                Column(
+                    Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    DrawerSection("Personas")
+                    DrawerItem("All", Lucide.ListChecks, on = store.personaFilter == null) { store.personaFilter = null; close() }
+                    store.tasks.personas.forEach { p ->
+                        DrawerItem(p.name, leading = { PersonaDot(p.color) }, on = store.personaFilter == p.id) {
+                            store.personaFilter = p.id
+                            close()
+                        }
                     }
+                    // Manage personas and Sync have nothing behind them yet (their Settings rows are faint too).
+                    DrawerItem("Manage personas", Lucide.Plus, onClick = null)
+                    DrawerRule()
+                    DrawerItem(
+                        "Trash", Lucide.Trash2,
+                        trailing = store.trash.size.takeIf { it > 0 }?.toString(),
+                    ) { close(); nav.trashOpen = true }
+                    DrawerItem(
+                        "Sync", Lucide.RefreshCw,
+                        onClick = null,
+                    )
                 }
-                // Manage personas and Sync have nothing behind them yet (their Settings rows are faint too).
-                DrawerItem("Manage personas", Lucide.Plus, onClick = null)
-                DrawerRule()
-                DrawerItem(
-                    "Trash", Lucide.Trash2,
-                    trailing = store.trash.size.takeIf { it > 0 }?.toString(),
-                ) { close(); nav.trashOpen = true }
-                DrawerItem(
-                    "Sync", Lucide.RefreshCw,
-                    trailing = store.syncToReview.takeIf { it > 0 }?.let { "$it to review" },
-                    onClick = null,
-                )
-                Spacer(Modifier.weight(1f))
                 DrawerRule()
                 DrawerItem("Settings", Lucide.Settings) { close(); nav.settingsOpen = true }
             }

@@ -1,5 +1,8 @@
 package com.danjolabs.goyo.feature.tasks
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -97,7 +100,15 @@ fun TaskRow(
             Box(
                 Modifier
                     .size(GoyoDimens.targetMin)
-                    .then(if (onCheck != null) Modifier.clickable(role = Role.Checkbox, onClickLabel = label, onClick = onCheck) else Modifier),
+                    .then(
+                        if (onCheck != null) {
+                            Modifier.clickable(role = Role.Checkbox, onClickLabel = label, onClick = onCheck)
+                                // TalkBack says checked or not checked (picked, in multi-select).
+                                .semantics { toggleableState = ToggleableState(picked ?: (kind == TaskRowKind.Done)) }
+                        } else {
+                            Modifier
+                        },
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 val strong = if (picked != null) picked else kind == TaskRowKind.Done

@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.ui.components
 
+import androidx.compose.ui.semantics.heading
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import androidx.compose.foundation.background
@@ -66,7 +67,7 @@ fun PageHeader(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         GoyoIconButton(Lucide.Menu, "Open menu", onMenu ?: { nav.drawerOpen = true })
-        Text(title, style = Goyo.type.pageTitle, color = Goyo.colors.foreground, modifier = Modifier.weight(1f))
+        Text(title, style = Goyo.type.pageTitle, color = Goyo.colors.foreground, modifier = Modifier.weight(1f).semantics { heading() })
         GoyoIconButton(Lucide.Search, "Search", onSearch ?: nav::openSearch)
     }
 }
@@ -130,7 +131,7 @@ fun BackHeader(
                 textAlign = TextAlign.Center,
             )
             title != null -> Text(
-                title, Modifier.weight(1f), style = Goyo.type.backTitle, color = Goyo.colors.foreground,
+                title, Modifier.weight(1f).semantics { heading() }, style = Goyo.type.backTitle, color = Goyo.colors.foreground,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             else -> Spacer(Modifier.weight(1f))

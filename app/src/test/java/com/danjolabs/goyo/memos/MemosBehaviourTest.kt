@@ -74,6 +74,17 @@ class MemosBehaviourTest {
         rule.onNodeWithText("Save").assertIsEnabled()
     }
 
+    @Test fun moveDownIsATalkBackAction() {
+        rule.setGoyo(store, toaster = toaster) { MemosScreen() }
+        val row = androidx.compose.ui.test.hasText("Wi-Fi passwords") or androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasText("Wi-Fi passwords"))
+        val withMove = androidx.compose.ui.test.SemanticsMatcher("has Move down") { n ->
+            n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.CustomActions) { null }?.any { it.label == "Move down" } == true
+        }
+        val node = rule.onNode(row and withMove).fetchSemanticsNode()
+        rule.runOnIdle { node.config[androidx.compose.ui.semantics.SemanticsActions.CustomActions].first { it.label == "Move down" }.action() }
+        assertEquals(listOf(204, 203, 205, 206).map(::sampleId), store.memos.others.map { it.id })
+    }
+
     @Test fun deleteFromMenuThenUndo() {
         rule.setGoyo(store, toaster = toaster) { MemosScreen() }
         // Open the ⋮ of the "Gift ideas" row (the 5th row).

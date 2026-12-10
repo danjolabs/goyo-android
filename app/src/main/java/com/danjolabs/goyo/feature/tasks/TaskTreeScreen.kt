@@ -1,5 +1,10 @@
 package com.danjolabs.goyo.feature.tasks
 
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import com.danjolabs.goyo.data.Id
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -281,6 +286,29 @@ private fun TreeBody(task: Task, selected: Id?, onSelect: (Id?) -> Unit, addRow:
 
     fun rectOf(c: LayoutCoordinates) = body?.takeIf { it.isAttached && c.isAttached }?.localBoundingBoxOf(c)
 
+    /** Drops subtask [id] on [onto] in [zone] (a drag, or a TalkBack action), with an Undo toast when sequences change. */
+    fun move(id: Id, onto: Id, zone: Drop) {
+        val task0 = current
+        val old = task0.layout
+        val new = Sequences.move(old, id, onto, zone)
+        if (new == old) return
+        val undo = store.tasks.setLayout(task0.id, new)
+        if (Sequences.sequencesChanged(old, new)) {
+            val title = task0.subtasks.firstOrNull { it.id == id }?.title.orEmpty()
+            val other = task0.subtasks.firstOrNull { it.id == onto }?.title.orEmpty()
+            val msg = when {
+                zone == Drop.Then -> "$title now follows $other"
+                zone == Drop.Before -> "$title now comes before $other"
+                Sequences.leaves(old, new, id) -> "$title left the sequence"
+                else -> "Sequence changed"
+            }
+            toaster.show(msg, undo)
+        }
+    }
+
+    // The tree in order, for the TalkBack actions on each row.
+    val order = before.flatten()
+
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(
             Modifier
@@ -320,25 +348,7 @@ private fun TreeBody(task: Task, selected: Id?, onSelect: (Id?) -> Unit, addRow:
                             val t = drag.target
                             drag.id = null
                             drag.target = null
-                            if (id != null && t != null) {
-                                val task0 = current
-                                val old = task0.layout
-                                val new = Sequences.move(old, id, t.first, t.second)
-                                if (new != old) {
-                                    val undo = store.tasks.setLayout(task0.id, new)
-                                    if (Sequences.sequencesChanged(old, new)) {
-                                        val title = task0.subtasks.firstOrNull { it.id == id }?.title.orEmpty()
-                                        val other = task0.subtasks.firstOrNull { it.id == t.first }?.title.orEmpty()
-                                        val msg = when {
-                                            t.second == Drop.Then -> "$title now follows $other"
-                                            t.second == Drop.Before -> "$title now comes before $other"
-                                            Sequences.leaves(old, new, id) -> "$title left the sequence"
-                                            else -> "Sequence changed"
-                                        }
-                                        toaster.show(msg, undo)
-                                    }
-                                }
-                            }
+                            if (id != null && t != null) move(id, t.first, t.second)
                         },
                         onCancel = {
                             drag.id = null
@@ -376,7 +386,12 @@ private fun TreeBody(task: Task, selected: Id?, onSelect: (Id?) -> Unit, addRow:
                                 target = target?.first == sid && (target.second == Drop.Then || target.second == Drop.Before),
                                 onToggle = { store.tasks.toggleSubtask(task.id, sid) },
                                 onSelect = { onSelect(if (selected == sid) null else sid) },
-                                modifier = Modifier.onGloballyPositioned { rows[sid] = it },
+                                modifier = Modifier.onGloballyPositioned { rows[sid] = it }.treeActions(
+                                    prev = order.getOrNull(order.indexOf(sid) - 1),
+                                    next = order.getOrNull(order.indexOf(sid) + 1),
+                                    follows = Sequences.predecessor(before, sid) != null,
+                                    move = { onto, zone -> move(sid, onto, zone) },
+                                ),
                             )
                         }
                     }
@@ -439,7 +454,8 @@ private fun NodeRow(
             Modifier
                 .align(Alignment.CenterStart)
                 .size(GoyoDimens.targetMin, 44.dp)
-                .clickable(role = Role.Checkbox, onClickLabel = if (sub.done) "Mark as not done" else "Complete", onClick = onToggle),
+                .clickable(role = Role.Checkbox, onClickLabel = if (sub.done) "Mark as not done" else "Complete", onClick = onToggle)
+                .semantics { toggleableState = ToggleableState(sub.done) },
             contentAlignment = Alignment.Center,
         ) { GoyoIcon(if (sub.done) Lucide.CircleCheck else Lucide.Circle, null, size = 16.dp, tint = c.foreground) }
     }
@@ -531,4 +547,16 @@ private fun LiftedCard(title: String, tag: String, modifier: Modifier = Modifier
         Text(title, Modifier.weight(1f), style = Goyo.type.control, color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (tag.isNotEmpty()) Text(tag, style = Goyo.type.caption.copy(fontSize = Goyo.type.section.fontSize), color = c.mutedForeground)
     }
+}
+
+/**
+ * The drag's moves as TalkBack actions on a subtask row: Move up and Move down (out of a sequence, as dropping
+ * above or below does), and "Follow the step above" to join it into a sequence after the row above.
+ */
+private fun Modifier.treeActions(prev: Id?, next: Id?, follows: Boolean, move: (Id, Drop) -> Unit): Modifier = semantics {
+    customActions = listOfNotNull(
+        prev?.let { p -> CustomAccessibilityAction("Move up") { move(p, Drop.Above); true } },
+        next?.let { n -> CustomAccessibilityAction("Move down") { move(n, Drop.Below); true } },
+        prev?.takeIf { !follows }?.let { p -> CustomAccessibilityAction("Follow the step above") { move(p, Drop.Then); true } },
+    )
 }
