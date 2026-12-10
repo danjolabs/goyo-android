@@ -52,7 +52,7 @@ import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import com.danjolabs.goyo.ui.theme.PersonaColor
 
-/** A lucide icon at the canvas's mobile size (20). Tint defaults to the content colour. */
+/** An icon ([GoyoIcons]) at the canvas's mobile size (20). Tint defaults to the content colour. */
 @Composable
 fun GoyoIcon(
     icon: ImageVector,

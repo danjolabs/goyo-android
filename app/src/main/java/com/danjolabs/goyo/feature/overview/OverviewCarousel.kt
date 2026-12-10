@@ -48,7 +48,7 @@ import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.GoyoIconButton
 import com.danjolabs.goyo.ui.components.PagerDots
 import com.danjolabs.goyo.ui.components.PersonaDot
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import java.time.LocalDate
@@ -107,7 +107,7 @@ fun OverviewCarousel(
             Spacer(Modifier.size(GoyoDimens.targetMin))
             // PagerDots brings 4 above and 8 below; 4 more on top centres the dots in the bar.
             PagerDots(pager.currentPage, CarouselPage.entries.size, Modifier.weight(1f).padding(top = 4.dp))
-            GoyoIconButton(Lucide.X, "Close", onClose, emphasis = false)
+            GoyoIconButton(GoyoIcons.Close, "Close", onClose, emphasis = false)
         }
     }
 }
@@ -229,7 +229,7 @@ private fun SideSection(text: String, late: Boolean = false) {
 @Composable
 private fun SideTaskRow(task: Task, persona: Persona?, late: String? = null, onClick: () -> Unit, onCheck: () -> Unit) {
     val done = task.completedAt != null
-    SideRow(task.title, done, check = if (done) Lucide.CircleCheck else Lucide.Circle, onCheck = onCheck, onClick = onClick) {
+    SideRow(task.title, done, check = if (done) GoyoIcons.Done else GoyoIcons.NotDone, onCheck = onCheck, onClick = onClick) {
         val c = Goyo.colors
         if (persona != null) PersonaDot(persona.color)
         val parts = listOfNotNull(task.dueTime?.let(OverviewFormats::time), task.progress)

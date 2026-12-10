@@ -26,7 +26,7 @@ import com.danjolabs.goyo.ui.components.GoyoMenu
 import com.danjolabs.goyo.ui.components.GoyoMenuItem
 import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.PageScaffold
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 
 /**
  * A memo's page (`04-mobile-memo-page-a`, `-b`): ← title · ⋯, the fields on top (each copies its value), then the
@@ -51,13 +51,13 @@ internal fun MemoPage(
         header = {
             BackHeader(onBack, title = memo.title, actions = {
                 Box {
-                    GoyoIconButton(Lucide.Ellipsis, "More", { menu = true }, selected = menu)
+                    GoyoIconButton(GoyoIcons.More, "More", { menu = true }, selected = menu)
                     GoyoMenu(menu, { menu = false }) {
                         GoyoMenuItem("Delete", {
                             menu = false
                             deleteWithUndo(memo, toaster, store.memos::delete)
                             onDeleted()
-                        }, icon = Lucide.Trash2, danger = true)
+                        }, icon = GoyoIcons.Delete, danger = true)
                     }
                 }
             })

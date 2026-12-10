@@ -44,7 +44,7 @@ import com.danjolabs.goyo.ui.components.ButtonVariant
 import com.danjolabs.goyo.ui.components.GoyoButton
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.Hairline
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import kotlinx.coroutines.delay
@@ -129,7 +129,7 @@ internal fun CopyButton(copied: Boolean, contentDescription: String, onClick: ()
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            GoyoIcon(Lucide.Copy, if (copied) null else contentDescription, size = 16.dp, tint = c.foreground)
+            GoyoIcon(GoyoIcons.Copy, if (copied) null else contentDescription, size = 16.dp, tint = c.foreground)
             if (copied) Text("Copied", style = Goyo.type.chip, color = c.foreground)
         }
     }
@@ -194,7 +194,7 @@ internal fun MemoDescription(lines: List<MemoLine>, onToggle: (Int) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    GoyoIcon(if (l.done) Lucide.CircleCheck else Lucide.Circle, if (l.done) "Done" else "Not done", size = 20.dp, tint = c.foreground)
+                    GoyoIcon(if (l.done) GoyoIcons.Done else GoyoIcons.NotDone, if (l.done) "Done" else "Not done", size = 20.dp, tint = c.foreground)
                     Text(
                         l.text, Modifier.weight(1f), style = Goyo.type.label,
                         color = if (l.done) c.mutedForeground else c.foreground,

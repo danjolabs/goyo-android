@@ -39,7 +39,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import kotlinx.coroutines.launch
@@ -169,7 +169,7 @@ fun CompactRow(
         ) {
             if (picked != null) {
                 GoyoIcon(
-                    if (picked) Lucide.SquareCheck else Lucide.Square, null, size = 22.dp,
+                    if (picked) GoyoIcons.Checked else GoyoIcons.Unchecked, null, size = 22.dp,
                     tint = if (picked) c.foreground else c.mutedForeground,
                 )
                 HGap(12.dp)
@@ -203,7 +203,7 @@ fun CompactRow(
                                 .background(if (menuOpen) c.muted else Color.Transparent),
                             contentAlignment = Alignment.Center,
                         ) {
-                            GoyoIcon(Lucide.EllipsisVertical, "More", tint = if (menuOpen) c.foreground else c.mutedForeground)
+                            GoyoIcon(GoyoIcons.MoreVertical, "More", tint = if (menuOpen) c.foreground else c.mutedForeground)
                         }
                     }
                     menu()

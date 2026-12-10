@@ -51,7 +51,7 @@ import com.danjolabs.goyo.ui.components.count
 import com.danjolabs.goyo.ui.components.detectLongPressDrag
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.components.rememberSelection
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import kotlinx.coroutines.launch
 
@@ -195,7 +195,7 @@ internal fun MemoList(
                         )
                     },
                     leading = if (m.pinned) ({
-                        GoyoIcon(Lucide.Pin, "Pinned", size = 13.dp, tint = Goyo.colors.mutedForeground)
+                        GoyoIcon(GoyoIcons.Pin, "Pinned", size = 13.dp, tint = Goyo.colors.mutedForeground)
                         HGap(4.dp)
                     }) else null,
                     menu = {
@@ -227,11 +227,11 @@ internal fun MemoMenu(
     onPin: () -> Unit,
 ) {
     GoyoMenu(expanded, onDismiss) {
-        GoyoMenuItem(if (memo.pinned) "Unpin" else "Pin", { onDismiss(); onPin() }, icon = Lucide.Pin)
-        GoyoMenuItem("Copy all", { onDismiss(); onCopyAll() }, icon = Lucide.Copy)
+        GoyoMenuItem(if (memo.pinned) "Unpin" else "Pin", { onDismiss(); onPin() }, icon = GoyoIcons.Pin)
+        GoyoMenuItem("Copy all", { onDismiss(); onCopyAll() }, icon = GoyoIcons.Copy)
         GoyoMenuDivider()
-        GoyoMenuItem("Edit", { onDismiss(); onEdit() }, icon = Lucide.Pencil)
-        GoyoMenuItem("Delete", { onDismiss(); onDelete() }, icon = Lucide.Trash2, danger = true)
+        GoyoMenuItem("Edit", { onDismiss(); onEdit() }, icon = GoyoIcons.Edit)
+        GoyoMenuItem("Delete", { onDismiss(); onDelete() }, icon = GoyoIcons.Delete, danger = true)
     }
 }
 

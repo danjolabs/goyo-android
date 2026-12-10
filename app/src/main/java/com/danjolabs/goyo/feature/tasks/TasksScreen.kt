@@ -55,7 +55,7 @@ import com.danjolabs.goyo.ui.components.count
 import com.danjolabs.goyo.ui.components.detectLongPressDrag
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.components.rememberSelection
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import kotlinx.coroutines.launch
 
@@ -316,7 +316,7 @@ private fun TaskListRow(
         end = when (tab) {
             TaskTab.Done -> task.completedAt?.let { at -> { RowEndTime(TaskLists.time(at.toLocalDateTime())) } }
             TaskTab.Archived -> {
-                { PillButton("Restore", Lucide.ArchiveRestore) { toaster.show("Restored “${task.title}”", store.tasks.restore(task.id)) } }
+                { PillButton("Restore", GoyoIcons.Restore) { toaster.show("Restored “${task.title}”", store.tasks.restore(task.id)) } }
             }
             else -> null
         },

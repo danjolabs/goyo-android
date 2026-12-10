@@ -47,7 +47,7 @@ import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.PersonaDot
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
@@ -95,7 +95,7 @@ fun NavDrawer() {
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     DrawerSection("Personas")
-                    DrawerItem("All", Lucide.ListChecks, on = store.personaFilter == null) { store.personaFilter = null; close() }
+                    DrawerItem("All", GoyoIcons.Tasks, on = store.personaFilter == null) { store.personaFilter = null; close() }
                     store.tasks.personas.forEach { p ->
                         DrawerItem(p.name, leading = { PersonaDot(p.color) }, on = store.personaFilter == p.id) {
                             store.personaFilter = p.id
@@ -103,19 +103,19 @@ fun NavDrawer() {
                         }
                     }
                     // Manage personas and Sync have nothing behind them yet (their Settings rows are faint too).
-                    DrawerItem("Manage personas", Lucide.Plus, onClick = null)
+                    DrawerItem("Manage personas", GoyoIcons.Add, onClick = null)
                     DrawerRule()
                     DrawerItem(
-                        "Trash", Lucide.Trash2,
+                        "Trash", GoyoIcons.Delete,
                         trailing = store.trash.size.takeIf { it > 0 }?.toString(),
                     ) { close(); nav.trashOpen = true }
                     DrawerItem(
-                        "Sync", Lucide.RefreshCw,
+                        "Sync", GoyoIcons.Sync,
                         onClick = null,
                     )
                 }
                 DrawerRule()
-                DrawerItem("Settings", Lucide.Settings) { close(); nav.settingsOpen = true }
+                DrawerItem("Settings", GoyoIcons.Settings) { close(); nav.settingsOpen = true }
             }
         }
     }

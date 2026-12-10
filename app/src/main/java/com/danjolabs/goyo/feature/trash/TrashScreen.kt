@@ -29,7 +29,7 @@ import com.danjolabs.goyo.ui.components.ButtonVariant
 import com.danjolabs.goyo.ui.components.GoyoMenu
 import com.danjolabs.goyo.ui.components.GoyoMenuItem
 import com.danjolabs.goyo.ui.components.PageScaffold
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 
 /**
@@ -75,10 +75,10 @@ fun TrashScreen(onBack: () -> Unit) {
                         menuOpen = menuFor == key,
                         menu = {
                             GoyoMenu(expanded = menuFor == key, onDismiss = { menuFor = null }) {
-                                GoyoMenuItem("Restore", { menuFor = null; store.restore(e) }, icon = Lucide.ArchiveRestore)
+                                GoyoMenuItem("Restore", { menuFor = null; store.restore(e) }, icon = GoyoIcons.Restore)
                                 GoyoMenuItem(
                                     "Delete forever", { menuFor = null; confirm = TrashConfirm.One(e) },
-                                    icon = Lucide.Trash2, danger = true,
+                                    icon = GoyoIcons.Delete, danger = true,
                                 )
                             }
                         },

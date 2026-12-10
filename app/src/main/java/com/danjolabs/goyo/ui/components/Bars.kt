@@ -43,7 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
@@ -66,9 +66,9 @@ fun PageHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        GoyoIconButton(Lucide.Menu, "Open menu", onMenu ?: { nav.drawerOpen = true })
+        GoyoIconButton(GoyoIcons.Menu, "Open menu", onMenu ?: { nav.drawerOpen = true })
         Text(title, style = Goyo.type.pageTitle, color = Goyo.colors.foreground, modifier = Modifier.weight(1f).semantics { heading() })
-        GoyoIconButton(Lucide.Search, "Search", onSearch ?: nav::openSearch)
+        GoyoIconButton(GoyoIcons.Search, "Search", onSearch ?: nav::openSearch)
     }
 }
 
@@ -83,9 +83,9 @@ fun SelectionHeader(count: Int, onClose: () -> Unit, onSelectAll: () -> Unit, mo
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        GoyoIconButton(Lucide.X, "Leave selection", onClose)
+        GoyoIconButton(GoyoIcons.Close, "Leave selection", onClose)
         Text("$count selected", Modifier.weight(1f), style = Goyo.type.backTitle, color = Goyo.colors.foreground, maxLines = 1)
-        GoyoIconButton(Lucide.CheckCheck, "Select all", onSelectAll)
+        GoyoIconButton(GoyoIcons.SelectAll, "Select all", onSelectAll)
     }
 }
 
@@ -101,7 +101,7 @@ fun SelectionBar(onDelete: () -> Unit, modifier: Modifier = Modifier) {
             Spacer(Modifier.weight(1f))
             GoyoButton(
                 "Delete", onDelete, Modifier.heightIn(min = GoyoDimens.targetMin),
-                variant = ButtonVariant.DangerOutline, icon = Lucide.Trash2,
+                variant = ButtonVariant.DangerOutline, icon = GoyoIcons.Delete,
             )
         }
     }
@@ -124,7 +124,7 @@ fun BackHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        GoyoIconButton(Lucide.ArrowLeft, "Back", onBack)
+        GoyoIconButton(GoyoIcons.Back, "Back", onBack)
         when {
             center != null -> Text(
                 center, Modifier.weight(1f), style = Goyo.type.position, color = Goyo.colors.mutedForeground,
@@ -235,7 +235,7 @@ private fun HomeButton(on: Boolean) {
             .then(if (on) Modifier else Modifier.border(1.5.dp, c.border, CircleShape)),
         contentAlignment = Alignment.Center,
     ) {
-        GoyoIcon(Lucide.House, null, size = 24.dp, tint = if (on) c.primaryForeground else c.foreground)
+        GoyoIcon(GoyoIcons.Today, null, size = 24.dp, tint = if (on) c.primaryForeground else c.foreground)
     }
 }
 
@@ -295,16 +295,17 @@ fun SplitButton(
             Box(
                 Modifier.size(40.dp, GoyoDimens.targetMin).clickable(role = Role.Button, onClickLabel = menuContentDescription, onClick = onMenu),
                 contentAlignment = Alignment.Center,
-            ) { GoyoIcon(Lucide.ChevronDown, menuContentDescription, size = 18.dp) }
+            ) { GoyoIcon(GoyoIcons.Expand, menuContentDescription, size = 18.dp) }
         }
     }
 }
 
 /** The bottom nav's icon for each destination. */
+@Composable
 private fun Destination.icon(): ImageVector = when (this) {
-    Destination.Inbox -> Lucide.Inbox
-    Destination.Tasks -> Lucide.ListChecks
-    Destination.Overview -> Lucide.House
-    Destination.Appointments -> Lucide.CalendarCheck
-    Destination.Memos -> Lucide.NotebookPen
+    Destination.Inbox -> GoyoIcons.Inbox
+    Destination.Tasks -> GoyoIcons.Tasks
+    Destination.Overview -> GoyoIcons.Today
+    Destination.Appointments -> GoyoIcons.Appointments
+    Destination.Memos -> GoyoIcons.Memos
 }

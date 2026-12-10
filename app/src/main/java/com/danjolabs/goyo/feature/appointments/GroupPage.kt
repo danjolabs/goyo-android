@@ -57,7 +57,7 @@ import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.PageScaffold
 import com.danjolabs.goyo.ui.components.SectionLabel
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import java.time.LocalDate
 
@@ -92,7 +92,7 @@ internal fun GroupPage(
         header = {
             BackHeader(onBack, title = group.title, actions = {
                 Box {
-                    GoyoIconButton(Lucide.Ellipsis, "More", { menu = true }, selected = menu)
+                    GoyoIconButton(GoyoIcons.More, "More", { menu = true }, selected = menu)
                     GroupMenu(
                         expanded = menu,
                         view = appts.view,
@@ -166,11 +166,11 @@ private fun GroupMenu(
 ) {
     GoyoMenu(expanded, onDismiss) {
         GoyoMenuGroup("View")
-        GoyoMenuItem("Summary", { onDismiss(); onView(GroupView.Summary) }, icon = Lucide.PanelLeft, selected = view == GroupView.Summary)
-        GoyoMenuItem("Timeline", { onDismiss(); onView(GroupView.Timeline) }, icon = Lucide.Clock3, selected = view == GroupView.Timeline)
+        GoyoMenuItem("Summary", { onDismiss(); onView(GroupView.Summary) }, icon = GoyoIcons.SummaryView, selected = view == GroupView.Summary)
+        GoyoMenuItem("Timeline", { onDismiss(); onView(GroupView.Timeline) }, icon = GoyoIcons.Time, selected = view == GroupView.Timeline)
         GoyoMenuDivider()
-        GoyoMenuItem("Edit group", { onDismiss(); onEdit() }, icon = Lucide.Pencil)
-        GoyoMenuItem("Delete group", { onDismiss(); onDelete() }, icon = Lucide.Trash2, danger = true)
+        GoyoMenuItem("Edit group", { onDismiss(); onEdit() }, icon = GoyoIcons.Edit)
+        GoyoMenuItem("Delete group", { onDismiss(); onDelete() }, icon = GoyoIcons.Delete, danger = true)
     }
 }
 
@@ -270,7 +270,7 @@ private fun SummaryCell(
 @Composable
 private fun GoLine(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        GoyoIcon(Lucide.Plus, null, size = 14.dp, tint = Goyo.colors.foreground)
+        GoyoIcon(GoyoIcons.Add, null, size = 14.dp, tint = Goyo.colors.foreground)
         Text(text, style = Goyo.type.rowMeta.copy(fontWeight = FontWeight.Medium), color = Goyo.colors.foreground, maxLines = 1)
     }
 }

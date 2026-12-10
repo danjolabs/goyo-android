@@ -53,7 +53,7 @@ import com.danjolabs.goyo.ui.components.GoyoIconButton
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.navigation.OpenRequest
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import com.danjolabs.goyo.ui.theme.PersonaColor
@@ -199,7 +199,7 @@ private fun BoxScope.CarouselFab(visible: Boolean, onClick: () -> Unit) {
                 .border(GoyoDimens.hairline, c.border, CircleShape)
                 .clickable(role = Role.Button, onClickLabel = OPEN_CAROUSEL, onClick = onClick),
             contentAlignment = Alignment.Center,
-        ) { GoyoIcon(Lucide.PanelRight, OPEN_CAROUSEL, tint = c.foreground) }
+        ) { GoyoIcon(GoyoIcons.Carousel, OPEN_CAROUSEL, tint = c.foreground) }
     }
 }
 
@@ -222,12 +222,12 @@ private fun OverviewHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        GoyoIconButton(Lucide.Menu, "Open menu", { nav.drawerOpen = true })
+        GoyoIconButton(GoyoIcons.Menu, "Open menu", { nav.drawerOpen = true })
         Text(
             title, Modifier.weight(1f), style = Goyo.type.pageTitle, color = c.foreground,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        if (awayFromToday) GoyoIconButton(Lucide.Undo2, "Back to today", onBackToToday, emphasis = false)
-        GoyoIconButton(Lucide.Search, "Search", nav::openSearch)
+        if (awayFromToday) GoyoIconButton(GoyoIcons.BackToToday, "Back to today", onBackToToday, emphasis = false)
+        GoyoIconButton(GoyoIcons.Search, "Search", nav::openSearch)
     }
 }

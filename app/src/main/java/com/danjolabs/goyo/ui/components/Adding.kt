@@ -51,7 +51,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
@@ -156,7 +156,7 @@ fun AddRow(label: String, state: InlineAddState, modifier: Modifier = Modifier, 
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            GoyoIcon(Lucide.Plus, null, size = 16.dp, tint = c.mutedForeground)
+            GoyoIcon(GoyoIcons.Add, null, size = 16.dp, tint = c.mutedForeground)
             Text(label, style = Goyo.type.label, color = c.mutedForeground)
         }
         return
@@ -173,7 +173,7 @@ fun AddRow(label: String, state: InlineAddState, modifier: Modifier = Modifier, 
     ) {
         Box(Modifier.width(3.dp).height(GoyoDimens.targetMin).background(c.foreground))
         Spacer(Modifier.width(13.dp))
-        GoyoIcon(Lucide.Plus, null, size = 16.dp, tint = c.foreground)
+        GoyoIcon(GoyoIcons.Add, null, size = 16.dp, tint = c.foreground)
         Spacer(Modifier.width(10.dp))
         GoyoTextField(
             value = state.text,

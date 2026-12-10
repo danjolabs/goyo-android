@@ -62,7 +62,7 @@ import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.navigation.OpenRequest
 import com.danjolabs.goyo.ui.components.PageHeader
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import com.danjolabs.goyo.ui.theme.PersonaColor
@@ -234,8 +234,8 @@ private fun CategoryHeader(
             // + then ⋮, side by side with no gap: ⋮ sits at the row's edge, as an overflow menu does elsewhere.
             // The menu also opens by long-press on the header (and TalkBack's long-click action).
             Row {
-                HeaderButton(Lucide.Plus, "Add group to ${cat.name}", onAdd)
-                HeaderButton(Lucide.EllipsisVertical, "Options for ${cat.name}", onLongPress)
+                HeaderButton(GoyoIcons.Add, "Add group to ${cat.name}", onAdd)
+                HeaderButton(GoyoIcons.MoreVertical, "Options for ${cat.name}", onLongPress)
             }
         }
         menu()
@@ -263,7 +263,7 @@ private fun CategoryMenu(store: GoyoStore, cat: AppointmentCategory, expanded: B
             GoyoMenuItem(p.name, { onDismiss(); store.appointments.setCategoryPersona(cat.id, p.id) }, selected = p.id == cat.personaId)
         }
         GoyoMenuDivider()
-        GoyoMenuItem("Delete category", { onDismiss(); onDelete() }, icon = Lucide.Trash2, danger = true)
+        GoyoMenuItem("Delete category", { onDismiss(); onDelete() }, icon = GoyoIcons.Delete, danger = true)
     }
 }
 
@@ -278,7 +278,7 @@ private fun GroupRow(group: AppointmentGroup, last: Appointment?, next: Appointm
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(group.title, Modifier.weight(1f), style = Goyo.type.rowTitle, color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                GoyoIcon(Lucide.ChevronRight, null, size = 16.dp, tint = c.mutedForeground)
+                GoyoIcon(GoyoIcons.Next, null, size = 16.dp, tint = c.mutedForeground)
             }
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -321,7 +321,7 @@ internal fun AddButtonRow(label: String, onClick: () -> Unit, modifier: Modifier
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        GoyoIcon(Lucide.Plus, null, size = 16.dp, tint = c.mutedForeground)
+        GoyoIcon(GoyoIcons.Add, null, size = 16.dp, tint = c.mutedForeground)
         Text(label, style = Goyo.type.label, color = c.mutedForeground)
     }
 }

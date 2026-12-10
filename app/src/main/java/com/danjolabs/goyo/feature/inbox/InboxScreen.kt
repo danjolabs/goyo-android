@@ -44,7 +44,7 @@ import com.danjolabs.goyo.ui.components.SwipeRow
 import com.danjolabs.goyo.ui.components.count
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.components.rememberSelection
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import kotlinx.coroutines.launch
 
 /**
@@ -209,8 +209,8 @@ private fun InboxRow(
 ) {
     val store = LocalGoyoStore.current
     SwipeRow(
-        startAction = if (picked == null) SwipeAction("Edit", Lucide.Pencil, destructive = false, onEdit) else null,
-        endAction = if (picked == null) SwipeAction("Delete", Lucide.Trash2, destructive = true, onDelete) else null,
+        startAction = if (picked == null) SwipeAction("Edit", GoyoIcons.Edit, destructive = false, onEdit) else null,
+        endAction = if (picked == null) SwipeAction("Delete", GoyoIcons.Delete, destructive = true, onDelete) else null,
     ) {
         CompactRow(
             title = item.title,
@@ -225,8 +225,8 @@ private fun InboxRow(
                 GoyoMenu(expanded = menuOpen, onDismiss = { onMenu(false) }) {
                     MoveToItems { onMenu(false); onMove(it) }
                     GoyoMenuDivider()
-                    GoyoMenuItem("Edit", { onMenu(false); onEdit() }, Lucide.Pencil)
-                    GoyoMenuItem("Delete", { onMenu(false); onDelete() }, Lucide.Trash2, danger = true)
+                    GoyoMenuItem("Edit", { onMenu(false); onEdit() }, GoyoIcons.Edit)
+                    GoyoMenuItem("Delete", { onMenu(false); onDelete() }, GoyoIcons.Delete, danger = true)
                 }
             },
         )
@@ -237,7 +237,7 @@ private fun InboxRow(
 @Composable
 internal fun MoveToItems(onMove: (MoveTarget) -> Unit) {
     GoyoMenuGroup("Move to")
-    GoyoMenuItem("Task", { onMove(MoveTarget.Task) }, Lucide.ListChecks)
-    GoyoMenuItem("Appointment", { onMove(MoveTarget.Appointment) }, Lucide.CalendarCheck)
-    GoyoMenuItem("Memo", { onMove(MoveTarget.Memo) }, Lucide.NotebookPen)
+    GoyoMenuItem("Task", { onMove(MoveTarget.Task) }, GoyoIcons.Tasks)
+    GoyoMenuItem("Appointment", { onMove(MoveTarget.Appointment) }, GoyoIcons.Appointments)
+    GoyoMenuItem("Memo", { onMove(MoveTarget.Memo) }, GoyoIcons.Memos)
 }

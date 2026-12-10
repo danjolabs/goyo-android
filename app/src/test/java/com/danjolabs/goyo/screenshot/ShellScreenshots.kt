@@ -26,7 +26,7 @@ import com.danjolabs.goyo.ui.components.SectionLabel
 import com.danjolabs.goyo.ui.components.SplitButton
 import com.danjolabs.goyo.ui.components.Toast
 import com.danjolabs.goyo.ui.components.ToastMessage
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.PersonaColor
 import org.junit.Rule
 import org.junit.Test
@@ -64,7 +64,7 @@ class ShellScreenshots {
     @Test fun components() {
         rule.setGoyo {
             Column {
-                BackHeader(onBack = {}, center = "12 of 37", actions = { GoyoIconButton(Lucide.Share2, "Share", {}) })
+                BackHeader(onBack = {}, center = "12 of 37", actions = { GoyoIconButton(GoyoIcons.Share, "Share", {}) })
                 GoyoTabs(listOf("Open", "Due", "Done", "Archived"), 1, {})
                 SectionLabel("Overdue · 2", destructive = true)
                 SectionLabel("Fri 11 Dec · in 8 days")
@@ -77,7 +77,7 @@ class ShellScreenshots {
                 Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GoyoButton("Cancel", {}, variant = ButtonVariant.Outline)
                     GoyoButton("Save", {}, variant = ButtonVariant.Primary)
-                    GoyoButton("Restore", {}, variant = ButtonVariant.Secondary, icon = Lucide.ArchiveRestore, compact = true)
+                    GoyoButton("Restore", {}, variant = ButtonVariant.Secondary, icon = GoyoIcons.Restore, compact = true)
                     GoyoSwitch(true, {})
                     GoyoSwitch(false, {})
                 }
@@ -85,11 +85,11 @@ class ShellScreenshots {
                 PagerDots(index = 1, total = 4)
                 Toast(ToastMessage("Deleted “Wi-Fi password at the studio”", onAction = {}), {}, Modifier.padding(16.dp))
                 BottomBar {
-                    GoyoIconButton(Lucide.ChevronLeft, "Previous", {}, enabled = false)
-                    SplitButton("Task", Lucide.ListChecks, {}, {})
-                    GoyoIconButton(Lucide.Trash2, "Delete", {})
-                    GoyoIconButton(Lucide.Pencil, "Edit", {})
-                    GoyoIconButton(Lucide.ChevronRight, "Next", {})
+                    GoyoIconButton(GoyoIcons.Previous, "Previous", {}, enabled = false)
+                    SplitButton("Task", GoyoIcons.Tasks, {}, {})
+                    GoyoIconButton(GoyoIcons.Delete, "Delete", {})
+                    GoyoIconButton(GoyoIcons.Edit, "Edit", {})
+                    GoyoIconButton(GoyoIcons.Next, "Next", {})
                 }
                 Column(Modifier.fillMaxWidth()) {}
             }

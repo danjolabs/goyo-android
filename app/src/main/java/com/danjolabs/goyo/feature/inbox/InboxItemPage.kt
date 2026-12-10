@@ -47,7 +47,7 @@ import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.PageScaffold
 import com.danjolabs.goyo.ui.components.PagerDots
 import com.danjolabs.goyo.ui.components.SplitButton
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import kotlinx.coroutines.launch
@@ -104,7 +104,7 @@ internal fun InboxItemPage(
             BackHeader(
                 onBack = onClose,
                 center = "${index + 1} of ${items.size}",
-                actions = { GoyoIconButton(Lucide.Share2, "Share", { share(context, current) }) },
+                actions = { GoyoIconButton(GoyoIcons.Share, "Share", { share(context, current) }) },
             )
         },
         // The toast clears the dots as well as the bar.
@@ -114,13 +114,13 @@ internal fun InboxItemPage(
                 PagerDots(index, items.size)
                 BottomBar {
                     GoyoIconButton(
-                        Lucide.ChevronLeft, "Previous", { scope.launch { pager.animateScrollToPage(index - 1) } },
+                        GoyoIcons.Previous, "Previous", { scope.launch { pager.animateScrollToPage(index - 1) } },
                         enabled = index > 0,
                     )
                     Spacer(Modifier.weight(1f))
                     Box {
                         SplitButton(
-                            label = "Move to Task", icon = Lucide.ListChecks,
+                            label = "Move to Task", icon = GoyoIcons.Tasks,
                             onClick = { move(MoveTarget.Task) }, onMenu = { moveMenu = true },
                             menuContentDescription = "Move to…", iconOnly = true,
                         )
@@ -129,12 +129,12 @@ internal fun InboxItemPage(
                         }
                     }
                     HGap(4.dp)
-                    GoyoIconButton(Lucide.Trash2, "Delete", ::delete)
+                    GoyoIconButton(GoyoIcons.Delete, "Delete", ::delete)
                     HGap(4.dp)
-                    GoyoIconButton(Lucide.Pencil, "Edit", { onEdit(current.id) })
+                    GoyoIconButton(GoyoIcons.Edit, "Edit", { onEdit(current.id) })
                     Spacer(Modifier.weight(1f))
                     GoyoIconButton(
-                        Lucide.ChevronRight, "Next", { scope.launch { pager.animateScrollToPage(index + 1) } },
+                        GoyoIcons.Next, "Next", { scope.launch { pager.animateScrollToPage(index + 1) } },
                         enabled = index < items.lastIndex,
                     )
                 }
@@ -177,7 +177,7 @@ private fun ItemContent(item: InboxItem) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            GoyoIcon(Lucide.Clock3, null, size = 13.dp, tint = c.mutedForeground)
+            GoyoIcon(GoyoIcons.Time, null, size = 13.dp, tint = c.mutedForeground)
             Text(InboxFormats.caption(item.capturedAt.toLocalDateTime(), store.now()), style = Goyo.type.caption, color = c.mutedForeground)
         }
     }

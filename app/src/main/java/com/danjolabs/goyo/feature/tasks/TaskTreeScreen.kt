@@ -83,7 +83,7 @@ import com.danjolabs.goyo.ui.components.PageScaffold
 import com.danjolabs.goyo.ui.components.PersonaDot
 import com.danjolabs.goyo.ui.components.detectLongPressDrag
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import java.time.LocalDate
@@ -111,23 +111,23 @@ fun TaskTreeScreen(taskId: Id, onBack: () -> Unit) {
         header = {
             BackHeader(onBack = onBack, title = task.title) {
                 Box {
-                    GoyoIconButton(Lucide.Ellipsis, "More", { menu = "more" })
+                    GoyoIconButton(GoyoIcons.More, "More", { menu = "more" })
                     GoyoMenu(menu == "more", { menu = null }) {
                         val done = task.state(today) == TaskState.Done
                         GoyoMenuItem(if (done) "Reopen" else "Complete", {
                             menu = null
                             toaster.show(if (done) "Reopened “${task.title}”" else "Completed “${task.title}”", store.tasks.setCompleted(taskId, !done))
-                        }, icon = if (done) TaskIcons.RotateCcw else Lucide.CircleCheck)
+                        }, icon = if (done) GoyoIcons.Reopen else GoyoIcons.Done)
                         if (task.archived) {
                             GoyoMenuItem("Restore", {
                                 menu = null
                                 toaster.show("Restored “${task.title}”", store.tasks.restore(taskId))
-                            }, icon = Lucide.ArchiveRestore)
+                            }, icon = GoyoIcons.Restore)
                         } else {
                             GoyoMenuItem("Archive", {
                                 menu = null
                                 toaster.show("Archived “${task.title}”", store.tasks.archive(taskId))
-                            }, icon = Lucide.Archive)
+                            }, icon = GoyoIcons.Archive)
                         }
                         GoyoMenuDivider()
                         GoyoMenuItem("Delete", {
@@ -135,7 +135,7 @@ fun TaskTreeScreen(taskId: Id, onBack: () -> Unit) {
                             val undo = store.tasks.delete(taskId)
                             toaster.show("Deleted “${task.title}”", undo)
                             onBack()
-                        }, icon = Lucide.Trash2, danger = true)
+                        }, icon = GoyoIcons.Delete, danger = true)
                     }
                 }
             }
@@ -204,7 +204,7 @@ private fun TreeToolbar(task: Task, menu: String?, onMenu: (String?) -> Unit) {
                 if (task.deadline != null) {
                     GoyoMenuDivider()
                     GoyoMenuItem(
-                        "Due time…", { onMenu("deadline-time") }, icon = Lucide.Clock3,
+                        "Due time…", { onMenu("deadline-time") }, icon = GoyoIcons.Time,
                         trailing = task.dueTime?.let(TaskLists::time) ?: "Any time",
                     )
                 }
@@ -362,9 +362,9 @@ private fun TreeBody(task: Task, selected: Id?, onSelect: (Id?) -> Unit, addRow:
                     if (i > 0) {
                         val prev = group[i - 1]
                         if (sid == dragId && target?.second == Drop.Then && target.first == prev) {
-                            JoinPill(Lucide.ArrowDown, "Then")
+                            JoinPill(GoyoIcons.Then, "Then")
                         } else if (prev == dragId && target?.second == Drop.Before && target.first == sid) {
-                            JoinPill(TaskIcons.ArrowUp, "Before")
+                            JoinPill(GoyoIcons.Before, "Before")
                         } else {
                             SequenceArrow(faded = (prev to sid) !in beforeLinks)
                         }
@@ -457,7 +457,7 @@ private fun NodeRow(
                 .clickable(role = Role.Checkbox, onClickLabel = if (sub.done) "Mark as not done" else "Complete", onClick = onToggle)
                 .semantics { toggleableState = ToggleableState(sub.done) },
             contentAlignment = Alignment.Center,
-        ) { GoyoIcon(if (sub.done) Lucide.CircleCheck else Lucide.Circle, null, size = 16.dp, tint = c.foreground) }
+        ) { GoyoIcon(if (sub.done) GoyoIcons.Done else GoyoIcons.NotDone, null, size = 16.dp, tint = c.foreground) }
     }
 }
 
@@ -466,7 +466,7 @@ private fun NodeRow(
 private fun SequenceArrow(faded: Boolean) {
     Box(Modifier.fillMaxWidth().height(14.dp), contentAlignment = Alignment.Center) {
         val tint = Goyo.colors.mutedForeground
-        GoyoIcon(Lucide.ArrowDown, null, size = 14.dp, tint = if (faded) tint.copy(alpha = 0.45f) else tint)
+        GoyoIcon(GoyoIcons.Then, null, size = 14.dp, tint = if (faded) tint.copy(alpha = 0.45f) else tint)
     }
 }
 
@@ -543,7 +543,7 @@ private fun LiftedCard(title: String, tag: String, modifier: Modifier = Modifier
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GoyoIcon(Lucide.Circle, null, size = 16.dp, tint = c.foreground)
+        GoyoIcon(GoyoIcons.NotDone, null, size = 16.dp, tint = c.foreground)
         Text(title, Modifier.weight(1f), style = Goyo.type.control, color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (tag.isNotEmpty()) Text(tag, style = Goyo.type.caption.copy(fontSize = Goyo.type.section.fontSize), color = c.mutedForeground)
     }

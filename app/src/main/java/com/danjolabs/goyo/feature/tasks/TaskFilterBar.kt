@@ -39,7 +39,7 @@ import com.danjolabs.goyo.ui.components.GoyoMenuGroup
 import com.danjolabs.goyo.ui.components.GoyoMenuItem
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.components.PersonaDot
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
@@ -100,7 +100,7 @@ fun TaskFilterBar(
                             .clip(RoundedCornerShape(GoyoDimens.radius))
                             .background(if (on) c.muted else Color.Transparent),
                         contentAlignment = Alignment.Center,
-                    ) { GoyoIcon(Lucide.ArrowUpDown, "Sort", tint = if (on) c.foreground else c.mutedForeground) }
+                    ) { GoyoIcon(GoyoIcons.Sort, "Sort", tint = if (on) c.foreground else c.mutedForeground) }
                 }
                 SortMenu(sortMenuOpen, sort, { onSort(it); onSortMenu(false) }, { onSortMenu(false) })
             }
@@ -124,7 +124,7 @@ private fun SortMenu(expanded: Boolean, sort: SortMode, onPick: (SortMode) -> Un
 @Composable
 private fun SortOption(mode: SortMode, current: SortMode, onPick: (SortMode) -> Unit) {
     // The check leads, as on the canvas; unchecked options keep its space with a blank icon.
-    GoyoMenuItem(mode.label, { onPick(mode) }, icon = if (mode == current) Lucide.Check else TaskIcons.Blank)
+    GoyoMenuItem(mode.label, { onPick(mode) }, icon = if (mode == current) GoyoIcons.Check else GoyoIcons.Blank)
 }
 
 /**

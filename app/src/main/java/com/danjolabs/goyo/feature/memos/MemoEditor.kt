@@ -82,7 +82,7 @@ import com.danjolabs.goyo.ui.components.GoyoTextField
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.components.KeyboardBar
 import com.danjolabs.goyo.ui.components.PageScaffold
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import kotlin.math.roundToInt
@@ -159,7 +159,7 @@ private fun ChecklistTool(on: Boolean, onClick: () -> Unit) {
             .background(if (on) c.muted else c.background)
             .clickable(role = Role.Switch, onClickLabel = "Checklist", onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { GoyoIcon(Lucide.ListChecks, "Checklist", tint = c.foreground) }
+    ) { GoyoIcon(GoyoIcons.Tasks, "Checklist", tint = c.foreground) }
 }
 
 /** Requests focus when the editor asks for [key], and reports focus changes. */
@@ -309,7 +309,7 @@ private fun FieldsCard(state: MemoEditorState) {
                             }
                             if (target == DropAt.InGroup(e, e.fields.size)) DropLine(sub = true)
                             AddRow(
-                                Lucide.Plus, "Add field to ${e.name.ifBlank { "group" }}",
+                                GoyoIcons.Add, "Add field to ${e.name.ifBlank { "group" }}",
                                 Modifier.onGloballyPositioned { rows["a${e.key}"] = it }, sub = true,
                             ) { state.addField(e) }
                             Hairline()
@@ -319,10 +319,10 @@ private fun FieldsCard(state: MemoEditorState) {
             }
             if (target == DropAt.Top(state.entries.size)) DropLine()
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                AddRow(Lucide.Plus, "Add field", Modifier.weight(1f)) { state.addField() }
+                AddRow(GoyoIcons.Add, "Add field", Modifier.weight(1f)) { state.addField() }
                 AddRowDivider()
                 AddRow(
-                    Lucide.FolderPlus, "Add group",
+                    GoyoIcons.AddGroup, "Add group",
                     Modifier
                         .weight(1f)
                         .onGloballyPositioned { addGroupRow = it }
@@ -393,7 +393,7 @@ private fun FieldRow(state: MemoEditorState, f: EditField, sub: Boolean, modifie
                 .size(GoyoDimens.targetMin)
                 .clickable(role = Role.Button, onClickLabel = "Remove ${f.label}") { state.remove(f) },
             contentAlignment = Alignment.Center,
-        ) { GoyoIcon(Lucide.X, "Remove ${f.label.ifBlank { "field" }}", size = 16.dp, tint = c.mutedForeground) }
+        ) { GoyoIcon(GoyoIcons.Close, "Remove ${f.label.ifBlank { "field" }}", size = 16.dp, tint = c.mutedForeground) }
     }
     Hairline()
 }
@@ -419,7 +419,7 @@ private fun GroupRow(state: MemoEditorState, g: EditEntry.Group, modifier: Modif
                 .size(GoyoDimens.targetMin)
                 .clickable(role = Role.Button, onClickLabel = "Ungroup") { state.ungroup(g) },
             contentAlignment = Alignment.Center,
-        ) { GoyoIcon(Lucide.X, "Ungroup ${g.name}", size = 16.dp, tint = c.mutedForeground) }
+        ) { GoyoIcon(GoyoIcons.Close, "Ungroup ${g.name}", size = 16.dp, tint = c.mutedForeground) }
     }
     Hairline()
 }
@@ -527,7 +527,7 @@ private fun LineEditor(state: MemoEditorState, line: EditLine, placeholder: Bool
                     .size(GoyoDimens.targetMin)
                     .clickable(role = Role.Checkbox, onClickLabel = if (line.done) "Untick" else "Tick") { line.done = !line.done },
                 contentAlignment = Alignment.Center,
-            ) { GoyoIcon(if (line.done) Lucide.CircleCheck else Lucide.Circle, if (line.done) "Done" else "Not done", size = 20.dp, tint = c.foreground) }
+            ) { GoyoIcon(if (line.done) GoyoIcons.Done else GoyoIcons.NotDone, if (line.done) "Done" else "Not done", size = 20.dp, tint = c.foreground) }
         }
         BasicTextField(
             value = line.value,

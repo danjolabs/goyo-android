@@ -45,7 +45,7 @@ import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.navigation.OpenRequest
 import com.danjolabs.goyo.ui.components.SectionLabel
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
@@ -123,7 +123,7 @@ private fun SearchBar(query: String, onChange: (String) -> Unit, onBack: () -> U
             .border(1.5.dp, c.foreground, CircleShape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconTarget(Lucide.ArrowLeft, "Back", onBack)
+        IconTarget(GoyoIcons.Back, "Back", onBack)
         BasicTextField(
             query, onChange,
             modifier.weight(1f),
@@ -138,7 +138,7 @@ private fun SearchBar(query: String, onChange: (String) -> Unit, onBack: () -> U
                 }
             },
         )
-        IconTarget(Lucide.X, if (query.isEmpty()) "Close search" else "Clear", { if (query.isEmpty()) onBack() else onChange("") })
+        IconTarget(GoyoIcons.Close, if (query.isEmpty()) "Close search" else "Clear", { if (query.isEmpty()) onBack() else onChange("") })
     }
 }
 
@@ -164,7 +164,7 @@ private fun EverywhereRow(query: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        GoyoIcon(Lucide.Search, null, size = 16.dp, tint = c.mutedForeground)
+        GoyoIcon(GoyoIcons.Search, null, size = 16.dp, tint = c.mutedForeground)
         Text("Search everywhere for “$query”", style = Goyo.type.label, color = c.mutedForeground, maxLines = 1)
     }
 }

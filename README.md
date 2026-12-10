@@ -16,7 +16,7 @@ Today's date on the canvas is Thu 3 Dec 2026. `GoyoStore.CanvasClock` pins the a
 | Path | What |
 | --- | --- |
 | `ui/theme` | Tokens: `Goyo.colors`, `Goyo.type`, `GoyoDimens`. Pretendard is bundled in `res/font`. |
-| `ui/icons/Lucide.kt` | Lucide icons generated from the canvas by `tools/gen_icons.py`. Don't edit it by hand. Put extra icons in your own file. |
+| `ui/icons/GoyoIcons.kt` | Every icon the app draws, by meaning (`GoyoIcons.Delete`): Material Symbols Rounded (weight 400) kept as `res/drawable/ic_*.xml`. Choose icons there, not at call sites; its comment says how to add one. |
 | `ui/components` | Shared pieces: `PageHeader` (☰ · title · search), `SelectionHeader` + `SelectionBar` + `Selection` (multi-select), `BackHeader`, `BottomNav` (with `CountBadge`), `DestinationScaffold`, `PageScaffold`, `CompactRow`, `SwipeRow`, `GoyoMenu*`, `GoyoTabs`, `GoyoChip`, `PersonaDot`, `SectionLabel`, `AddRow` + `InlineAddState` + `KeyboardBar`, `TitleBodyEditor`, `Toast`/`Toaster`, `PagerDots`, `BottomBar`, `SplitButton`, `GoyoButton`, `GoyoIconButton`, `GoyoTextField`, `GoyoSwitch` |
 | `app` | The shell: `GoyoApp` provides the store, the navigator and the toaster, and shows Settings, search, Trash and the ☰ drawer (`Drawer.kt`) over the destinations. Landing is Today (`Destination.Overview`). |
 | `navigation` | The contract between the shell and the screens: `Destination`, `OpenRequest`, `AppNavigator`. |

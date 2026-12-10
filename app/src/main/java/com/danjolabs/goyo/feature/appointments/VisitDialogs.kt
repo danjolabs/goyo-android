@@ -46,7 +46,7 @@ import com.danjolabs.goyo.ui.components.GoyoButton
 import com.danjolabs.goyo.ui.components.GoyoChip
 import com.danjolabs.goyo.ui.components.GoyoIconButton
 import com.danjolabs.goyo.ui.components.GoyoTextField
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import java.time.Duration
@@ -310,7 +310,7 @@ private fun TimeRow(
             )
         }
         Spacer(Modifier.weight(1f))
-        if (start != null) GoyoIconButton(Lucide.X, "Clear Time", onClear, emphasis = false)
+        if (start != null) GoyoIconButton(GoyoIcons.Close, "Clear Time", onClear, emphasis = false)
     }
 }
 
@@ -340,7 +340,7 @@ internal fun FieldRow(label: String, value: String, muted: Boolean = false, onCl
     ) {
         Text(label, Modifier.width(56.dp), style = Goyo.type.label, color = c.mutedForeground)
         Text(value, Modifier.weight(1f), style = Goyo.type.control, color = if (muted) c.mutedForeground else c.foreground)
-        if (onClear != null) GoyoIconButton(Lucide.X, "Clear $label", onClear, emphasis = false)
+        if (onClear != null) GoyoIconButton(GoyoIcons.Close, "Clear $label", onClear, emphasis = false)
     }
 }
 

@@ -36,7 +36,7 @@ import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.components.PageScaffold
 import com.danjolabs.goyo.ui.components.SectionLabel
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
@@ -131,7 +131,7 @@ private fun SettingsCard(section: String, rows: List<Setting>) {
                     Text(r.title, style = Goyo.type.control, color = if (r.destructive) c.destructive else c.foreground)
                     if (r.sub != null) Text(r.sub, style = Goyo.type.rowMeta, color = c.mutedForeground)
                 }
-                if (r.chevron) GoyoIcon(Lucide.ChevronRight, null, size = 18.dp, tint = c.mutedForeground)
+                if (r.chevron) GoyoIcon(GoyoIcons.Next, null, size = 18.dp, tint = c.mutedForeground)
             }
         }
     }

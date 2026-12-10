@@ -32,7 +32,7 @@ import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.HGap
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.components.PersonaDot
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
@@ -84,12 +84,12 @@ fun TaskRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val icon = when {
-                picked == true -> Lucide.SquareCheck
-                picked == false -> Lucide.Square
+                picked == true -> GoyoIcons.Checked
+                picked == false -> GoyoIcons.Unchecked
                 else -> when (kind) {
-                    TaskRowKind.Open -> Lucide.Circle
-                TaskRowKind.Done -> Lucide.CircleCheck
-                    TaskRowKind.Archived -> Lucide.Archive
+                    TaskRowKind.Open -> GoyoIcons.NotDone
+                TaskRowKind.Done -> GoyoIcons.Done
+                    TaskRowKind.Archived -> GoyoIcons.Archive
                 }
             }
             val label = if (picked != null) (if (picked) "Unselect" else "Select") else when (kind) {

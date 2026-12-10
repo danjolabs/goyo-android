@@ -59,7 +59,7 @@ import com.danjolabs.goyo.data.Task
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.components.PersonaDot
-import com.danjolabs.goyo.ui.icons.Lucide
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import java.time.LocalDate
@@ -512,7 +512,7 @@ private fun TaskMark(task: Task, onClick: () -> Unit, modifier: Modifier = Modif
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        GoyoIcon(if (done) Lucide.CircleCheck else Lucide.Circle, null, size = 13.dp, tint = c.mutedForeground)
+        GoyoIcon(if (done) GoyoIcons.Done else GoyoIcons.NotDone, null, size = 13.dp, tint = c.mutedForeground)
         Text(
             task.title,
             Modifier.weight(1f, fill = false),
