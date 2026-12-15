@@ -4,7 +4,7 @@ Jetpack Compose prototype of Goyo's mobile screens: Inbox, Tasks, Today (`featur
 
 ## Design source
 
-The design lives in the `goyo` repo on the `prototype/main` branch. This build follows `d215565` (review fixes) and `1989424` (mobile navigation and multi-select); both build on `843f3fe` and haven't been merged with each other yet:
+The design lives in the `goyo-spec` repo on the `prototype/main` branch. This build follows `d215565` (review fixes) and `1989424` (mobile navigation and multi-select); both build on `843f3fe` and haven't been merged with each other yet:
 - `design/web-canvas.html` is the only design source. Use the **mobile** frames only. Frame ids look like `02-mobile-list-a`.
 - `design/README.md`, "Decisions made for this pass", explains each decision.
 - `design/tokens.css` holds the tokens. They are mirrored in `ui/theme`.
