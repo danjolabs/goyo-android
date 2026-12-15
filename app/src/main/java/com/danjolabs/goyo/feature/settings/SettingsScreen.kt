@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.danjolabs.goyo.BuildConfig
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.ConfirmDialog
@@ -45,9 +46,11 @@ import com.danjolabs.goyo.ui.theme.GoyoDimens
  * Sections Account, Organise, Appearance, Data and About. Most rows are placeholders in this prototype, drawn faint
  * ([Setting.unavailable]); Data has Load sample data and Clear all data, each behind a confirm dialog. Trash is in
  * the drawer.
+ *
+ * [version] is shown under About; tests pin it, as its commit hash changes with every build.
  */
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, version: String = BuildConfig.VERSION_LABEL) {
     val store = LocalGoyoStore.current
     var confirm by remember { mutableStateOf<Confirm?>(null) }
     BackHandler(onBack = onBack)
@@ -70,7 +73,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     },
                 ),
             )
-            SettingsCard("About", listOf(Setting("Version", "0.1.0", chevron = false)))
+            SettingsCard("About", listOf(Setting("Version", version, chevron = false)))
         }
     }
     when (confirm) {

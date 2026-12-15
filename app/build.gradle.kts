@@ -16,6 +16,42 @@ val keystoreProperties = Properties().apply {
     }
 }
 
+/** major * 10000 + minor * 100 + patch, so each part has two digits and later versions always get a higher code. */
+fun versionCodeOf(versionName: String): Int {
+    val parts = Regex("""(\d+)\.(\d+)\.(\d+)""").matchEntire(versionName)?.destructured?.toList()?.map { it.toInt() }
+        ?: throw GradleException("versionName \"$versionName\" isn't major.minor.patch, such as 0.0.1.")
+    if (parts.any { it > 99 }) throw GradleException("versionName \"$versionName\" has a part over 99.")
+    val (major, minor, patch) = parts
+    val code = major * 10000 + minor * 100 + patch
+    if (code < 1) throw GradleException("versionName \"$versionName\" gives versionCode 0, which Android doesn't accept.")
+    return code
+}
+
+val gitDescribe = providers.exec {
+    commandLine("git", "describe", "--tags", "--long", "--match", "v*", "--abbrev=7", "--dirty")
+    isIgnoreExitValue = true
+}
+// Not a git checkout, no v* tag, or no git at all (which throws), mustn't stop the build.
+val describe = runCatching {
+    gitDescribe.standardOutput.asText.get().trim().takeIf { gitDescribe.result.get().exitValue == 0 }
+}.getOrNull()
+
+/**
+ * The version people read: `0.0.1+<hash>` at a release tag, and `0.0.2-dev.<N>+<hash>` N commits after it.
+ * Nobody knows the next bump yet, so the next patch is assumed: it still sorts above the release and below any real next one.
+ */
+fun versionLabel(versionName: String): String {
+    val match = describe?.let { Regex("""v(\d+)\.(\d+)\.(\d+)-(\d+)-g([0-9a-f]+)(-dirty)?""").matchEntire(it) }
+        ?: return "$versionName+unknown"
+    val (major, minor, patch, ahead, hash) = match.destructured
+    val tagged = "$major.$minor.$patch"
+    if (tagged != versionName) {
+        logger.warn("The latest tag v$tagged doesn't match versionName \"$versionName\"; the version file and the tags have drifted apart.")
+    }
+    val build = hash + match.groupValues[6]
+    return if (ahead == "0") "$tagged+$build" else "$major.$minor.${patch.toInt() + 1}-dev.$ahead+$build"
+}
+
 android {
     namespace = "com.danjolabs.goyo"
     compileSdk {
@@ -26,8 +62,9 @@ android {
         applicationId = "com.danjolabs.goyo"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionName = "0.0.1"
+        versionCode = versionCodeOf(versionName!!)
+        buildConfigField("String", "VERSION_LABEL", "\"${versionLabel(versionName!!)}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -63,6 +100,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
     testOptions {
