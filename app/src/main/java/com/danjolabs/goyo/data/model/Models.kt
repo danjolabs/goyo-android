@@ -11,7 +11,7 @@ import java.time.ZonedDateTime
 const val TITLE_MAX_LENGTH = 255
 
 /*
- * The prototype's model, after quite-task-tracker/docs/concept.md and goyo docs/functional-spec.md.
+ * The prototype's model, after quite-task-tracker/docs/concept.md and goyo-spec spec/functional-spec.md.
  * Everything lives in memory (GoyoStore) and is saved to one JSON file (GoyoPersistence). There is no sync.
  *
  * Ownership while the screens are built in parallel:
