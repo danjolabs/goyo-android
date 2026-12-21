@@ -10,6 +10,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import com.danjolabs.goyo.app.GoyoApp
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.screenshot.PHONE
@@ -18,6 +23,7 @@ import com.danjolabs.goyo.screenshot.setGoyo
 import com.danjolabs.goyo.ui.components.NewItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -96,6 +102,16 @@ class ListScreensTest {
         rule.onNodeWithText("Wi-Fi password at the studio").performTouchInput { longClick() }
         rule.onNodeWithText("1 selected").assertExists()
         rule.onNodeWithContentDescription("New").assertDoesNotExist()
+    }
+
+    @Test fun theLastRowScrollsClearOfTheNewButton() {
+        app(Destination.Memos)
+        val last = (store.memos.pinned + store.memos.others).last().title
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText(last))
+        rule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        val row = rule.onNodeWithText(last).getUnclippedBoundsInRoot()
+        val fab = rule.onNodeWithContentDescription("New").getUnclippedBoundsInRoot()
+        assertTrue("${row.bottom} > ${fab.top}", row.bottom <= fab.top)
     }
 
     @Test fun newButtonHidesWhileTypingInTheAddRow() {

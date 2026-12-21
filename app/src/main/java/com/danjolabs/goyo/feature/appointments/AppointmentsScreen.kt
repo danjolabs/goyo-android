@@ -49,6 +49,7 @@ import com.danjolabs.goyo.feature.tasks.TaskFilterBar
 import com.danjolabs.goyo.ui.components.AddRow
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.NewItemFab
+import com.danjolabs.goyo.ui.components.FabClearance
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.ui.components.DestinationScaffold
 import com.danjolabs.goyo.ui.components.GoyoIcon
@@ -145,6 +146,7 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
         AddRowList(
             "Add category", catAdding, listState,
             Modifier.fillMaxWidth().weight(1f).finishAddOnTapOutside(groupAdding),
+            bottomPadding = FabClearance,
         ) {
             if (cats.isEmpty() && !catAdding.editing) {
                 item(key = "empty") { EmptyListMessage(if (filter == null) "No appointments yet" else "No appointments for this persona") }

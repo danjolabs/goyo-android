@@ -3,6 +3,7 @@ package com.danjolabs.goyo.ui.components
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
@@ -182,7 +184,7 @@ fun AddRow(label: String, state: InlineAddState, modifier: Modifier = Modifier, 
             placeholder = placeholder,
             bordered = false,
             maxLength = com.danjolabs.goyo.data.model.TITLE_MAX_LENGTH,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(end = 16.dp, top = 12.dp, bottom = 12.dp),
+            contentPadding = PaddingValues(end = 16.dp, top = 12.dp, bottom = 12.dp),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { state.commit() }),
         )
@@ -278,6 +280,7 @@ fun TitleBodyEditor(
  * drawn pinned to the list's bottom edge instead, just above the bottom nav, so a long list needn't be scrolled to
  * its end. [content] is the list's own items; the add row comes after them. [showAddRow] false leaves it out
  * (multi-select). [animateAddRow] slides the row with [LazyItemScope.animateItem] as rows above it come and go.
+ * [bottomPadding] lets the end of the list scroll clear of a floating button.
  *
  * While [state] edits, the row stays where editing started, so its text field (and the keyboard) isn't torn down
  * when the list moves under it.
@@ -290,6 +293,7 @@ fun AddRowList(
     modifier: Modifier = Modifier,
     showAddRow: Boolean = true,
     animateAddRow: Boolean = false,
+    bottomPadding: Dp = 0.dp,
     content: LazyListScope.() -> Unit,
 ) {
     val below by remember(listState) {
@@ -304,7 +308,7 @@ fun AddRowList(
     val atEditStart = remember(state.editing) { below }
     val pinned = showAddRow && if (state.editing) atEditStart else below
     Box(modifier.finishAddOnTapOutside(state)) {
-        LazyColumn(Modifier.fillMaxSize(), state = listState) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = bottomPadding)) {
             content()
             if (showAddRow) {
                 item(key = ADD_ROW_KEY, contentType = "add") {

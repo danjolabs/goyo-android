@@ -3,6 +3,7 @@ package com.danjolabs.goyo.feature.inbox
 import com.danjolabs.goyo.ui.components.EmptyListMessage
 import com.danjolabs.goyo.ui.components.EditDeleteSwipe
 import com.danjolabs.goyo.ui.components.NewItemFab
+import com.danjolabs.goyo.ui.components.FabClearance
 import com.danjolabs.goyo.data.model.Memo
 import com.danjolabs.goyo.ui.components.jsonSaver
 import com.danjolabs.goyo.data.model.Id
@@ -177,7 +178,7 @@ internal fun InboxList(
         fab = { NewItemFab(visible = !selecting && !adding.editing) },
     ) {
         val rows = store.inbox.items
-        AddRowList("Add item", adding, listState, Modifier.weight(1f), showAddRow = !selecting) {
+        AddRowList("Add item", adding, listState, Modifier.weight(1f), showAddRow = !selecting, bottomPadding = FabClearance) {
             if (rows.isEmpty() && !adding.editing) item(key = "empty") { EmptyListMessage("Nothing to triage") }
             items(rows, key = { it.id }) { item ->
                 InboxRow(

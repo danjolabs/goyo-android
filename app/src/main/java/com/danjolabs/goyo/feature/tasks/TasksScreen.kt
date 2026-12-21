@@ -2,6 +2,7 @@ package com.danjolabs.goyo.feature.tasks
 
 import com.danjolabs.goyo.ui.components.EmptyListMessage
 import com.danjolabs.goyo.ui.components.NewItemFab
+import com.danjolabs.goyo.ui.components.FabClearance
 import com.danjolabs.goyo.ui.components.moveActions
 import com.danjolabs.goyo.ui.components.neighbours
 import com.danjolabs.goyo.data.model.Id
@@ -211,6 +212,7 @@ private fun TaskTabPage(
     AddRowList(
         addLabel, add, listState, Modifier.fillMaxSize(),
         showAddRow = tab.adds && !selecting, animateAddRow = true,
+        bottomPadding = FabClearance,
     ) {
         groups.forEach { group ->
             if (group.label != null) {

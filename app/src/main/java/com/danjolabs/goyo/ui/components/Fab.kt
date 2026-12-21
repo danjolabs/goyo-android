@@ -155,4 +155,7 @@ private fun FabCircle(icon: ImageVector, label: String, size: Dp, click: Modifie
 }
 
 private val FAB_MARGIN = 16.dp
+
+/** The height a [GoyoFab] takes from the bottom of the content, margin included. */
+val FabClearance: Dp = GoyoDimens.targetMin + FAB_MARGIN * 2
 private val FAN_SIZE = 40.dp
