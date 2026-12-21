@@ -58,7 +58,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -90,11 +89,9 @@ import com.danjolabs.goyo.ui.theme.GoyoDimens
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
-private val TREE_TABS = listOf("Tree", "Gantt (P2)")
-
 /**
  * The tree editor (`03-mobile-tree-editor-a`, `03-mobile-drag-*`): full screen with no bottom nav. Header chips for
- * the tree's persona, deadline and progress; a Tree tab with plain subtask rows, ↓ arrows between the members
+ * the tree's persona, deadline and progress; plain subtask rows, ↓ arrows between the members
  * of a sequence, "+ Add subtask", and long-press drag to reorder or sequence (see [Sequences]).
  */
 @Composable
@@ -103,7 +100,6 @@ fun TaskTreeScreen(taskId: Id, onBack: () -> Unit) {
     val task = store.tasks.get(taskId) ?: return
     val toaster = LocalToaster.current
     val today = store.today()
-    var tab by rememberSaveable { mutableStateOf(0) }
     var selected by rememberSaveable { mutableStateOf<Id?>(null) }
     var menu by remember { mutableStateOf<String?>(null) }
     val add = rememberInlineAddState { store.tasks.addSubtask(taskId, it) }
@@ -147,15 +143,7 @@ fun TaskTreeScreen(taskId: Id, onBack: () -> Unit) {
         // A tap anywhere below the header, outside the subtask add row, finishes adding.
         Column(Modifier.weight(1f).fillMaxWidth().finishAddOnTapOutside(add)) {
             TreeToolbar(task, menu, { menu = it })
-            TreeTabs(tab) { tab = it }
-            if (tab == 0) {
-                TreeBody(task, selected, { selected = it }) { AddRow("Add subtask", add) }
-            } else {
-                Text(
-                    "The Gantt view comes in a later pass.", Modifier.fillMaxWidth().padding(24.dp),
-                    style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center,
-                )
-            }
+            TreeBody(task, selected, { selected = it }) { AddRow("Add subtask", add) }
         }
     }
 }
@@ -226,33 +214,6 @@ private fun TreeToolbar(task: Task, menu: String?, onMenu: (String?) -> Unit) {
             }
         }
         task.progress?.let { GoyoChip("$it done", false, {}) }
-    }
-    Hairline()
-}
-
-/** `.tabs` (mobile): left-aligned tabs with a 2 px underline under the selected one. */
-@Composable
-private fun TreeTabs(selected: Int, onSelect: (Int) -> Unit) {
-    val c = Goyo.colors
-    Row(Modifier.fillMaxWidth()) {
-        TREE_TABS.forEachIndexed { i, label ->
-            val on = i == selected
-            Box(
-                Modifier
-                    .drawBehind {
-                        val h = 2.dp.toPx()
-                        if (on) drawRect(c.foreground, topLeft = Offset(0f, size.height - h), size = Size(size.width, h))
-                    }
-                    .clickable(role = Role.Tab) { onSelect(i) }
-                    .padding(10.dp), // `.frame.mobile .tab`: 10 px all round, 40 tall
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label, style = Goyo.type.button.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
-                    color = if (on) c.foreground else c.mutedForeground,
-                )
-            }
-        }
     }
     Hairline()
 }
