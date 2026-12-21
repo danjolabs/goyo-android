@@ -47,6 +47,16 @@ class WidgetContentTest {
         onNode(hasText("Nothing to triage")).assertExists()
     }
 
+    @Test fun tasksShowSectionsAndACompleteButtonPerTask() = runGlanceAppWidgetUnitTest {
+        store.tasks.add("Renew passport", deadline = today.minusDays(1))
+        store.tasks.add("Send invoice", deadline = today)
+        setAppWidgetSize(DpSize(300.dp, 250.dp))
+        setContext(context)
+        provideComposable { TasksWidgetContent(store) }
+        onNode(hasText("Overdue · 1")).assertExists()
+        onNode(hasText("Today")).assertExists()
+        onNode(hasContentDescription("Complete Send invoice")).assertExists()
+    }
 
 
 
@@ -54,5 +64,12 @@ class WidgetContentTest {
     private val app get() = context as GoyoApplication
     private val dataFile get() = File(context.filesDir, GoyoPersistence.FILE_NAME)
 
+    @Test fun completingATaskSavesIt() = runBlocking {
+        val task = app.store.tasks.add("Send invoice", deadline = app.store.today())
+        CompleteTaskAction().onAction(context, glanceId, actionParametersOf(CompleteTaskAction.TaskId to task.id))
+        assertNotNull(app.store.tasks.get(task.id)!!.completedAt)
+        val saved = GoyoPersistence(dataFile).load()!!
+        assertNotNull(saved.tasks.single { it.id == task.id }.completedAt)
+    }
 
 }

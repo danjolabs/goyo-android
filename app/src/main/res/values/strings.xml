@@ -2,4 +2,6 @@
     <string name="app_name">Goyo</string>
     <string name="widget_inbox_label">Inbox</string>
     <string name="widget_inbox_description">The newest inbox items, and a button to capture one</string>
+    <string name="widget_tasks_label">Tasks</string>
+    <string name="widget_tasks_description">Overdue and due tasks, ticked off right on the home screen</string>
 </resources>
