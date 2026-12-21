@@ -108,6 +108,12 @@ android {
     }
 }
 
+// goyo-<label>-<build type>.apk, so a file says which commit it came from; a clean build of a release tag drops the
+// hash, as the version alone names it.
+base {
+    archivesName = "goyo-" + versionLabel(android.defaultConfig.versionName!!).replace(Regex("""^(\d+\.\d+\.\d+)\+[0-9a-f]+$"""), "$1")
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
