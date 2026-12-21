@@ -2,20 +2,13 @@ package com.danjolabs.goyo.feature.overview
 
 import com.danjolabs.goyo.data.model.Id
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -24,23 +17,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.model.AppointmentGroup
@@ -48,7 +36,7 @@ import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.feature.appointments.personaColor
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.ui.components.DestinationScaffold
-import com.danjolabs.goyo.ui.components.GoyoIcon
+import com.danjolabs.goyo.ui.components.GoyoFab
 import com.danjolabs.goyo.ui.components.GoyoIconButton
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.LocalToaster
@@ -172,34 +160,8 @@ fun OverviewScreen(state: OverviewState = rememberOverviewState()) {
                     }
                 }
             }
-            CarouselFab(visible = !state.carouselOpen, onClick = { state.carouselOpen = true })
+            GoyoFab(GoyoIcons.Carousel, OPEN_CAROUSEL, visible = !state.carouselOpen, onClick = { state.carouselOpen = true })
         }
-    }
-}
-
-/**
- * The floating button at the bottom right that opens the Tasks · Inbox carousel while it is closed. 48 round,
- * on the background with a hairline border and a soft shadow, so it stays secondary to the nav's Today button.
- */
-@Composable
-private fun BoxScope.CarouselFab(visible: Boolean, onClick: () -> Unit) {
-    val c = Goyo.colors
-    AnimatedVisibility(
-        visible,
-        Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        enter = fadeIn() + scaleIn(),
-        exit = fadeOut() + scaleOut(),
-    ) {
-        Box(
-            Modifier
-                .size(GoyoDimens.targetMin)
-                .shadow(4.dp, CircleShape)
-                .clip(CircleShape)
-                .background(c.background)
-                .border(GoyoDimens.hairline, c.border, CircleShape)
-                .clickable(role = Role.Button, onClickLabel = OPEN_CAROUSEL, onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) { GoyoIcon(GoyoIcons.Carousel, OPEN_CAROUSEL, tint = c.foreground) }
     }
 }
 
