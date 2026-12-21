@@ -47,11 +47,11 @@ class WidgetListsTest {
         assertEquals(listOf("Eye check", "Dentist"), rows.map { it.group.title })
     }
 
-    @Test fun memosArePinnedOnly() {
-        val a = store.memos.addFromText("Wi-Fi", "pw: 1234")
+    @Test fun memosAreAllOfThemPinnedFirst() {
         store.memos.addFromText("Unpinned", "")
+        val a = store.memos.addFromText("Wi-Fi", "pw: 1234")
         store.memos.togglePin(a.id)
-        assertEquals(listOf("Wi-Fi"), WidgetLists.memos(store).map { it.title })
+        assertEquals(listOf("Wi-Fi", "Unpinned"), WidgetLists.memos(store).map { it.title })
     }
 
     @Test fun nextChangeIsMidnightOrTheNextAppointmentToPass() {

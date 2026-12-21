@@ -36,7 +36,7 @@ object WidgetLists {
             .take(MAX_ROWS)
     }
 
-    fun memos(store: GoyoStore): List<Memo> = store.memos.pinned.take(MAX_ROWS)
+    fun memos(store: GoyoStore): List<Memo> = (store.memos.pinned + store.memos.others).take(MAX_ROWS)
 
     /**
      * The next moment after [now] at which a widget's rows change by themselves, with no edit: midnight (tasks

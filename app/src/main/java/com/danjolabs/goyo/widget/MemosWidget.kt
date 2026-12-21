@@ -26,7 +26,7 @@ import com.danjolabs.goyo.ui.icons.GoyoIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Pinned memos: tapping one copies it all, the arrow opens it. */
+/** Memos, in the Memos list's order: tapping one copies it all, the arrow opens it. */
 class MemosWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val store = context.goyo.store
@@ -73,7 +73,7 @@ internal fun MemosWidgetContent(store: GoyoStore) {
         open = context.open(DeepLink(Destination.Memos)),
     ) {
         if (rows.isEmpty()) {
-            EmptyMessage("No pinned memos", GlanceModifier.defaultWeight())
+            EmptyMessage("No memos", GlanceModifier.defaultWeight())
         } else {
             LazyColumn(GlanceModifier.defaultWeight()) {
                 items(rows, itemId = { it.id.hashCode().toLong() }) { memo ->

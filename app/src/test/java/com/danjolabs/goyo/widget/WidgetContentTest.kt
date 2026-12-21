@@ -29,7 +29,7 @@ class WidgetContentTest {
     private val store = GoyoStore.empty(GoyoStore.CanvasClock)
     private val today = LocalDate.of(2026, 12, 3)
 
-    @Test fun inboxShowsTheCountItemsAndAddItem() = runGlanceAppWidgetUnitTest {
+    @Test fun inboxShowsTheCountAndItems() = runGlanceAppWidgetUnitTest {
         store.inbox.add("Buy stamps")
         store.inbox.add("Call the dentist")
         setAppWidgetSize(DpSize(300.dp, 250.dp))
@@ -38,7 +38,7 @@ class WidgetContentTest {
         onNode(hasText("Inbox")).assertExists()
         onNode(hasText("2")).assertExists()
         onNode(hasText("Call the dentist")).assertExists()
-        onNode(hasText("Add item")).assertExists()
+        onNode(hasText("Add item")).assertDoesNotExist()
     }
 
     @Test fun emptyInbox() = runGlanceAppWidgetUnitTest {
@@ -71,9 +71,8 @@ class WidgetContentTest {
         onNode(hasText("Fri 4 Dec · 15:00")).assertExists()
     }
 
-    @Test fun memosShowPinnedOnesWithAnOpenButton() = runGlanceAppWidgetUnitTest {
-        val memo = store.memos.addFromText("Wi-Fi", "pw: 1234")
-        store.memos.togglePin(memo.id)
+    @Test fun memosShowEveryMemoWithAnOpenButton() = runGlanceAppWidgetUnitTest {
+        store.memos.addFromText("Wi-Fi", "pw: 1234")
         setAppWidgetSize(DpSize(300.dp, 250.dp))
         setContext(context)
         provideComposable { MemosWidgetContent(store) }
