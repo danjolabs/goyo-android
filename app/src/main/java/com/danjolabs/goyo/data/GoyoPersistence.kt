@@ -281,7 +281,7 @@ class GoyoPersistence(
 /**
  * Saves [store] to [persistence] after it changes: [snapshotFlow] watches [GoyoStore.toData], waits for
  * [debounceMillis] of quiet, then writes on [Dispatchers.IO]. Its scope outlives the screen, so a save started in
- * onStop finishes even if the activity is going away.
+ * onStop finishes even if the activity is going away. [onSaved] runs after each write that changed the file.
  */
 @OptIn(FlowPreview::class)
 class StoreAutoSaver(
@@ -289,6 +289,7 @@ class StoreAutoSaver(
     private val persistence: GoyoPersistence,
     private val debounceMillis: Long = 500,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+    private val onSaved: suspend () -> Unit = {},
 ) {
     private val mutex = Mutex()
     private var lastSaved: GoyoData? = null
@@ -308,6 +309,12 @@ class StoreAutoSaver(
         scope.launch { write(data) }
     }
 
+    /**
+     * Saves now and returns once the file is written. For changes made where nothing may be left running to save
+     * them later, such as a home-screen widget's action.
+     */
+    suspend fun flush() = write(store.toData())
+
     fun stop() {
         watching?.cancel()
         watching = null
@@ -317,5 +324,6 @@ class StoreAutoSaver(
         if (data == lastSaved) return@withLock
         withContext(Dispatchers.IO) { persistence.save(data) }
         lastSaved = data
+        onSaved()
     }
 }
