@@ -37,7 +37,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,11 +53,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -70,7 +64,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -89,7 +82,7 @@ import kotlin.math.roundToInt
 
 /**
  * The memo editor (`04-mobile-memo-page-c` … `-f`, `memoEditor`): ← Edit, the title, the fields card, and the
- * description edited as rendered text. Cancel and Save sit above the keyboard with the ☑ tool on the left. Save
+ * description edited as plain text. Cancel and Save sit above the keyboard with the ☑ tool on the left. Save
  * waits for a change; ← and Back with changes ask "Discard changes?"; the draft survives rotation.
  */
 @Composable
@@ -129,8 +122,7 @@ internal fun MemoEditorScreen(
             ) {
                 GoyoTextField(
                     state.title, { state.title = it },
-                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp)
-                        .onFocusChanged { if (it.isFocused) state.focusedLine = null },
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp),
                     placeholder = "Title",
                     maxLength = com.danjolabs.goyo.data.model.TITLE_MAX_LENGTH,
                     textStyle = Goyo.type.detailTitle.copy(fontSize = 19.sp),
@@ -379,12 +371,12 @@ private fun FieldRow(state: MemoEditorState, f: EditField, sub: Boolean, modifie
     ) {
         PlainField(
             f.label, { f.label = it },
-            Modifier.width(if (sub) 82.dp else 96.dp).padding(end = 8.dp).focusFor(state, f.key) { if (it) state.focusedLine = null },
+            Modifier.width(if (sub) 82.dp else 96.dp).padding(end = 8.dp).focusFor(state, f.key),
             MemoType.fieldKey.copy(color = c.mutedForeground), "Label",
         )
         PlainField(
             f.value, { f.value = it },
-            Modifier.weight(1f).onFocusChanged { if (it.isFocused) state.focusedLine = null },
+            Modifier.weight(1f),
             Goyo.type.label.copy(color = c.foreground), "Value",
         )
         Box(
@@ -409,7 +401,7 @@ private fun GroupRow(state: MemoEditorState, g: EditEntry.Group, modifier: Modif
     ) {
         PlainField(
             g.name, { g.name = it },
-            Modifier.weight(1f).focusFor(state, g.key) { focused = it; if (it) state.focusedLine = null },
+            Modifier.weight(1f).focusFor(state, g.key) { focused = it },
             if (focused) Goyo.type.label.copy(color = c.foreground) else MemoType.group.copy(color = c.mutedForeground),
             "Group name",
         )
@@ -471,92 +463,39 @@ private fun Lift(label: String, value: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * `.dedit`: the description as rendered text in a box with a 1.5 px foreground border. Text lines, checkbox lines
- * (tap the circle to tick) and gaps (an empty line). Enter starts a new line; Backspace at a line's start turns a
- * checkbox back into text, or joins the line to the one above.
+ * `.dedit`: the description as plain text in a box with a 1.5 px foreground border. A checkbox line reads
+ * `- [ ] …` / `- [x] …` and a gap is an empty line; the memo page shows them as checkboxes and space.
  */
 @Composable
 private fun DescriptionEditor(state: MemoEditorState, modifier: Modifier) {
     val c = Goyo.colors
     val shape = RoundedCornerShape(GoyoDimens.radiusLg)
-    Column(
+    val requester = remember { FocusRequester() }
+    val style = MemoType.desc.copy(color = c.foreground)
+    Box(
         modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
             .border(1.5.dp, c.foreground, shape)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                state.lines.lastOrNull()?.let { state.focusTarget = FocusTarget(it.key, it.value.text.length) }
+                state.description = state.description.copy(selection = TextRange(state.description.text.length))
+                requester.requestFocus()
             }
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        val only = state.lines.singleOrNull()
-        state.lines.forEach { line ->
-            key(line.key) { LineEditor(state, line, placeholder = line === only && !line.check) }
-        }
-    }
-}
-
-@Composable
-private fun LineEditor(state: MemoEditorState, line: EditLine, placeholder: Boolean) {
-    val c = Goyo.colors
-    val focused = state.focusedLine == line.key
-    val gap = !line.check && line.value.text.isEmpty() && !focused && !placeholder
-    val latest by rememberUpdatedState(line)
-    val requester = remember { FocusRequester() }
-    val target = state.focusTarget
-    LaunchedEffect(target) {
-        if (target?.key == line.key) {
-            line.value = line.value.copy(selection = TextRange(target.caret.coerceIn(0, line.value.text.length)))
-            requester.requestFocus()
-            state.focusTarget = null
-        }
-    }
-    val style = MemoType.desc.copy(
-        color = if (line.check && line.done) c.mutedForeground else c.foreground,
-        textDecoration = if (line.check && line.done) TextDecoration.LineThrough else null,
-    )
-    Row(
-        Modifier.fillMaxWidth().then(if (line.check) Modifier.heightIn(min = 36.dp) else Modifier),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (line.check) {
-            Box(
-                Modifier
-                    .drawnSize(width = 20.dp, height = 20.dp)
-                    .size(GoyoDimens.targetMin)
-                    .clickable(role = Role.Checkbox, onClickLabel = if (line.done) "Untick" else "Tick") { line.done = !line.done },
-                contentAlignment = Alignment.Center,
-            ) { GoyoIcon(if (line.done) GoyoIcons.Done else GoyoIcons.NotDone, if (line.done) "Done" else "Not done", size = 20.dp, tint = c.foreground) }
-        }
         BasicTextField(
-            value = line.value,
-            onValueChange = { state.onLineChange(latest, it) },
+            value = state.description,
+            onValueChange = { state.description = it },
             modifier = Modifier
-                .weight(1f)
-                .then(
-                    when {
-                        gap -> Modifier.height(10.dp)
-                        line.check -> Modifier
-                        else -> Modifier.padding(vertical = 6.dp)
-                    },
-                )
+                .fillMaxWidth()
                 .focusRequester(requester)
-                .onFocusChanged {
-                    if (it.isFocused) state.focusedLine = line.key
-                    else if (state.focusedLine == line.key) state.focusedLine = null
-                }
-                .onPreviewKeyEvent { e ->
-                    e.type == KeyEventType.KeyDown && e.key == Key.Backspace &&
-                        line.value.selection.collapsed && line.value.selection.start == 0 &&
-                        state.onBackspaceAtStart(latest)
-                },
+                .onFocusChanged { state.descriptionFocused = it.isFocused },
             textStyle = style,
             cursorBrush = SolidColor(c.foreground),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             decorationBox = { inner ->
                 Box {
-                    if (placeholder && line.value.text.isEmpty()) Text("Description", style = style.copy(color = c.mutedForeground))
+                    if (state.description.text.isEmpty()) Text("Description", style = style.copy(color = c.mutedForeground))
                     inner()
                 }
             },

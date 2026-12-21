@@ -4,13 +4,16 @@ import com.danjolabs.goyo.data.model.sampleId
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.feature.memos.EditEntry
 import com.danjolabs.goyo.feature.memos.EditField
 import com.danjolabs.goyo.feature.memos.DropAt
 import com.danjolabs.goyo.feature.memos.EditDrag
-import com.danjolabs.goyo.feature.memos.FocusTarget
 import com.danjolabs.goyo.feature.memos.MemoEditorScreen
 import com.danjolabs.goyo.feature.memos.MemoEditorState
 import com.danjolabs.goyo.feature.memos.MemoList
@@ -78,8 +81,9 @@ class MemoScreenshots {
     @Test fun memoPageD() {
         val state = MemoEditorState(bank)
         rule.setGoyo(store) { MemoEditorScreen(bank, onCancel = {}, onSave = {}, state = state) }
-        val line = state.lines[2]
-        rule.runOnIdle { state.focusTarget = FocusTarget(line.key, line.value.text.length) }
+        rule.onNode(hasSetTextAction() and hasText("Before transfers", substring = true)).requestFocus()
+        // The caret at the end of the third line, "- [ ] OTP card in the drawer", so ☑ is on.
+        rule.runOnIdle { state.description = state.description.copy(selection = TextRange(state.description.text.length)) }
         rule.shoot("04-mobile-memo-page-d")
     }
 

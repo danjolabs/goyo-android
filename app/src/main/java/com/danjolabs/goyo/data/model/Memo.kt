@@ -65,8 +65,7 @@ sealed interface MemoLine {
 }
 
 /**
- * Parses inbox or pasted text into fields and a description, once (spec §6.7). The result is what is stored;
- * the markdown itself is never shown or edited.
+ * Parses inbox or pasted text into fields and a description, once (spec §6.7). The result is what is stored.
  *
  * | Text | Becomes |
  * | --- | --- |
@@ -131,6 +130,22 @@ object MemoParser {
         return Result(fields, tidy(desc))
     }
 
+    /**
+     * A description's own text, as the editor holds it ([MemoText.description]): only checkboxes, text and gaps, so
+     * a `key: value` line stays text. Lines are trimmed and gaps tidied as in [parse].
+     */
+    fun description(text: String): List<MemoLine> = tidy(
+        text.replace("\r\n", "\n").replace('\r', '\n').split('\n').map { raw ->
+            val line = raw.trim()
+            val ck = check.matchEntire(line)
+            when {
+                line.isEmpty() -> MemoLine.Gap
+                ck != null -> MemoLine.Check(ck.groupValues[2].trim(), ck.groupValues[1] != " ")
+                else -> MemoLine.Text(line)
+            }
+        },
+    )
+
     private fun pairOf(s: String): MemoField.Pair? {
         val m = pair.matchEntire(s) ?: return null
         val label = m.groupValues[1].trim()
@@ -160,12 +175,17 @@ object MemoText {
             }
         }
         if (fields.isNotEmpty() && description.isNotEmpty()) append('\n')
-        for (d in description) when (d) {
-            is MemoLine.Text -> append(d.text).append('\n')
-            is MemoLine.Check -> append("- [").append(if (d.done) 'x' else ' ').append("] ").append(d.text).append('\n')
-            MemoLine.Gap -> append('\n')
-        }
+        append(description(description))
     }.trimEnd('\n')
+
+    /** The description alone, one line per [MemoLine]: what the editor shows, read back by [MemoParser.description]. */
+    fun description(lines: List<MemoLine>): String = lines.joinToString("\n") { d ->
+        when (d) {
+            is MemoLine.Text -> d.text
+            is MemoLine.Check -> "- [" + (if (d.done) 'x' else ' ') + "] " + d.text
+            MemoLine.Gap -> ""
+        }
+    }
 }
 
 private val CHECK = Regex("""^[-*+]\s+\[([ xX])]\s?""")

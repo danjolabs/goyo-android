@@ -9,8 +9,8 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.danjolabs.goyo.data.model.Memo
 import com.danjolabs.goyo.data.model.MemoField
-import com.danjolabs.goyo.data.model.MemoLine
 import com.danjolabs.goyo.data.model.MemoParser
+import com.danjolabs.goyo.data.model.MemoText
 import java.util.concurrent.atomic.AtomicLong
 
 private val keys = AtomicLong()
@@ -37,15 +37,6 @@ sealed interface EditEntry {
         var name by mutableStateOf(name)
         val fields = mutableStateListOf<EditField>().also { it.addAll(fields) }
     }
-}
-
-/** A description line in the editor. An empty text line is a gap. */
-@Stable
-class EditLine(text: String, check: Boolean = false, done: Boolean = false) {
-    val key = keys.incrementAndGet()
-    var value by mutableStateOf(TextFieldValue(text))
-    var check by mutableStateOf(check)
-    var done by mutableStateOf(done)
 }
 
 /** Where a dragged field or group lands. */
@@ -78,7 +69,7 @@ data class DropRow(val id: String, val before: DropAt)
 /** What gets focus next, and where its caret goes. */
 data class FocusTarget(val key: Long, val caret: Int = 0)
 
-/** The memo editor's state: the title, the fields card and the description as rendered lines. */
+/** The memo editor's state: the title, the fields card and the description as plain text. */
 @Stable
 class MemoEditorState(memo: Memo, draft: Memo = memo) {
     private val original = memo
@@ -91,23 +82,17 @@ class MemoEditorState(memo: Memo, draft: Memo = memo) {
             }
         }
     }
-    val lines = mutableStateListOf<EditLine>().also { list ->
-        draft.description.forEach { l ->
-            list += when (l) {
-                is MemoLine.Text -> EditLine(l.text)
-                is MemoLine.Check -> EditLine(l.text, check = true, done = l.done)
-                MemoLine.Gap -> EditLine("")
-            }
-        }
-        if (list.isEmpty()) list += EditLine("")
-    }
+    /** The description as text: a checkbox line is `- [ ] …` or `- [x] …`, a gap an empty line. */
+    var description by mutableStateOf(TextFieldValue(MemoText.description(draft.description)))
 
-    /** The description line the caret is in, for the ☑ tool; null while the caret is elsewhere. */
-    var focusedLine by mutableStateOf<Long?>(null)
+    /** Whether the caret is in the description, for the ☑ tool. */
+    var descriptionFocused by mutableStateOf(false)
     var focusTarget by mutableStateOf<FocusTarget?>(null)
     var drag by mutableStateOf<EditDrag?>(null)
 
-    val checkOn: Boolean get() = lines.firstOrNull { it.key == focusedLine }?.check == true
+    /** The ☑ tool is on while every line it would change is a checkbox line. */
+    val checkOn: Boolean
+        get() = descriptionFocused && toolLines().let { ls -> ls.isNotEmpty() && ls.all { CHECK.containsMatchIn(it.text) } }
 
     fun addField() {
         val f = EditField("", "")
@@ -214,51 +199,52 @@ class MemoEditorState(memo: Memo, draft: Memo = memo) {
         return DropAt.Top(entries.size)
     }
 
-    /** The ☑ tool: the current line becomes a checkbox line, or back to text. */
+    /**
+     * The ☑ tool: the caret's line, or the lines a selection covers, become checkbox lines; when they all are already,
+     * they go back to text. Blank lines in a selection stay blank.
+     */
     fun toggleCheckLine() {
-        val l = lines.firstOrNull { it.key == focusedLine } ?: return
-        l.check = !l.check
-        if (!l.check) l.done = false
-        focusTarget = FocusTarget(l.key, l.value.selection.end)
+        if (!descriptionFocused) return
+        val ls = toolLines()
+        if (ls.isEmpty()) return
+        val off = ls.all { CHECK.containsMatchIn(it.text) }
+        var text = description.text
+        var sel = description.selection
+        // From the last line up, so earlier lines' offsets stay put.
+        for (l in ls.asReversed()) {
+            if (off) {
+                val m = CHECK.find(l.text)!!
+                val from = l.start + m.groups[1]!!.range.last + 1
+                val to = l.start + m.range.last + 1
+                text = text.removeRange(from, to)
+                sel = TextRange(removed(sel.start, from, to), removed(sel.end, from, to))
+            } else if (!CHECK.containsMatchIn(l.text)) {
+                val at = l.start + (l.text.length - l.text.trimStart().length)
+                text = text.substring(0, at) + CHECK_PREFIX + text.substring(at)
+                sel = TextRange(inserted(sel.start, at), inserted(sel.end, at))
+            }
+        }
+        description = TextFieldValue(text, sel)
     }
 
-    /** Typing in a line. A newline splits it; the new line keeps the checkbox, unless the line was an empty one. */
-    fun onLineChange(line: EditLine, value: TextFieldValue) {
-        val text = value.text
-        val nl = text.indexOf('\n')
-        if (nl < 0) {
-            line.value = value
-            return
-        }
-        val before = text.substring(0, nl)
-        val after = text.substring(nl + 1).replace("\n", " ")
-        if (line.check && before.isEmpty() && after.isEmpty()) {
-            line.check = false
-            line.done = false
-            line.value = TextFieldValue("")
-            return
-        }
-        line.value = TextFieldValue(before, TextRange(before.length))
-        val next = EditLine(after, check = line.check)
-        lines.add(lines.indexOf(line) + 1, next)
-        focusTarget = FocusTarget(next.key, 0)
-    }
+    private class Line(val start: Int, val text: String)
 
-    /** Backspace at the start of a line: a checkbox turns back into text; text joins the line above. */
-    fun onBackspaceAtStart(line: EditLine): Boolean {
-        if (line.check) {
-            line.check = false
-            line.done = false
-            return true
+    /** The lines [toggleCheckLine] works on: the caret's line, or the non-blank lines a selection touches. */
+    private fun toolLines(): List<Line> {
+        val text = description.text
+        val from = description.selection.min
+        // A selection ending at a line's start doesn't take that line.
+        val to = description.selection.max.let { if (it > from && text[it - 1] == '\n') it - 1 else it }
+        val all = buildList {
+            var start = text.lastIndexOf('\n', from - 1) + 1
+            while (true) {
+                val end = text.indexOf('\n', start).let { if (it < 0) text.length else it }
+                add(Line(start, text.substring(start, end)))
+                if (end >= to || end == text.length) break
+                start = end + 1
+            }
         }
-        val i = lines.indexOf(line)
-        if (i <= 0) return false
-        val prev = lines[i - 1]
-        val join = prev.value.text.length
-        prev.value = TextFieldValue(prev.value.text + line.value.text, TextRange(join))
-        lines.removeAt(i)
-        focusTarget = FocusTarget(prev.key, join)
-        return true
+        return if (all.size == 1) all else all.filter { it.text.isNotBlank() }
     }
 
     /**
@@ -279,7 +265,7 @@ class MemoEditorState(memo: Memo, draft: Memo = memo) {
         private val Json get() = com.danjolabs.goyo.data.GoyoPersistence.JSON
     }
 
-    /** The edited memo. Empty rows are dropped; an empty text line is a gap. */
+    /** The edited memo. Empty rows are dropped; the description is read back from its text. */
     fun toMemo(): Memo {
         fun pair(f: EditField) = MemoField.Pair(f.label.trim(), f.value.trim())
         fun blank(f: EditField) = f.label.isBlank() && f.value.isBlank()
@@ -292,16 +278,23 @@ class MemoEditorState(memo: Memo, draft: Memo = memo) {
                 }
             }
         }
-        val description = MemoParser.tidy(
-            lines.map { l ->
-                val t = l.value.text.trim()
-                when {
-                    l.check -> MemoLine.Check(t, l.done)
-                    t.isEmpty() -> MemoLine.Gap
-                    else -> MemoLine.Text(t)
-                }
-            },
+        return original.copy(
+            title = title.trim().ifEmpty { original.title },
+            fields = fields,
+            description = MemoParser.description(description.text),
         )
-        return original.copy(title = title.trim().ifEmpty { original.title }, fields = fields, description = description)
     }
 }
+
+private const val CHECK_PREFIX = "- [ ] "
+
+/** A checkbox line's marker, as [MemoParser.description] reads it; group 1 is the indent before it. */
+private val CHECK = Regex("""^(\s*)[-*+]\s+\[[ xX]]\s?""")
+
+private fun removed(offset: Int, from: Int, to: Int) = when {
+    offset <= from -> offset
+    offset >= to -> offset - (to - from)
+    else -> from
+}
+
+private fun inserted(offset: Int, at: Int) = if (offset >= at) offset + CHECK_PREFIX.length else offset
