@@ -1,6 +1,7 @@
 package com.danjolabs.goyo.feature.tasks
 
 import com.danjolabs.goyo.ui.components.EmptyListMessage
+import com.danjolabs.goyo.ui.components.NewItemFab
 import com.danjolabs.goyo.ui.components.moveActions
 import com.danjolabs.goyo.ui.components.neighbours
 import com.danjolabs.goyo.data.model.Id
@@ -152,6 +153,7 @@ private fun TaskListScreen(
         },
         keyboardBar = if (add.editing) ({ InlineAddKeyboardBar(add) }) else null,
         bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
+        fab = { NewItemFab(visible = !selecting && !add.editing) },
     ) {
         GoyoTabs(TaskTab.entries.map { it.label }, pager.currentPage, { scope.launch { pager.animateScrollToPage(it) } })
         TaskFilterBar(

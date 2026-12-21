@@ -2,6 +2,7 @@ package com.danjolabs.goyo.feature.memos
 
 import com.danjolabs.goyo.ui.components.EmptyListMessage
 import com.danjolabs.goyo.ui.components.EditDeleteSwipe
+import com.danjolabs.goyo.ui.components.NewItemFab
 import com.danjolabs.goyo.ui.components.moveActions
 import com.danjolabs.goyo.ui.components.neighbours
 import com.danjolabs.goyo.data.model.Id
@@ -153,6 +154,7 @@ internal fun MemoList(
         },
         keyboardBar = if (adding.editing) ({ InlineAddKeyboardBar(adding) }) else null,
         bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
+        fab = { NewItemFab(visible = !selecting && !adding.editing) },
     ) {
         AddRowList("Add memo", adding, listState, Modifier.fillMaxWidth().weight(1f), showAddRow = !selecting) {
             if (memos.isEmpty() && !adding.editing) item(key = "empty") { EmptyListMessage("No memos yet") }

@@ -48,6 +48,7 @@ import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.feature.tasks.TaskFilterBar
 import com.danjolabs.goyo.ui.components.AddRow
 import com.danjolabs.goyo.ui.components.AddRowList
+import com.danjolabs.goyo.ui.components.NewItemFab
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.ui.components.DestinationScaffold
 import com.danjolabs.goyo.ui.components.GoyoIcon
@@ -133,6 +134,7 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
             catAdding.editing -> ({ InlineAddKeyboardBar(catAdding) })
             else -> null
         },
+        fab = { NewItemFab(visible = !groupAdding.editing && !catAdding.editing) },
     ) {
         TaskFilterBar(
             personas = store.tasks.personas,

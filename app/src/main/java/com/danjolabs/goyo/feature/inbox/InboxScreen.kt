@@ -2,6 +2,7 @@ package com.danjolabs.goyo.feature.inbox
 
 import com.danjolabs.goyo.ui.components.EmptyListMessage
 import com.danjolabs.goyo.ui.components.EditDeleteSwipe
+import com.danjolabs.goyo.ui.components.NewItemFab
 import com.danjolabs.goyo.data.model.Memo
 import com.danjolabs.goyo.ui.components.jsonSaver
 import com.danjolabs.goyo.data.model.Id
@@ -173,6 +174,7 @@ internal fun InboxList(
         },
         keyboardBar = if (adding.editing) ({ InlineAddKeyboardBar(adding) }) else null,
         bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
+        fab = { NewItemFab(visible = !selecting && !adding.editing) },
     ) {
         val rows = store.inbox.items
         AddRowList("Add item", adding, listState, Modifier.weight(1f), showAddRow = !selecting) {

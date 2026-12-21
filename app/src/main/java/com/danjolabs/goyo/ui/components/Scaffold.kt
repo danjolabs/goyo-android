@@ -4,6 +4,7 @@ import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -35,6 +36,8 @@ fun DestinationScaffold(
     /** Replaces the bottom nav, e.g. the multi-select bar with Delete. */
     bottomBar: (@Composable () -> Unit)? = null,
     overlay: @Composable () -> Unit = {},
+    /** Floats over the content, above the nav: a [GoyoFab] or [NewItemFab]. */
+    fab: @Composable BoxScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val nav = LocalAppNavigator.current
@@ -43,7 +46,10 @@ fun DestinationScaffold(
     Box(modifier.fillMaxSize().background(Goyo.colors.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
             header()
-            Column(Modifier.weight(1f)) { content() }
+            Box(Modifier.weight(1f)) {
+                Column(Modifier.fillMaxSize()) { content() }
+                fab()
+            }
             when {
                 keyboardBar != null -> keyboardBar()
                 bottomBar != null -> bottomBar()
