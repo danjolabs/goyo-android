@@ -1,0 +1,50 @@
+package com.danjolabs.goyo.widget
+
+import com.danjolabs.goyo.data.GoyoStore
+import com.danjolabs.goyo.data.model.Appointment
+import com.danjolabs.goyo.data.model.AppointmentGroup
+import com.danjolabs.goyo.data.model.InboxItem
+import com.danjolabs.goyo.data.model.Memo
+import com.danjolabs.goyo.feature.tasks.SortMode
+import com.danjolabs.goyo.feature.tasks.TaskGroup
+import com.danjolabs.goyo.feature.tasks.TaskLists
+import com.danjolabs.goyo.feature.tasks.TaskTab
+import java.time.LocalDateTime
+
+/** An upcoming appointment with the group whose title it shows. */
+data class UpcomingVisit(val visit: Appointment, val group: AppointmentGroup)
+
+/** What each widget lists. Plain Kotlin over the store, so it is unit tested. */
+object WidgetLists {
+    /** A widget's list is a remote collection; past this many rows the app is the better place to look. */
+    const val MAX_ROWS = 50
+
+    /** Newest first: the widget shows what was just captured at the top. */
+    fun inbox(store: GoyoStore): List<InboxItem> = store.inbox.items.asReversed().take(MAX_ROWS)
+
+    /** The Tasks Due tab with every persona: Overdue, then each deadline day. */
+    fun tasks(store: GoyoStore): List<TaskGroup> =
+        TaskLists.groups(store.tasks.items, TaskTab.Due, SortMode.Custom, personaId = null, today = store.today())
+
+    /** Appointments that haven't passed, soonest first. */
+    fun appointments(store: GoyoStore): List<UpcomingVisit> {
+        val now = store.now()
+        return store.appointments.items
+            .filter { !it.hasPassed(now) }
+            .mapNotNull { a -> store.appointments.group(a.groupId)?.let { UpcomingVisit(a, it) } }
+            .sortedBy { it.visit.at }
+            .take(MAX_ROWS)
+    }
+
+    fun memos(store: GoyoStore): List<Memo> = store.memos.pinned.take(MAX_ROWS)
+
+    /**
+     * The next moment after [now] at which a widget's rows change by themselves, with no edit: midnight (tasks
+     * become overdue, day labels move on) or a timed appointment passing.
+     */
+    fun nextChange(store: GoyoStore, now: LocalDateTime): LocalDateTime {
+        val midnight = now.toLocalDate().plusDays(1).atStartOfDay()
+        val passing = store.appointments.items.mapNotNull { a -> (a.validEnd ?: a.start)?.takeIf { it.isAfter(now) } }
+        return (passing + midnight).min()
+    }
+}

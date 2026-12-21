@@ -65,6 +65,17 @@ object GoyoIcons {
     val SummaryView: ImageVector @Composable get() = icon(R.drawable.ic_view_agenda)
     val Carousel: ImageVector @Composable get() = icon(R.drawable.ic_view_sidebar)
 
+    /** The same icons as drawable ids, for views that can't draw an [ImageVector] (home-screen widgets). */
+    object Drawables {
+        @DrawableRes val Add: Int = R.drawable.ic_add
+        @DrawableRes val Inbox: Int = R.drawable.ic_inbox
+        @DrawableRes val Tasks: Int = R.drawable.ic_checklist
+        @DrawableRes val Appointments: Int = R.drawable.ic_event_available
+        @DrawableRes val Memos: Int = R.drawable.ic_sticky_note_2
+        @DrawableRes val NotDone: Int = R.drawable.ic_radio_button_unchecked
+        @DrawableRes val Open: Int = R.drawable.ic_chevron_right
+    }
+
     @Composable
     private fun icon(@DrawableRes id: Int): ImageVector = ImageVector.vectorResource(id)
 

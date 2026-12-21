@@ -1,0 +1,58 @@
+package com.danjolabs.goyo.widget
+
+import android.content.Context
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.glance.GlanceId
+import androidx.glance.action.actionParametersOf
+import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
+import androidx.glance.testing.unit.hasContentDescription
+import androidx.glance.testing.unit.hasText
+import com.danjolabs.goyo.GoyoApplication
+import com.danjolabs.goyo.data.GoyoPersistence
+import com.danjolabs.goyo.data.GoyoStore
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import java.io.File
+import java.time.LocalDate
+
+/** What each widget draws, and the actions that change data from the home screen. */
+@RunWith(RobolectricTestRunner::class)
+class WidgetContentTest {
+    private val context: Context = RuntimeEnvironment.getApplication()
+    private val store = GoyoStore.empty(GoyoStore.CanvasClock)
+    private val today = LocalDate.of(2026, 12, 3)
+
+    @Test fun inboxShowsTheCountItemsAndAddItem() = runGlanceAppWidgetUnitTest {
+        store.inbox.add("Buy stamps")
+        store.inbox.add("Call the dentist")
+        setAppWidgetSize(DpSize(300.dp, 250.dp))
+        setContext(context)
+        provideComposable { InboxWidgetContent(store) }
+        onNode(hasText("Inbox")).assertExists()
+        onNode(hasText("2")).assertExists()
+        onNode(hasText("Call the dentist")).assertExists()
+        onNode(hasText("Add item")).assertExists()
+    }
+
+    @Test fun emptyInbox() = runGlanceAppWidgetUnitTest {
+        setContext(context)
+        provideComposable { InboxWidgetContent(store) }
+        onNode(hasText("Nothing to triage")).assertExists()
+    }
+
+
+
+
+    private val glanceId = object : GlanceId {}
+    private val app get() = context as GoyoApplication
+    private val dataFile get() = File(context.filesDir, GoyoPersistence.FILE_NAME)
+
+
+}
