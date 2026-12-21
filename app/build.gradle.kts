@@ -127,6 +127,9 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.datastore.preferences)
     implementation(libs.glance.appwidget)
+    // Glance alone pulls in WorkManager 2.7.1 on Room 2.2.5, whose keep rules don't hold up under R8: release builds
+    // crashed at start, unable to create WorkDatabase.
+    implementation(libs.androidx.work.runtime)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.glance.appwidget.testing)
