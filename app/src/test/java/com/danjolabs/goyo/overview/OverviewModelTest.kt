@@ -13,9 +13,11 @@ import com.danjolabs.goyo.feature.overview.DayAppointments
 import com.danjolabs.goyo.feature.overview.DayGridLayout
 import com.danjolabs.goyo.feature.overview.DayMarks
 import com.danjolabs.goyo.feature.overview.DayTaskLayout
+import com.danjolabs.goyo.feature.overview.GridZoom
 import com.danjolabs.goyo.feature.overview.OverviewAppointments
 import com.danjolabs.goyo.feature.overview.OverviewCalendar
 import com.danjolabs.goyo.feature.overview.OverviewFormats
+import com.danjolabs.goyo.feature.overview.OverviewState
 import com.danjolabs.goyo.feature.overview.OverviewTasks
 import com.danjolabs.goyo.feature.overview.TASK_ROW_DP
 import com.danjolabs.goyo.feature.overview.WeekDots
@@ -373,5 +375,83 @@ class OverviewModelTest {
             assertFalse(g.blocks.single().half)
         }
         assertEquals(DayTaskLayout.SplitOnOverlap, DAY_TASK_LAYOUT)
+    }
+
+    // Zoom: the hour height runs from half to twice the canvas's 52 dp.
+    @Test fun theZoomStaysBetweenHalfAndTwiceTheUsualHour() {
+        assertEquals(52f, GridZoom.DEFAULT)
+        assertEquals(26f, GridZoom.clamp(10f))
+        assertEquals(104f, GridZoom.clamp(500f))
+        assertEquals(70f, GridZoom.clamp(70f))
+        assertEquals(2, GridZoom.labelStep(26f))
+        assertEquals(2, GridZoom.labelStep(35.9f))
+        assertEquals(1, GridZoom.labelStep(36f))
+        assertEquals(1, GridZoom.labelStep(104f))
+    }
+
+    @Test fun aPositionOnTheGridScalesWithTheHour() {
+        for (hour in listOf(26f, 52f, 78f, 104f)) {
+            assertEquals(hour, DayGridLayout.y(60, hour), 0.001f)
+            assertEquals(hour * 13.5f, DayGridLayout.y(13 * 60 + 30, hour), 0.001f)
+        }
+        assertEquals(DayGridLayout.y(600), DayGridLayout.y(600, GridZoom.DEFAULT))
+    }
+
+    @Test fun tasksStackByTheirRowsWhateverTheZoom() {
+        val row = TASK_ROW_DP.toFloat()
+        // 15 minutes apart: 26 dp at twice the zoom, so the rows no longer overlap.
+        assertEquals(listOf(0f, 0f), DayGridLayout.rowDrops(listOf(17 * 60, 17 * 60 + 15), 104f))
+        // Zoomed out, 15 minutes is 6.5 dp, so the second row drops by the 17.5 dp it would overlap.
+        assertEquals(listOf(0f, row - 6.5f), DayGridLayout.rowDrops(listOf(17 * 60, 17 * 60 + 15), 26f))
+        // At the same time they stack a row apart at any zoom.
+        for (hour in listOf(26f, 52f, 104f)) {
+            assertEquals(listOf(0f, row, 2 * row), DayGridLayout.rowDrops(listOf(600, 600, 600), hour))
+        }
+        // Zoomed out, an hour apart (26 dp) is still clear; half an hour (13 dp) drops the second by 11.
+        assertEquals(listOf(0f, 0f), DayGridLayout.rowDrops(listOf(9 * 60, 10 * 60), 26f))
+        assertEquals(listOf(0f, row - 13f), DayGridLayout.rowDrops(listOf(9 * 60, 9 * 60 + 30), 26f))
+    }
+
+    @Test fun aTaskSplitsOnlyWhereItsRowMeetsABlockAtThatZoom() {
+        // 피부과 ends 11:15; a task at 11:30 is clear of it at the usual zoom, but zoomed out its row reaches back
+        // into the block (15 minutes is 6.5 dp, less than half a row).
+        val after = timedTask("After 피부과", d(11), LocalTime.of(11, 30))
+        assertFalse(grid(d(11), listOf(after), DayTaskLayout.SplitOnOverlap).tasks.single().half)
+        val zoomedOut = DayGridLayout.of(
+            OverviewAppointments.lanes(on(d(11)).timed), listOf(after), DayTaskLayout.SplitOnOverlap, hourDp = 26f,
+        )
+        assertTrue(zoomedOut.tasks.single().half && zoomedOut.blocks.single().half)
+        val zoomedIn = DayGridLayout.of(
+            OverviewAppointments.lanes(on(d(11)).timed), listOf(after), DayTaskLayout.SplitOnOverlap, hourDp = 104f,
+        )
+        assertFalse(zoomedIn.tasks.single().half)
+    }
+
+    @Test fun zoomingKeepsTheTimeUnderTheFingers() {
+        // 10 px above the first line, an hour 100 px: 300 px down the viewport at scroll 500 is hour 7.9.
+        val top = 10f
+        val scroll = GridZoom.anchoredScroll(500f, 300f, top, 100f, 200f)
+        assertEquals(7.9f, (scroll + 300f - top) / 200f, 0.0001f)
+        assertEquals(500f, GridZoom.anchoredScroll(500f, 300f, top, 100f, 100f), 0.0001f)
+        // Zooming out at the top never scrolls above the grid.
+        assertEquals(0f, GridZoom.anchoredScroll(0f, 300f, top, 100f, 50f))
+    }
+
+    @Test fun theStateZoomsAroundTheAnchorAndClamps() {
+        val density = 2f
+        val state = OverviewState(today, carouselOpen = false, monthOpen = false, page = 0, gridScroll = 1000)
+        val anchor = 400f
+        fun hourAt(s: OverviewState) = (s.gridScroll.value + anchor - 10 * density) / (s.hourDp * density)
+        val before = hourAt(state)
+        state.zoomTo(80f, anchor, density)
+        // Twice in a row before a layout: the second builds on the first.
+        state.zoomTo(100f, anchor, density)
+        state.applyZoomScroll()
+        assertEquals(100f, state.hourDp)
+        assertEquals(before, hourAt(state), 0.01f)
+        state.zoomTo(1000f, anchor, density)
+        assertEquals(104f, state.hourDp)
+        state.zoomTo(1f, anchor, density)
+        assertEquals(26f, state.hourDp)
     }
 }

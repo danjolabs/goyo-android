@@ -35,6 +35,7 @@ class OverviewState(
     monthOpen: Boolean,
     page: Int,
     gridScroll: Int,
+    hourDp: Float = GridZoom.DEFAULT,
 ) {
     /** The day the whole screen shows. */
     var selected by mutableStateOf(selected)
@@ -69,6 +70,36 @@ class OverviewState(
     }
 
     val gridScroll = ScrollState(gridScroll)
+
+    /** How tall an hour is on the day column's grid, in dp; pinching changes it ([GridZoom]). */
+    var hourDp by mutableFloatStateOf(GridZoom.clamp(hourDp))
+        private set
+
+    /**
+     * Where [gridScroll] has to go once the grid has been laid out at the new [hourDp]: until then its largest
+     * scroll is the old one, which would cut a zoom in near the bottom short.
+     */
+    private var pendingScroll: Float? = null
+
+    /**
+     * Sets the hour height to [hourDp] (kept within [GridZoom]) while the time [anchorPx] below the grid's top edge
+     * stays where it is on screen.
+     */
+    fun zoomTo(hourDp: Float, anchorPx: Float, density: Float) {
+        val old = this.hourDp
+        val new = GridZoom.clamp(hourDp)
+        if (new == old) return
+        val from = pendingScroll ?: gridScroll.value.toFloat()
+        pendingScroll = GridZoom.anchoredScroll(from, anchorPx, GRID_TOP_DP * density, old * density, new * density)
+        this.hourDp = new
+    }
+
+    /** Moves [gridScroll] to where the last [zoomTo] put it; only call once the grid is laid out at [hourDp]. */
+    internal fun applyZoomScroll() {
+        val to = pendingScroll ?: return
+        pendingScroll = null
+        gridScroll.dispatchRawDelta(to - gridScroll.value)
+    }
 
     val monthOpen: Boolean get() = target >= 0.5f
 
@@ -139,18 +170,19 @@ class OverviewState(
     companion object {
         fun saver() = listSaver<OverviewState, Any>(
             save = {
-                listOf(it.selected.toEpochDay(), it.carouselOpen, it.monthOpen, it.pager.currentPage, it.gridScroll.value)
+                listOf(it.selected.toEpochDay(), it.carouselOpen, it.monthOpen, it.pager.currentPage, it.gridScroll.value, it.hourDp)
             },
             restore = {
                 OverviewState(
                     LocalDate.ofEpochDay(it[0] as Long), it[1] as Boolean, it[2] as Boolean, it[3] as Int, it[4] as Int,
+                    it[5] as Float,
                 )
             },
         )
     }
 }
 
-/** Height of one hour on the grid (canvas `HOUR`). */
+/** Height of one hour on the grid before any zoom (canvas `HOUR`). */
 internal const val HOUR_DP = 52
 
 /** Space above the first hour line, so its label isn't cut (canvas `y = (h - from) * HOUR + 10`). */

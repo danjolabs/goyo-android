@@ -1,6 +1,16 @@
 package com.danjolabs.goyo.feature.overview
 
 import com.danjolabs.goyo.data.model.Id
+import androidx.compose.animation.core.animate
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -90,7 +100,8 @@ private fun rememberGutter(): Dp {
     }
 }
 
-private fun hourY(h: Float): Dp = (h * HOUR_DP + GRID_TOP_DP).dp
+/** Where hour [h] is on the grid, with an hour [hourDp] tall. */
+private fun hourY(h: Float, hourDp: Float): Dp = (h * hourDp + GRID_TOP_DP).dp
 
 /**
  * `.hday .ev`: the day column. An **All-day** strip on top (the day's date-only appointments), the hour grid (timed
@@ -108,6 +119,10 @@ private fun hourY(h: Float): Dp = (h * HOUR_DP + GRID_TOP_DP).dp
  * the carousel is open), so as it moves the tasks fade, the Due strip grows or shrinks, and split blocks move
  * between the left half and the full width with it, in step. [restWidth] is the column's width once the carousel
  * stops, which the blocks' text is laid out for.
+ *
+ * Pinching the grid zooms it, from the whole day on screen to a few hours ([GridZoom]), keeping the time between the
+ * fingers in place; a double tap goes back to the usual hour height. The zoom is [OverviewState.hourDp], shared by
+ * every day.
  */
 @Composable
 fun DayColumn(
@@ -139,8 +154,9 @@ fun DayColumn(
         Hairline()
         Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
             // Placed as with the tasks shown; where they are hidden, the blocks take the full width instead.
-            val grid = remember(appointments.timed, timed) {
-                DayGridLayout.of(OverviewAppointments.lanes(appointments.timed), timed)
+            val hourDp = state.hourDp
+            val grid = remember(appointments.timed, timed, hourDp) {
+                DayGridLayout.of(OverviewAppointments.lanes(appointments.timed), timed, hourDp = hourDp)
             }
             HourGrid(
                 state, day, now, grid, tasksShown, showTasks, restWidth - gutter - ITEM_END,
@@ -256,7 +272,7 @@ private fun Modifier.overflowHeight(height: Dp): Modifier = layout { measurable,
 /**
  * The scrolling 24-hour grid. Drawn bottom to top: hour labels, appointment blocks, timed tasks, then the now-line
  * across the full width. Each block and task takes the whole item area (right of the gutter) or, where [grid] says
- * so, its left half (blocks) or right half (tasks).
+ * so, its left half (blocks) or right half (tasks). Small hours have a label every second hour only.
  */
 @Composable
 private fun HourGrid(
@@ -273,24 +289,49 @@ private fun HourGrid(
 ) {
     val c = Goyo.colors
     val today = now.toLocalDate()
-    Box(Modifier.fillMaxSize().verticalScroll(state.gridScroll)) {
+    val hourDp = state.hourDp
+    val scope = rememberCoroutineScope()
+    Box(
+        Modifier
+            .fillMaxSize()
+            .pinchToZoom(state)
+            .pointerInput(state) {
+                detectTapGestures(
+                    onDoubleTap = { at ->
+                        scope.launch {
+                            animate(state.hourDp, GridZoom.DEFAULT) { v, _ -> state.zoomTo(v, at.y, density) }
+                        }
+                    },
+                )
+            }
+            .layout { measurable, constraints ->
+                // Read so a zoom lays the grid out again, which is when its scroll can follow.
+                state.hourDp
+                val placeable = measurable.measure(constraints)
+                layout(placeable.width, placeable.height) {
+                    state.applyZoomScroll()
+                    placeable.place(0, 0)
+                }
+            }
+            .verticalScroll(state.gridScroll),
+    ) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(hourY(24f) + GRID_TOP_DP.dp)
+                .height(hourY(24f, hourDp) + GRID_TOP_DP.dp)
                 .drawBehind {
                     for (h in 0..24) {
-                        val y = hourY(h.toFloat()).toPx()
+                        val y = hourY(h.toFloat(), hourDp).toPx()
                         drawLine(c.border, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
                     }
                 },
         ) {
             // Hour labels sit in the gutter on their line, on the background so the line stops short of them.
-            for (h in 0..23) {
+            for (h in 0..23 step GridZoom.labelStep(hourDp)) {
                 Text(
                     OverviewFormats.hour(h),
                     Modifier
-                        .offset(x = 6.dp, y = hourY(h.toFloat()) - 8.dp)
+                        .offset(x = 6.dp, y = hourY(h.toFloat(), hourDp) - 8.dp)
                         .height(16.dp)
                         .background(c.background)
                         .padding(horizontal = 2.dp),
@@ -305,7 +346,7 @@ private fun HourGrid(
                 grid.blocks.forEach { (s, inHalf) ->
                     // Between the full width (tasks hidden) and the left half (shown), as far as the tasks are shown.
                     TimedAppointment(
-                        s, BLOCK_START,
+                        s, hourDp, BLOCK_START,
                         areaWidth = blockWidth(maxWidth, if (inHalf) tasksShown else 0f),
                         // The text is laid out for where the block comes to rest, so it doesn't change from frame to
                         // frame while the carousel moves.
@@ -319,15 +360,33 @@ private fun HourGrid(
                     val half = lerp(maxWidth, maxWidth / 2, tasksShown)
                     grid.tasks.forEach { (t, inHalf, drop) ->
                         if (inHalf) {
-                            TimedTask(t, half, maxWidth - half, drop.dp, tasksShown, onClick = { onOpenTask(t.id) })
+                            TimedTask(t, hourDp, half, maxWidth - half, drop.dp, tasksShown, onClick = { onOpenTask(t.id) })
                         } else {
-                            TimedTask(t, 0.dp, maxWidth, drop.dp, tasksShown, onClick = { onOpenTask(t.id) })
+                            TimedTask(t, hourDp, 0.dp, maxWidth, drop.dp, tasksShown, onClick = { onOpenTask(t.id) })
                         }
                     }
                 }
             }
-            if (day == today) NowLine(now, gutter)
+            if (day == today) NowLine(now, hourDp, gutter)
         }
+    }
+}
+
+/**
+ * Two fingers on the grid zoom it, the time between them staying put. Taken before the scroll sees them, so a pinch
+ * never scrolls too; one finger is left to the scroll.
+ */
+private fun Modifier.pinchToZoom(state: OverviewState): Modifier = pointerInput(state) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (event.changes.count { it.pressed } >= 2) {
+                val zoom = event.calculateZoom()
+                if (zoom != 1f) state.zoomTo(state.hourDp * zoom, event.calculateCentroid().y, density)
+                event.changes.forEach { it.consume() }
+            }
+        } while (event.changes.any { it.pressed })
     }
 }
 
@@ -367,6 +426,7 @@ private val BLOCK_GAP = 2.dp
 @Composable
 private fun TimedAppointment(
     slot: TimedSlot,
+    hourDp: Float,
     areaStart: Dp,
     areaWidth: Dp,
     restAreaWidth: Dp,
@@ -383,7 +443,7 @@ private fun TimedAppointment(
     val blockWidth = laneWidth - gap
     // What the text is laid out for: the block's width once the carousel stops moving ([areaWidth] at rest).
     val restBlockWidth = restAreaWidth / slot.lanes - gap
-    val height = hourY(end) - hourY(start) - 3.dp
+    val height = hourY(end, hourDp) - hourY(start, hourDp) - 3.dp
     val titleStyle = Goyo.type.caption.copy(fontWeight = FontWeight.SemiBold)
     val timeStyle = Goyo.type.caption.copy(fontFeatureSettings = "tnum")
     val timeText = OverviewFormats.timeRange(time, a.appointment.validEnd)
@@ -405,7 +465,7 @@ private fun TimedAppointment(
     val shape = RoundedCornerShape(6.dp)
     Row(
         Modifier
-            .offset(x = areaStart + laneWidth * slot.lane, y = hourY(start) + 1.dp)
+            .offset(x = areaStart + laneWidth * slot.lane, y = hourY(start, hourDp) + 1.dp)
             .width(blockWidth)
             .height(height)
             .alpha(if (a.passed) 0.5f else 1f)
@@ -475,13 +535,13 @@ private fun AllDayAppointment(a: DayAppointment, onClick: () -> Unit) {
  * on its row). The title is cut with "…"; the time always shows.
  */
 @Composable
-private fun TimedTask(task: Task, start: Dp, width: Dp, drop: Dp, alpha: Float, onClick: () -> Unit) {
+private fun TimedTask(task: Task, hourDp: Float, start: Dp, width: Dp, drop: Dp, alpha: Float, onClick: () -> Unit) {
     val c = Goyo.colors
     val time = task.dueTime ?: return
     val ink = c.foreground.copy(alpha = 0.5f)
     Row(
         Modifier
-            .offset(x = start, y = hourY(time.hour + time.minute / 60f) - (TASK_ROW_DP / 2).dp + drop)
+            .offset(x = start, y = hourY(time.hour + time.minute / 60f, hourDp) - (TASK_ROW_DP / 2).dp + drop)
             .alpha(alpha)
             .width(width)
             .height(TASK_ROW_DP.dp)
@@ -532,9 +592,9 @@ private fun TaskMark(task: Task, onClick: () -> Unit, modifier: Modifier = Modif
 
 /** `.now`, `.nowt`: the red now-line with a dot at its start and the time in the gutter. */
 @Composable
-private fun NowLine(now: LocalDateTime, gutter: Dp) {
+private fun NowLine(now: LocalDateTime, hourDp: Float, gutter: Dp) {
     val c = Goyo.colors
-    val y = hourY(now.hour + now.minute / 60f)
+    val y = hourY(now.hour + now.minute / 60f, hourDp)
     Box(Modifier.offset(x = gutter, y = y - 1.dp).fillMaxWidth().height(2.dp).background(c.today))
     // The time as a red pill with white text, ending at the dot (growing leftwards if a large font makes it wider).
     // Drawn after the hour labels, so near an hour it covers that hour's label.

@@ -18,6 +18,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.pinch
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
@@ -35,6 +39,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -277,5 +282,34 @@ class OverviewBehaviourTest {
         rule.onNodeWithText("피부과 - DDD 피부과").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("피부과 - DDD 피부과").assertExists()
+    }
+
+    @Test fun pinchingZoomsTheGridAndADoubleTapResetsIt() {
+        lateinit var state: OverviewState
+        rule.setGoyo(store) {
+            state = rememberOverviewState()
+            OverviewScreen(state)
+        }
+        val scroll = rule.runOnIdle { state.gridScroll.value }
+        // Fingers apart, in the middle of the grid: an hour grows, and the grid scrolls so the middle stays put.
+        rule.onRoot().performTouchInput {
+            pinch(center - Offset(0f, 50f), center - Offset(0f, 150f), center + Offset(0f, 50f), center + Offset(0f, 150f))
+        }
+        rule.waitForIdle()
+        rule.runOnIdle {
+            assertTrue(state.hourDp > 52f)
+            assertTrue(state.gridScroll.value > scroll)
+        }
+        // Far apart, only up to twice the usual hour.
+        rule.onRoot().performTouchInput {
+            pinch(center - Offset(0f, 10f), center - Offset(0f, 400f), center + Offset(0f, 10f), center + Offset(0f, 400f))
+        }
+        rule.waitForIdle()
+        rule.runOnIdle { assertEquals(104f, state.hourDp) }
+        // A double tap in the gutter, where nothing else takes taps, goes back to the usual hour.
+        rule.onRoot().performTouchInput { doubleClick(Offset(20f, centerY)) }
+        rule.mainClock.advanceTimeBy(1000)
+        rule.waitForIdle()
+        rule.runOnIdle { assertEquals(52f, state.hourDp) }
     }
 }

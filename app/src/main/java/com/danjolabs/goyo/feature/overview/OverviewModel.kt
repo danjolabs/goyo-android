@@ -288,10 +288,34 @@ data class DayGrid(val blocks: List<PlacedBlock>, val tasks: List<PlacedTask>)
 /** How tall a timed task's row is on the grid; it is centred on its time's line. */
 const val TASK_ROW_DP = 24
 
+/** How far the day column's grid zooms: the hour height, in dp, and what follows from it. */
+object GridZoom {
+    const val DEFAULT = HOUR_DP.toFloat()
+    const val MIN = DEFAULT / 2
+    const val MAX = DEFAULT * 2
+
+    /** Below this hour height the labels, 16 dp tall, would crowd each other, so only every second hour has one. */
+    const val SPARSE_LABELS_BELOW = 36f
+
+    fun clamp(hourDp: Float): Float = hourDp.coerceIn(MIN, MAX)
+
+    /** Every how many hours a label is drawn. */
+    fun labelStep(hourDp: Float): Int = if (hourDp < SPARSE_LABELS_BELOW) 2 else 1
+
+    /**
+     * The scroll that keeps the time at [anchor] (below the viewport's top) in place when an hour goes from [oldHour]
+     * to [newHour] tall, from [scroll]; the grid's lines start [top] below its top edge. All in px.
+     */
+    fun anchoredScroll(scroll: Float, anchor: Float, top: Float, oldHour: Float, newHour: Float): Float {
+        val hours = (scroll + anchor - top) / oldHour
+        return (hours * newHour + top - anchor).coerceAtLeast(0f)
+    }
+}
+
 /** Where blocks and timed tasks go on the day column's grid. Plain Kotlin, so it is unit tested. */
 object DayGridLayout {
-    /** Where [minute] is on the grid, in dp below 00:00's line. */
-    fun y(minute: Int): Float = minute * HOUR_DP / 60f
+    /** Where [minute] is on the grid, in dp below 00:00's line, with an hour [hourDp] tall. */
+    fun y(minute: Int, hourDp: Float = GridZoom.DEFAULT): Float = minute * hourDp / 60f
 
     /**
      * How far each timed task's row is moved down, in dp, given the tasks' times ([minutes], minutes from midnight,
@@ -299,10 +323,10 @@ object DayGridLayout {
      * time's line; one whose row would overlap the row before it moves down to just below it, which can push the
      * ones after it down in turn. The task keeps its time; only its row sits lower.
      */
-    fun rowDrops(minutes: List<Int>): List<Float> {
+    fun rowDrops(minutes: List<Int>, hourDp: Float = GridZoom.DEFAULT): List<Float> {
         var prevBottom = Float.NEGATIVE_INFINITY
         return minutes.map { m ->
-            val top = y(m) - TASK_ROW_DP / 2f
+            val top = y(m, hourDp) - TASK_ROW_DP / 2f
             val shown = maxOf(top, prevBottom)
             prevBottom = shown + TASK_ROW_DP
             shown - top
@@ -321,12 +345,17 @@ object DayGridLayout {
      * (its [TimedSlot.run]), so they keep sharing one set of lanes. Every other block and task takes the full width
      * (blocks still split among the ones they overlap).
      */
-    fun of(slots: List<TimedSlot>, tasks: List<Task>?, layout: DayTaskLayout = DAY_TASK_LAYOUT): DayGrid {
+    fun of(
+        slots: List<TimedSlot>,
+        tasks: List<Task>?,
+        layout: DayTaskLayout = DAY_TASK_LAYOUT,
+        hourDp: Float = GridZoom.DEFAULT,
+    ): DayGrid {
         if (tasks == null) return DayGrid(slots.map { PlacedBlock(it, half = false) }, emptyList())
         val minutes = tasks.map { t -> t.dueTime?.let { it.toSecondOfDay() / 60 } }
         val byTime = minutes.indices.filter { minutes[it] != null }.sortedBy { minutes[it] } // stable: custom order kept
         val dropOf = FloatArray(tasks.size)
-        rowDrops(byTime.map { minutes[it]!! }).forEachIndexed { k, drop -> dropOf[byTime[k]] = drop }
+        rowDrops(byTime.map { minutes[it]!! }, hourDp).forEachIndexed { k, drop -> dropOf[byTime[k]] = drop }
         if (layout == DayTaskLayout.AlwaysSplit) {
             return DayGrid(
                 slots.map { PlacedBlock(it, half = true) },
@@ -336,9 +365,9 @@ object DayGridLayout {
         val splitRuns = mutableSetOf<Int>()
         val placedTasks = tasks.mapIndexed { i, t ->
             val hit = minutes[i]?.let { m ->
-                val top = y(m) - TASK_ROW_DP / 2f + dropOf[i]
+                val top = y(m, hourDp) - TASK_ROW_DP / 2f + dropOf[i]
                 val bottom = top + TASK_ROW_DP
-                slots.filter { top < y(it.item.endMinute) && bottom > y(it.item.startMinute) }
+                slots.filter { top < y(it.item.endMinute, hourDp) && bottom > y(it.item.startMinute, hourDp) }
             }.orEmpty()
             hit.forEach { splitRuns += it.run }
             PlacedTask(t, half = hit.isNotEmpty(), dropOf[i])
