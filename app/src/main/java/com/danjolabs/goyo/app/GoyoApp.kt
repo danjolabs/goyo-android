@@ -28,7 +28,9 @@ import com.danjolabs.goyo.feature.inbox.InboxScreen
 import com.danjolabs.goyo.feature.memos.MemosScreen
 import com.danjolabs.goyo.feature.tasks.TasksScreen
 import com.danjolabs.goyo.feature.overview.OverviewScreen
+import androidx.compose.runtime.LaunchedEffect
 import com.danjolabs.goyo.navigation.AppNavigator
+import com.danjolabs.goyo.navigation.DeepLink
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.LocalToaster
@@ -64,16 +66,24 @@ private fun ClockTicks(store: GoyoStore) {
  * The app shell: provides the store, the navigator and the toaster, and shows the current destination.
  * Landing is Today (design README Q13). Back from any other destination returns to Today.
  * Each destination keeps its own saved state while you switch between them, or while Settings or search covers it.
- * The ☰ drawer draws over everything.
+ * The ☰ drawer draws over everything. A [link] from outside the app is followed once, then [onLinkFollowed] clears it.
  */
 @Composable
 fun GoyoApp(
     store: GoyoStore,
     start: Destination = Destination.Overview,
     navigator: AppNavigator = rememberSaveable(saver = AppNavigator.saver()) { AppNavigator(start) },
+    link: DeepLink? = null,
+    onLinkFollowed: () -> Unit = {},
 ) {
     val toaster = remember { Toaster() }
     ClockTicks(store)
+    LaunchedEffect(link) {
+        if (link != null) {
+            navigator.follow(link)
+            onLinkFollowed()
+        }
+    }
     val states = rememberSaveableStateHolder()
     CompositionLocalProvider(
         LocalGoyoStore provides store,

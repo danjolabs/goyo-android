@@ -61,10 +61,18 @@ fun InboxScreen(initialPageId: Id? = null, initialEditId: Id? = null) {
     var pageId by rememberSaveable { mutableStateOf(initialPageId) }
     var editId by rememberSaveable { mutableStateOf(initialEditId) }
     LaunchedEffect(nav.request) {
-        (nav.request as? OpenRequest.InboxItem)?.let {
-            editId = null
-            pageId = it.id
-            nav.request = null
+        when (val r = nav.request) {
+            is OpenRequest.InboxItem -> {
+                editId = null
+                pageId = r.id
+                nav.request = null
+            }
+            // Back to the list, which starts the add row and clears the request.
+            OpenRequest.NewInboxItem -> {
+                editId = null
+                pageId = null
+            }
+            else -> Unit
         }
     }
     // Move to: the item, the target, and where the item was (so the item page can show the next one after).
@@ -154,6 +162,15 @@ internal fun InboxList(
     val selecting = selection.active
     BackHandler(selecting) { selection.clear() }
     LaunchedEffect(selecting) { if (selecting) { adding.cancel(); menuFor = null } }
+    val nav = LocalAppNavigator.current
+    LaunchedEffect(nav.request) {
+        if (nav.request == OpenRequest.NewInboxItem) {
+            selection.clear()
+            listState.scrollToItem(store.inbox.count)
+            adding.start()
+            nav.request = null
+        }
+    }
 
     fun deleteSelected() {
         val ids = selection.ids.toList()

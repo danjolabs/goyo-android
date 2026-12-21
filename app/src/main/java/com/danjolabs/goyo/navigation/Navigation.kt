@@ -34,6 +34,9 @@ sealed interface OpenRequest {
 
     /** The drawer's "Archived tasks": the Tasks list on its Archived tab. */
     data object ArchivedTasks : OpenRequest
+
+    /** The Inbox list with its add row editing, ready to type a new item. */
+    data object NewInboxItem : OpenRequest
 }
 
 /**
@@ -69,6 +72,16 @@ class AppNavigator(initial: Destination, private val onChange: (Destination) -> 
             current = d
             onChange(d)
         }
+    }
+
+    /** Follows [link] from outside the app: whatever covers the destinations closes, then [open] or [select]. */
+    fun follow(link: DeepLink) {
+        drawerOpen = false
+        searchFrom = null
+        settingsOpen = false
+        trashOpen = false
+        val r = link.request
+        if (r != null) open(link.destination, r) else select(link.destination)
     }
 
     /** Bumped each time the current destination is tapped again in the nav (screens may scroll to top). */
