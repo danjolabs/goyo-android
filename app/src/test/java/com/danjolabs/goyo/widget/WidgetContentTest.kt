@@ -58,6 +58,18 @@ class WidgetContentTest {
         onNode(hasContentDescription("Complete Send invoice")).assertExists()
     }
 
+    @Test fun appointmentsShowTheGroupAndWhen() = runGlanceAppWidgetUnitTest {
+        val category = store.appointments.addCategory("Health", store.tasks.defaultPersona.id)
+        val group = store.appointments.addGroup(category.id, "Dentist")
+        store.appointments.items.add(
+            com.danjolabs.goyo.data.model.Appointment(store.nextId(), group.id, today.plusDays(1), java.time.LocalTime.of(15, 0)),
+        )
+        setAppWidgetSize(DpSize(300.dp, 250.dp))
+        setContext(context)
+        provideComposable { AppointmentsWidgetContent(store) }
+        onNode(hasText("Dentist")).assertExists()
+        onNode(hasText("Fri 4 Dec · 15:00")).assertExists()
+    }
 
 
     private val glanceId = object : GlanceId {}

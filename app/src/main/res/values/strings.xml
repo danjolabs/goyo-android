@@ -4,4 +4,6 @@
     <string name="widget_inbox_description">The newest inbox items, and a button to capture one</string>
     <string name="widget_tasks_label">Tasks</string>
     <string name="widget_tasks_description">Overdue and due tasks, ticked off right on the home screen</string>
+    <string name="widget_appointments_label">Appointments</string>
+    <string name="widget_appointments_description">Upcoming appointments, soonest first</string>
 </resources>
