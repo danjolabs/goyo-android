@@ -38,6 +38,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -190,11 +194,23 @@ private fun WeekRow(
     onPick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val band = Goyo.colors.accent
     Row(
         modifier
             .fillMaxWidth()
             .requiredHeight(ROW_HEIGHT)
-            .background(if (banded) Goyo.colors.accent else Color.Transparent, RoundedCornerShape(10.dp)),
+            .drawBehind {
+                if (!banded) return@drawBehind
+                val disc = DAY_DISC.toPx()
+                // Every day takes an equal share of the row, so this is the space between a cell's edge and its disc.
+                val inset = (size.width / 7 - disc) / 2
+                drawRoundRect(
+                    band,
+                    topLeft = Offset(inset, 0f),
+                    size = Size(size.width - inset * 2, disc),
+                    cornerRadius = CornerRadius(disc / 2),
+                )
+            },
     ) {
         week.forEach { d ->
             val inMonth = YearMonth.from(d) == month
@@ -253,17 +269,21 @@ private fun DayCell(
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(32.dp).background(fill, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(DAY_DISC).background(fill, CircleShape), contentAlignment = Alignment.Center) {
             Text(
                 "${day.dayOfMonth}",
                 style = Goyo.type.control.copy(fontSize = 15.sp, fontWeight = weight, fontFeatureSettings = "tnum"),
                 color = ink,
             )
         }
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(DISC_TO_DOTS))
         DayDots(marks?.colors.orEmpty())
     }
 }
+
+/** A day's round number, also the height of the band behind the picked week, and the space under it. */
+private val DAY_DISC = 32.dp
+private val DISC_TO_DOTS = 3.dp
 
 /**
  * The day's dots, centred under its number: [DOT] round, [DOT_GAP] apart. A row too long for the cell closes up
