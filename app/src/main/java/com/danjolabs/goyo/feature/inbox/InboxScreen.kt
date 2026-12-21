@@ -1,6 +1,7 @@
 package com.danjolabs.goyo.feature.inbox
 
 import com.danjolabs.goyo.ui.components.EmptyListMessage
+import com.danjolabs.goyo.ui.components.EditDeleteSwipe
 import com.danjolabs.goyo.data.model.Memo
 import com.danjolabs.goyo.ui.components.jsonSaver
 import com.danjolabs.goyo.data.model.Id
@@ -39,8 +40,6 @@ import com.danjolabs.goyo.ui.components.PageHeader
 import com.danjolabs.goyo.ui.components.Selection
 import com.danjolabs.goyo.ui.components.SelectionBar
 import com.danjolabs.goyo.ui.components.SelectionHeader
-import com.danjolabs.goyo.ui.components.SwipeAction
-import com.danjolabs.goyo.ui.components.SwipeRow
 import com.danjolabs.goyo.ui.components.count
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.components.rememberSelection
@@ -208,10 +207,7 @@ private fun InboxRow(
     onMove: (MoveTarget) -> Unit,
 ) {
     val store = LocalGoyoStore.current
-    SwipeRow(
-        startAction = if (picked == null) SwipeAction("Edit", GoyoIcons.Edit, destructive = false, onEdit) else null,
-        endAction = if (picked == null) SwipeAction("Delete", GoyoIcons.Delete, destructive = true, onDelete) else null,
-    ) {
+    EditDeleteSwipe(onEdit, onDelete, enabled = picked == null) {
         CompactRow(
             title = item.title,
             body = InboxFormats.firstLine(item.body),

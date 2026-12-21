@@ -1,6 +1,7 @@
 package com.danjolabs.goyo.feature.memos
 
 import com.danjolabs.goyo.ui.components.EmptyListMessage
+import com.danjolabs.goyo.ui.components.EditDeleteSwipe
 import com.danjolabs.goyo.ui.components.moveActions
 import com.danjolabs.goyo.ui.components.neighbours
 import com.danjolabs.goyo.data.model.Id
@@ -104,6 +105,7 @@ fun MemosScreen() {
  * to move it within its part. The add row follows the last memo and sticks above the nav when the list is longer
  * than the screen ([AddRowList]). No headings and no search box: search is the top bar's icon.
  * Multi-select (`04-mobile-multi-select-*`) works as in Tasks: long-press a row and let go.
+ * Swipe right to edit, left to delete, as in the inbox; not while selecting or dragging.
  */
 @Composable
 internal fun MemoList(
@@ -157,59 +159,65 @@ internal fun MemoList(
             items(memos, key = { it.id }) { m ->
                 val dragging = drag.key == m.id
                 val key = dragKeys.getValue(m.id)
-                CompactRow(
-                    title = m.title,
-                    body = m.rowBody,
-                    time = MemoFormats.lastUsed(m.lastUsed.toLocalDateTime(), now),
-                    onClick = { if (selecting) selection.toggle(m.id) else onOpen(m.id) },
-                    onMenu = { menuFor = m.id },
-                    menuOpen = menuFor == m.id,
-                    picked = selection.picked(m.id),
-                    lifted = dragging,
+                EditDeleteSwipe(
+                    onEdit = { onEdit(m.id) },
+                    onDelete = { deleteWithUndo(m, toaster, store.memos::delete) },
                     modifier = if (dragging) {
                         Modifier.zIndex(1f).graphicsLayer { translationY = drag.displacement }
                     } else {
                         Modifier.animateItem()
                     },
-                    gesture = Modifier.moveActions(
-                        up = neighbours(memos.map { it.id }, m.id) { dragKeys[it] }.first?.let { prev -> { store.memos.reorder(m.id, prev) } },
-                        down = neighbours(memos.map { it.id }, m.id) { dragKeys[it] }.second?.let { next -> { store.memos.reorder(m.id, next) } },
-                    ).pointerInput(m.id, key) {
-                        detectLongPressDrag(
-                            onStart = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                menuFor = null
-                                drag.start(m.id, key)
-                            },
-                            onDrag = { _, d ->
-                                drag.drag(d.y, { dragKeys[it] }) { from, to ->
-                                    val first = listState.firstVisibleItemIndex
-                                    val firstOffset = listState.firstVisibleItemScrollOffset
-                                    store.memos.reorder(from, to)
-                                    // Keep the list still when the first visible row is the one that moved.
-                                    scope.launch { listState.scrollToItem(first, firstOffset) }
-                                }
-                            },
-                            onEnd = { drag.end() },
-                            onRelease = { selection.toggle(m.id) },
-                        )
-                    },
-                    leading = if (m.pinned) ({
-                        GoyoIcon(GoyoIcons.Pin, "Pinned", size = 13.dp, tint = Goyo.colors.mutedForeground)
-                        HGap(4.dp)
-                    }) else null,
-                    menu = {
-                        MemoMenu(
-                            memo = m,
-                            expanded = menuFor == m.id,
-                            onDismiss = { menuFor = null },
-                            onCopyAll = { copy(m.title, m.copyAllText()); store.memos.touch(m.id); copiedToast(toaster, m.title) },
-                            onEdit = { onEdit(m.id) },
-                            onDelete = { deleteWithUndo(m, toaster, store.memos::delete) },
-                            onPin = { store.memos.togglePin(m.id) },
-                        )
-                    },
-                )
+                    enabled = !selecting && drag.key == null,
+                ) {
+                    CompactRow(
+                        title = m.title,
+                        body = m.rowBody,
+                        time = MemoFormats.lastUsed(m.lastUsed.toLocalDateTime(), now),
+                        onClick = { if (selecting) selection.toggle(m.id) else onOpen(m.id) },
+                        onMenu = { menuFor = m.id },
+                        menuOpen = menuFor == m.id,
+                        picked = selection.picked(m.id),
+                        lifted = dragging,
+                        gesture = Modifier.moveActions(
+                            up = neighbours(memos.map { it.id }, m.id) { dragKeys[it] }.first?.let { prev -> { store.memos.reorder(m.id, prev) } },
+                            down = neighbours(memos.map { it.id }, m.id) { dragKeys[it] }.second?.let { next -> { store.memos.reorder(m.id, next) } },
+                        ).pointerInput(m.id, key) {
+                            detectLongPressDrag(
+                                onStart = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    menuFor = null
+                                    drag.start(m.id, key)
+                                },
+                                onDrag = { _, d ->
+                                    drag.drag(d.y, { dragKeys[it] }) { from, to ->
+                                        val first = listState.firstVisibleItemIndex
+                                        val firstOffset = listState.firstVisibleItemScrollOffset
+                                        store.memos.reorder(from, to)
+                                        // Keep the list still when the first visible row is the one that moved.
+                                        scope.launch { listState.scrollToItem(first, firstOffset) }
+                                    }
+                                },
+                                onEnd = { drag.end() },
+                                onRelease = { selection.toggle(m.id) },
+                            )
+                        },
+                        leading = if (m.pinned) ({
+                            GoyoIcon(GoyoIcons.Pin, "Pinned", size = 13.dp, tint = Goyo.colors.mutedForeground)
+                            HGap(4.dp)
+                        }) else null,
+                        menu = {
+                            MemoMenu(
+                                memo = m,
+                                expanded = menuFor == m.id,
+                                onDismiss = { menuFor = null },
+                                onCopyAll = { copy(m.title, m.copyAllText()); store.memos.touch(m.id); copiedToast(toaster, m.title) },
+                                onEdit = { onEdit(m.id) },
+                                onDelete = { deleteWithUndo(m, toaster, store.memos::delete) },
+                                onPin = { store.memos.togglePin(m.id) },
+                            )
+                        },
+                    )
+                }
             }
         }
     }

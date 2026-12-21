@@ -122,6 +122,26 @@ fun SwipeRow(
 }
 
 /**
+ * The list rows' shared swipe: right edits, left deletes (the caller shows the Undo toast). [enabled] false (while
+ * selecting or dragging) leaves the row still.
+ */
+@Composable
+fun EditDeleteSwipe(
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    SwipeRow(
+        modifier,
+        startAction = if (enabled) SwipeAction("Edit", GoyoIcons.Edit, destructive = false, onEdit) else null,
+        endAction = if (enabled) SwipeAction("Delete", GoyoIcons.Delete, destructive = true, onDelete) else null,
+        content = content,
+    )
+}
+
+/**
  * `.mrow`: the compact 2 × 2 row the inbox, the memo list and search results share. Line 1 is [title] · ⋮, line 2
  * is [body] · [time]; title and body truncate with "…". The ⋮ draws 20 px but keeps a 48 × 48 target; [menu] is
  * anchored to it and [menuOpen] draws it pressed (`.kebab.on`). No [onMenu]: no ⋮. A 1 px rule closes the row.
