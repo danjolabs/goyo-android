@@ -71,6 +71,15 @@ class WidgetContentTest {
         onNode(hasText("Fri 4 Dec · 15:00")).assertExists()
     }
 
+    @Test fun memosShowPinnedOnesWithAnOpenButton() = runGlanceAppWidgetUnitTest {
+        val memo = store.memos.addFromText("Wi-Fi", "pw: 1234")
+        store.memos.togglePin(memo.id)
+        setAppWidgetSize(DpSize(300.dp, 250.dp))
+        setContext(context)
+        provideComposable { MemosWidgetContent(store) }
+        onNode(hasText("Wi-Fi")).assertExists()
+        onNode(hasContentDescription("Open Wi-Fi")).assertExists()
+    }
 
     private val glanceId = object : GlanceId {}
     private val app get() = context as GoyoApplication
@@ -84,4 +93,12 @@ class WidgetContentTest {
         assertNotNull(saved.tasks.single { it.id == task.id }.completedAt)
     }
 
+    @Test fun copyingAMemoPutsItOnTheClipboardAndMarksItUsed() = runBlocking {
+        val memo = app.store.memos.addFromText("Wi-Fi", "pw: 1234")
+        CopyMemoAction().onAction(context, glanceId, actionParametersOf(CopyMemoAction.MemoId to memo.id))
+        val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+        assertEquals(memo.copyAllText(), clipboard.primaryClip!!.getItemAt(0).text.toString())
+        assertTrue(app.store.memos.get(memo.id)!!.lastUsed >= memo.lastUsed)
+        assertTrue(dataFile.exists())
+    }
 }

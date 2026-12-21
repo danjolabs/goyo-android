@@ -16,7 +16,7 @@ import java.time.ZoneId
 
 /** Every home-screen widget, and how they are kept current. */
 object GoyoWidgets {
-    val all: List<GlanceAppWidget> by lazy { listOf(InboxWidget(), TasksWidget(), AppointmentsWidget()) }
+    val all: List<GlanceAppWidget> by lazy { listOf(InboxWidget(), TasksWidget(), AppointmentsWidget(), MemosWidget()) }
 
     /** Redraws every placed widget from the store. */
     suspend fun updateAll(context: Context) {

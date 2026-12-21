@@ -6,4 +6,6 @@
     <string name="widget_tasks_description">Overdue and due tasks, ticked off right on the home screen</string>
     <string name="widget_appointments_label">Appointments</string>
     <string name="widget_appointments_description">Upcoming appointments, soonest first</string>
+    <string name="widget_memos_label">Memos</string>
+    <string name="widget_memos_description">Pinned memos: tap one to copy it</string>
 </resources>
