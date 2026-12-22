@@ -49,7 +49,7 @@ class NavigationScreenshots {
     }
 
     @Test fun settingsC() {
-        rule.setGoyo(store) { SettingsScreen(onBack = {}, version = "0.0.2-dev.12+1a2b3c4") }
+        rule.setGoyo(store) { SettingsScreen(onBack = {}, version = "v0.0.2-dev.12+1a2b3c4") }
         rule.shoot("12-mobile-drawer-and-search-c")
     }
 
