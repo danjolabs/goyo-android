@@ -6,8 +6,14 @@ import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-/** Wording for the memo list's "last used" column (canvas MEMOS `used`). */
+/** Wording for the memo list's "last used" column (canvas MEMOS `used`), and a memo's shared text. */
 object MemoFormats {
+    /** What Share sends: the title, then the fields and description as Copy all wrote them. */
+    fun shareText(memo: com.danjolabs.goyo.data.model.Memo): String {
+        val body = memo.copyAllText()
+        return if (body.isBlank()) memo.title else "${memo.title}\n\n$body"
+    }
+
     private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
     private val dayMonthYear = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 

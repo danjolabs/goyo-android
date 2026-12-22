@@ -1,9 +1,7 @@
 package com.danjolabs.goyo.feature.inbox
 
 import com.danjolabs.goyo.data.model.Id
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +36,7 @@ import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.MoveTarget
 import com.danjolabs.goyo.data.indexAfterRemoval
 import com.danjolabs.goyo.ui.components.BackHeader
+import com.danjolabs.goyo.ui.components.shareText
 import com.danjolabs.goyo.ui.components.BottomBar
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.GoyoIconButton
@@ -184,15 +183,4 @@ private fun ItemContent(item: InboxItem) {
 }
 
 /** The Android share sheet with the item's text. */
-private fun share(context: Context, item: InboxItem) {
-    val send = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, item.title)
-        putExtra(Intent.EXTRA_TEXT, InboxFormats.shareText(item))
-    }
-    try {
-        context.startActivity(Intent.createChooser(send, null))
-    } catch (_: ActivityNotFoundException) {
-        // Nothing can take text; leave the page as it is.
-    }
-}
+private fun share(context: Context, item: InboxItem) = shareText(context, item.title, InboxFormats.shareText(item))
