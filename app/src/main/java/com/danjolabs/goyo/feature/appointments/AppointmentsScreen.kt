@@ -141,7 +141,6 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
             personas = store.tasks.personas,
             personaId = filter,
             onPersona = { store.personaFilter = it },
-            sort = null,
         )
         AddRowList(
             "Add category", catAdding, listState,
