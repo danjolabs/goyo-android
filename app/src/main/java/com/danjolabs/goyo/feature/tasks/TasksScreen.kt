@@ -94,7 +94,8 @@ fun TasksScreen(
 /**
  * The persona chips (the app-wide persona filter, as on Appointments) over the state tabs, whose lists sit side by
  * side in a pager: tap a tab or swipe the list sideways. Archived is the pager's last page, behind an icon.
- * Multi-select (`03-mobile-multi-select-*`): long-press a row and let go (long-press and move still drags);
+ * Multi-select (`03-mobile-multi-select-*`): long-press a row and let go; on Open in Custom order, long-press and
+ * move drags instead;
  * checkboxes replace the complete circles; Delete takes the tasks with their subtasks. Swiping between tabs is off
  * while selecting or adding.
  */
@@ -207,7 +208,7 @@ private fun TaskTabPage(
     val drag = remember(listState) { ListDrag(listState) }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val dragKeys by rememberUpdatedState(groups.flatMap { g -> g.tasks.map { it.id to TaskLists.dragKey(it, tab, sort) } }.toMap())
+    val dragKeys by rememberUpdatedState(groups.flatMap { g -> g.tasks.map { it.id to TaskLists.dragKey(tab, sort) } }.toMap())
 
     val addLabel = if (tab == TaskTab.Due) "Add task due today" else "Add task"
 
