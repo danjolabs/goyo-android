@@ -102,7 +102,7 @@ fun AppointmentsScreen() {
  * filter, so a persona shows only its categories), then each category (`.vcat`: persona-colour dot, name, group
  * count, + to add a group) with its group rows (`.vrow`: Last | Next). "+ Add category" ends the list and sticks
  * above the nav on a long list ([AddRowList]). A category's + opens an inline "Add group" row at the end of
- * its groups. Long-press a category header for its persona and Delete; a deleted category's groups move to
+ * its groups. Long-press a category header (or tap its ⋮) for its persona, Rename and Delete; a deleted category's groups move to
  * "No category", which follows the categories while it has groups, whatever the persona filter.
  */
 @Composable
@@ -115,6 +115,7 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
     // The category an "Add group" row adds to; NO_CATEGORY for the groups in none.
     var groupTarget by remember { mutableStateOf<Id?>(null) }
     var menuFor by remember { mutableStateOf(initialMenuFor) }
+    var renameFor by rememberSaveable { mutableStateOf<Id?>(null) }
     val filter = store.personaFilter
     val cats = appts.categories.filter { filter == null || it.personaId == filter }
     val groupAdding = rememberInlineAddState { title ->
@@ -171,6 +172,7 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
                     ) {
                         CategoryMenu(
                             store, cat, expanded = menuFor == cat.id, onDismiss = { menuFor = null },
+                            onRename = { renameFor = cat.id },
                             onDelete = {
                                 val undo = appts.deleteCategory(cat.id)
                                 val moved = if (groups.isEmpty()) "" else "; its groups are in No category"
@@ -213,6 +215,13 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
             }
             item(key = "gap") { Spacer(Modifier.height(8.dp)) }
         }
+    }
+    renameFor?.let(appts::category)?.let { cat ->
+        RenameCategoryDialog(
+            cat,
+            onSave = { appts.renameCategory(cat.id, it); renameFor = null },
+            onDismiss = { renameFor = null },
+        )
     }
 }
 
@@ -292,15 +301,26 @@ private fun HeaderButton(icon: ImageVector, label: String, onClick: () -> Unit) 
     ) { GoyoIcon(icon, label, size = 18.dp, tint = Goyo.colors.mutedForeground) }
 }
 
-/** A category's menu (⋮, or long-press the header): its persona (the category takes its colour), then Delete category. */
+/**
+ * A category's menu (⋮, or long-press the header): its persona (the category takes its colour), then Rename category
+ * and Delete category.
+ */
 @Composable
-private fun CategoryMenu(store: GoyoStore, cat: AppointmentCategory, expanded: Boolean, onDismiss: () -> Unit, onDelete: () -> Unit) {
+private fun CategoryMenu(
+    store: GoyoStore,
+    cat: AppointmentCategory,
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
     GoyoMenu(expanded, onDismiss) {
         GoyoMenuGroup("Persona")
         store.tasks.personas.forEach { p ->
             GoyoMenuItem(p.name, { onDismiss(); store.appointments.setCategoryPersona(cat.id, p.id) }, selected = p.id == cat.personaId)
         }
         GoyoMenuDivider()
+        GoyoMenuItem("Rename category", { onDismiss(); onRename() }, icon = GoyoIcons.Edit)
         GoyoMenuItem("Delete category", { onDismiss(); onDelete() }, icon = GoyoIcons.Delete, danger = true)
     }
 }

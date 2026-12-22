@@ -248,6 +248,13 @@ class AppointmentModelTest {
         assertEquals(listOf(311, 312, 313).map(::sampleId), appts.groupsIn(sampleId(301)).map { it.id })
     }
 
+    @Test fun renamingACategoryTrimsAndIgnoresBlank() {
+        appts.renameCategory(sampleId(303), "  뷰티 ")
+        assertEquals("뷰티", appts.category(sampleId(303))!!.name)
+        appts.renameCategory(sampleId(303), "   ")
+        assertEquals("뷰티", appts.category(sampleId(303))!!.name)
+    }
+
     @Test fun anEmptyCategoryDeletesAndComesBack() {
         val empty = appts.addCategory("운동", sampleId(1))
         val undo = appts.deleteCategory(empty.id)

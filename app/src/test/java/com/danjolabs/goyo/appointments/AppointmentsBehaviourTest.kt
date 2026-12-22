@@ -99,6 +99,14 @@ class AppointmentsBehaviourTest {
         assertEquals(listOf(sampleId(315)), store.appointments.groupsIn(sampleId(303)).map { it.id })
     }
 
+    @Test fun theCategoryMenuOffersRename() {
+        rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
+        rule.onNodeWithContentDescription("Options for 미용").performClick()
+        // Opening its dialog isn't tested: Robolectric can't idle with a text field in a dialog window.
+        rule.onNodeWithText("Rename category").assertExists()
+        rule.onNodeWithText("Delete category").assertExists()
+    }
+
     @Test fun plusOnNoCategoryAddsAGroupInNone() {
         store.appointments.addGroup(null, "약국")
         rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }

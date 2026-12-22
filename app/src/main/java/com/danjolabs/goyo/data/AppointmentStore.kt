@@ -55,6 +55,12 @@ class AppointmentStore(private val store: GoyoStore) {
     /** The position after every group in [categoryId]. */
     private fun lastIn(categoryId: Id?): String = Positions.after(groupsIn(categoryId).maxOfOrNull { it.position })
 
+    /** Renames the category; a blank name leaves it as it was. */
+    fun renameCategory(id: Id, name: String) {
+        val i = categories.indexOfFirst { it.id == id }
+        if (i >= 0 && name.isNotBlank()) categories[i] = categories[i].copy(name = name.trim())
+    }
+
     fun setCategoryPersona(id: Id, personaId: Id) {
         val i = categories.indexOfFirst { it.id == id }
         if (i >= 0) categories[i] = categories[i].copy(personaId = personaId)

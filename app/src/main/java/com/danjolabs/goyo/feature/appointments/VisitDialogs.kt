@@ -375,6 +375,23 @@ internal fun EditGroupDialog(group: AppointmentGroup, onSave: (String, Id?) -> U
     )
 }
 
+/** Rename category (the category's menu): its name, Save once it isn't blank. */
+@Composable
+internal fun RenameCategoryDialog(category: AppointmentCategory, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var name by rememberSaveable(category.id) { mutableStateOf(category.name) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Rename category", style = Goyo.type.backTitle) },
+        text = { GoyoTextField(name, { name = it }, Modifier.fillMaxWidth(), placeholder = "Name", maxLength = TITLE_MAX_LENGTH) },
+        confirmButton = {
+            DialogButton("Save", ButtonVariant.Primary, enabled = name.isNotBlank()) { onSave(name.trim()) }
+        },
+        dismissButton = { DialogButton("Cancel", ButtonVariant.Ghost, onClick = onDismiss) },
+        containerColor = Goyo.colors.card,
+        shape = RoundedCornerShape(GoyoDimens.radiusXl),
+    )
+}
+
 @Composable
 private fun DialogButton(text: String, variant: ButtonVariant, enabled: Boolean = true, onClick: () -> Unit) {
     GoyoButton(text, onClick, Modifier.heightIn(min = GoyoDimens.targetMin), variant = variant, enabled = enabled)
