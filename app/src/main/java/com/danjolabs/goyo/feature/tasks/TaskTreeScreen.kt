@@ -101,7 +101,8 @@ import kotlin.math.roundToInt
  * A task's page, full screen with no bottom nav: ← title · Edit · ⋯, then the task's persona and deadline as rows
  * (each opens its menu), the description (selectable for copying), and the subtasks under a "Subtasks" label that
  * counts the done ones. Subtasks are plain rows with ↓ arrows between the members of a sequence, "+ Add subtask",
- * and long-press drag to reorder or sequence (see [Sequences]).
+ * and long-press drag to reorder or sequence (see [Sequences]). Edit opens [TaskEditScreen] for the title and
+ * description.
  */
 @Composable
 fun TaskTreeScreen(taskId: Id, onBack: () -> Unit) {
@@ -110,12 +111,26 @@ fun TaskTreeScreen(taskId: Id, onBack: () -> Unit) {
     val toaster = LocalToaster.current
     val today = store.today()
     var selected by rememberSaveable { mutableStateOf<Id?>(null) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf<String?>(null) }
     val add = rememberInlineAddState { store.tasks.addSubtask(taskId, it) }
+
+    if (editing) {
+        TaskEditScreen(
+            task,
+            onCancel = { editing = false },
+            onSave = { title, description ->
+                store.tasks.edit(taskId, title, description)
+                editing = false
+            },
+        )
+        return
+    }
 
     PageScaffold(
         header = {
             BackHeader(onBack = onBack, title = task.title) {
+                GoyoIconButton(GoyoIcons.Edit, "Edit", { menu = null; editing = true })
                 Box {
                     GoyoIconButton(GoyoIcons.More, "More", { menu = "more" }, selected = menu == "more")
                     GoyoMenu(menu == "more", { menu = null }) {
