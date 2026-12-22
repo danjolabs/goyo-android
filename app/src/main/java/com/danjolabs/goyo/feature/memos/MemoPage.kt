@@ -1,6 +1,5 @@
 package com.danjolabs.goyo.feature.memos
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.model.Memo
@@ -23,14 +23,16 @@ import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.ButtonVariant
 import com.danjolabs.goyo.ui.components.GoyoIconButton
 import com.danjolabs.goyo.ui.components.GoyoMenu
+import com.danjolabs.goyo.ui.components.GoyoMenuDivider
 import com.danjolabs.goyo.ui.components.GoyoMenuItem
 import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.PageScaffold
+import com.danjolabs.goyo.ui.components.shareText
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 
 /**
  * A memo's page (`04-mobile-memo-page-a`, `-b`): ← title · ⋯, the fields on top (each copies its value), then the
- * description, then Copy all · Unpin · Edit (`memoActions`). The ⋯ holds Delete. No section labels, no markdown.
+ * description, then Edit. The ⋯ holds Share, Pin or Unpin, and Delete. No section labels, no markdown.
  */
 @Composable
 internal fun MemoPage(
@@ -42,9 +44,9 @@ internal fun MemoPage(
 ) {
     val store = LocalGoyoStore.current
     val toaster = LocalToaster.current
+    val context = LocalContext.current
     val copy = rememberCopier()
     val copiedField = rememberFlash(initialCopied)
-    val copiedAll = rememberFlash()
     var menu by remember { mutableStateOf(false) }
 
     PageScaffold(
@@ -53,6 +55,16 @@ internal fun MemoPage(
                 Box {
                     GoyoIconButton(GoyoIcons.More, "More", { menu = true }, selected = menu)
                     GoyoMenu(menu, { menu = false }) {
+                        GoyoMenuItem("Share", {
+                            menu = false
+                            shareText(context, memo.title, MemoFormats.shareText(memo))
+                            store.memos.touch(memo.id)
+                        }, icon = GoyoIcons.Share)
+                        GoyoMenuItem(if (memo.pinned) "Unpin" else "Pin", {
+                            menu = false
+                            store.memos.togglePin(memo.id)
+                        }, icon = GoyoIcons.Pin)
+                        GoyoMenuDivider()
                         GoyoMenuItem("Delete", {
                             menu = false
                             deleteWithUndo(memo, toaster, store.memos::delete)
@@ -74,16 +86,7 @@ internal fun MemoPage(
                 if (memo.fields.isNotEmpty()) Spacer(Modifier.height(8.dp))
                 MemoDescription(memo.description) { store.memos.toggleCheck(memo.id, it) }
             }
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ActionButton(if (copiedAll.key != null) "Copied" else "Copy all", ButtonVariant.Primary) {
-                    copy(memo.title, memo.copyAllText())
-                    store.memos.touch(memo.id)
-                    copiedAll.key = "all"
-                }
-                ActionButton(if (memo.pinned) "Unpin" else "Pin", ButtonVariant.Outline) { store.memos.togglePin(memo.id) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 ActionButton("Edit", ButtonVariant.Outline, onEdit)
             }
         }

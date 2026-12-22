@@ -37,14 +37,47 @@ class MemosBehaviourTest {
 
     private fun back() = rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
 
+    /** The memo page: its Edit button, and not the editor (whose title is also Edit). */
+    private fun assertOnPage() {
+        rule.onNodeWithText("Edit").assertExists()
+        rule.onNodeWithText("Add group").assertDoesNotExist()
+    }
+
+    @Test fun thePageMenuHoldsSharePinAndDelete() {
+        rule.setGoyo(store, toaster = toaster) { MemosScreen() }
+        rule.onNodeWithText("Gift ideas").performClick()
+        rule.onNodeWithText("Copy all").assertDoesNotExist()
+        rule.onNodeWithText("Pin").assertDoesNotExist()
+        rule.onNodeWithContentDescriptionCompat("More").performClick()
+        rule.onNodeWithText("Delete").assertExists()
+        rule.onNodeWithText("Pin").performClick()
+        assertEquals(true, store.memos.get(sampleId(205))!!.pinned)
+        rule.onNodeWithContentDescriptionCompat("More").performClick()
+        rule.onNodeWithText("Unpin").assertExists()
+        rule.onNodeWithText("Share").performClick()
+        val chooser = org.robolectric.Shadows.shadowOf(rule.activity).nextStartedActivity
+        assertEquals(android.content.Intent.ACTION_CHOOSER, chooser.action)
+        @Suppress("DEPRECATION")
+        val send = chooser.getParcelableExtra<android.content.Intent>(android.content.Intent.EXTRA_INTENT)!!
+        assertEquals("Gift ideas", send.getStringExtra(android.content.Intent.EXTRA_SUBJECT))
+        assertEquals(true, send.getStringExtra(android.content.Intent.EXTRA_TEXT)!!.startsWith("Gift ideas\n\n"))
+    }
+
+    @Test fun theListMenuHasNoCopyAll() {
+        rule.setGoyo(store, toaster = toaster) { MemosScreen() }
+        rule.onAllNodesWithContentDescriptionCompat("More")[4].performClick()
+        rule.onNodeWithText("Edit").assertExists()
+        rule.onNodeWithText("Copy all").assertDoesNotExist()
+    }
+
     @Test fun backLeavesEditorThenPage() {
         rule.setGoyo(store, toaster = toaster) { MemosScreen() }
         rule.onNodeWithText("Gift ideas").performClick()
-        rule.onNodeWithText("Copy all").assertExists()
+        assertOnPage()
         rule.onNodeWithText("Edit").performClick()
         rule.onNodeWithText("Add group").assertExists()
         back()
-        rule.onNodeWithText("Copy all").assertExists()
+        assertOnPage()
         back()
         rule.onNodeWithText("Add memo").assertExists()
     }
@@ -59,7 +92,7 @@ class MemosBehaviourTest {
         back()
         rule.onNodeWithText("Discard changes?").assertExists()
         rule.onNodeWithText("Discard").performClick()
-        rule.onNodeWithText("Copy all").assertExists() // back on the page, unsaved
+        assertOnPage() // back on the page, unsaved
         assertEquals("Gift ideas", store.memos.get(sampleId(205))!!.title)
     }
 
@@ -105,7 +138,7 @@ class MemosBehaviourTest {
         rule.onNodeWithText("Add field").performClick()
         rule.onNode(androidx.compose.ui.test.hasSetTextAction() and androidx.compose.ui.test.isFocused()).performTextInput("PIN")
         rule.onNodeWithText("Save").performClick()
-        rule.onNodeWithText("Copy all").assertExists()
+        assertOnPage()
         assertEquals(4, store.memos.get(sampleId(201))!!.fields.size)
     }
 
@@ -121,3 +154,6 @@ class MemosBehaviourTest {
 
 private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithContentDescriptionCompat(d: String) =
     onAllNodes(androidx.compose.ui.test.hasContentDescription(d) and androidx.compose.ui.test.hasClickAction())
+
+private fun androidx.compose.ui.test.junit4.ComposeTestRule.onNodeWithContentDescriptionCompat(d: String) =
+    onNode(androidx.compose.ui.test.hasContentDescription(d) and androidx.compose.ui.test.hasClickAction())

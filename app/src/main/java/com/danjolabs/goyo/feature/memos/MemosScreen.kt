@@ -7,7 +7,6 @@ import com.danjolabs.goyo.ui.components.FabClearance
 import com.danjolabs.goyo.ui.components.moveActions
 import com.danjolabs.goyo.ui.components.neighbours
 import com.danjolabs.goyo.data.model.Id
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -118,7 +117,6 @@ internal fun MemoList(
 ) {
     val store = LocalGoyoStore.current
     val toaster = LocalToaster.current
-    val copy = rememberCopier()
     var menuFor by remember { mutableStateOf(initialMenuFor) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -213,7 +211,6 @@ internal fun MemoList(
                                 memo = m,
                                 expanded = menuFor == m.id,
                                 onDismiss = { menuFor = null },
-                                onCopyAll = { copy(m.title, m.copyAllText()); store.memos.touch(m.id); copiedToast(toaster, m.title) },
                                 onEdit = { onEdit(m.id) },
                                 onDelete = { deleteWithUndo(m, toaster, store.memos::delete) },
                                 onPin = { store.memos.togglePin(m.id) },
@@ -226,20 +223,18 @@ internal fun MemoList(
     }
 }
 
-/** The ⋮ menu (`memoMenu`): Unpin or Pin, Copy all, then Edit and Delete. */
+/** The ⋮ menu (`memoMenu`): Unpin or Pin, then Edit and Delete. */
 @Composable
 internal fun MemoMenu(
     memo: Memo,
     expanded: Boolean,
     onDismiss: () -> Unit,
-    onCopyAll: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onPin: () -> Unit,
 ) {
     GoyoMenu(expanded, onDismiss) {
         GoyoMenuItem(if (memo.pinned) "Unpin" else "Pin", { onDismiss(); onPin() }, icon = GoyoIcons.Pin)
-        GoyoMenuItem("Copy all", { onDismiss(); onCopyAll() }, icon = GoyoIcons.Copy)
         GoyoMenuDivider()
         GoyoMenuItem("Edit", { onDismiss(); onEdit() }, icon = GoyoIcons.Edit)
         GoyoMenuItem("Delete", { onDismiss(); onDelete() }, icon = GoyoIcons.Delete, danger = true)
@@ -250,9 +245,4 @@ internal fun MemoMenu(
 internal fun deleteWithUndo(memo: Memo, toaster: Toaster, delete: (Id) -> () -> Unit) {
     val undo = delete(memo.id)
     toaster.show("Deleted “${memo.title}”", onUndo = undo)
-}
-
-/** Android 13+ previews the clipboard itself, so Goyo adds nothing there (spec §6.3); older versions get a toast. */
-internal fun copiedToast(toaster: Toaster, title: String) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) toaster.show("Copied “$title”", onUndo = null)
 }
