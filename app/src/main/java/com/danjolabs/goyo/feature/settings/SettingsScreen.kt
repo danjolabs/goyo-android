@@ -50,7 +50,7 @@ import com.danjolabs.goyo.ui.theme.GoyoDimens
  * [version] is shown under About; tests pin it, as its commit hash changes with every build.
  */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, version: String = BuildConfig.VERSION_LABEL) {
+fun SettingsScreen(onBack: () -> Unit, version: String = "v${BuildConfig.VERSION_NAME}") {
     val store = LocalGoyoStore.current
     var confirm by remember { mutableStateOf<Confirm?>(null) }
     BackHandler(onBack = onBack)
