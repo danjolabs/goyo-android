@@ -51,7 +51,7 @@ class InboxStoreTest {
         assertEquals("Call the dentist", task.title)
         assertEquals(sampleId(3), task.personaId)
         assertEquals(LocalDate.of(2026, 12, 4), task.deadline)
-        assertTrue(task.note.startsWith("Ask whether the 3pm slot"))
+        assertTrue(task.description.startsWith("Ask whether the 3pm slot"))
         undo()
         assertEquals(tasksBefore, store.tasks.items.size)
         assertEquals(sampleId(1), inbox.items.last().id)

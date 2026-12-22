@@ -53,7 +53,7 @@ object Search {
                 val today = store.today()
                 SearchHit(where, g.id, g.title, note ?: cat, visits.next?.let { AppointmentFormats.day(it.date, today) }.orEmpty())
             }
-            SearchStore.Tasks -> store.tasks.items.filter { t -> has(t.title) || has(t.note) || t.subtasks.any { has(it.title) } }
+            SearchStore.Tasks -> store.tasks.items.filter { t -> has(t.title) || has(t.description) || t.subtasks.any { has(it.title) } }
                 .sortedBy { it.position }
                 .map { t ->
                     val sub = t.subtasks.firstOrNull { has(it.title) && !has(t.title) }

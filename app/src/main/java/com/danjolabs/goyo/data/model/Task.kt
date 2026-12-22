@@ -2,8 +2,10 @@
 
 package com.danjolabs.goyo.data.model
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import kotlinx.serialization.json.JsonNames
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.LocalTime
@@ -21,11 +23,14 @@ import java.time.LocalTime
  * depth two, as ids: each entry is one subtask (a list of one) or a sequence of 2+ subtasks whose members happen in
  * order. Order is position. [tree] puts the two together.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Task(
     val id: Id,
     val title: String,
-    val note: String = "",
+    /** Plain text under the title. Files written before it was renamed call it `note`. */
+    @JsonNames("note")
+    val description: String = "",
     val personaId: Id,
     /** End of this day is the commitment. Null = no deadline. */
     val deadline: LocalDate? = null,
