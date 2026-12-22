@@ -103,6 +103,13 @@ class TaskStore(private val store: GoyoStore) {
     fun setDueTime(id: Id, time: LocalTime?): () -> Unit =
         update(id) { t -> t.copy(dueTime = time.takeIf { t.deadline != null }) }
 
+    /**
+     * Saves the edit screen's title and description: the title trimmed, the description without trailing blank
+     * lines. A blank title is not saved, as a task needs one.
+     */
+    fun edit(id: Id, title: String, description: String): () -> Unit =
+        if (title.isBlank()) ({}) else update(id) { it.copy(title = title.trim(), description = description.trimEnd()) }
+
     fun setPersona(id: Id, personaId: Id): () -> Unit = update(id) { it.copy(personaId = personaId) }
 
     /** Moves [id] to [targetId]'s place in the custom order: above it when moving up, below it when moving down. */
