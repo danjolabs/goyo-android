@@ -171,9 +171,9 @@ class TaskStore(private val store: GoyoStore) {
         fun t(
             id: Int, title: String, persona: Id, deadline: LocalDate? = null, tree: List<List<Subtask>> = emptyList(),
             completedAt: ZonedDateTime? = null, archivedAt: ZonedDateTime? = null, createdDaysAgo: Long = 10,
-            dueTime: LocalTime? = null,
+            dueTime: LocalTime? = null, description: String = "",
         ) = Task(
-            sampleId(id), title, personaId = persona, deadline = deadline, dueTime = dueTime, completedAt = completedAt, archivedAt = archivedAt,
+            sampleId(id), title, description = description, personaId = persona, deadline = deadline, dueTime = dueTime, completedAt = completedAt, archivedAt = archivedAt,
             zone = store.clock.zone.id, createdAt = created(createdDaysAgo), position = positions.next(),
         ).withTree(tree)
 
@@ -197,6 +197,7 @@ class TaskStore(private val store: GoyoStore) {
                 t(115, "Book the car service", P, deadline = today.plusDays(1), createdDaysAgo = 30),
                 t(
                     116, "Renew passport", P, deadline = today.plusDays(8), createdDaysAgo = 10,
+                    description = "The old one runs out in March.\nBring the old one along to the visit.",
                     tree = listOf(
                         listOf(s("Take a passport photo", true)),
                         listOf(s("Fill in the online form", true)),

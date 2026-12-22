@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,7 +63,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.zIndex
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.model.Subtask
@@ -69,7 +74,6 @@ import com.danjolabs.goyo.data.model.Task
 import com.danjolabs.goyo.data.model.TaskState
 import com.danjolabs.goyo.ui.components.AddRow
 import com.danjolabs.goyo.ui.components.BackHeader
-import com.danjolabs.goyo.ui.components.GoyoChip
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.GoyoIconButton
 import com.danjolabs.goyo.ui.components.GoyoMenu
@@ -87,12 +91,17 @@ import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * The tree editor (`03-mobile-tree-editor-a`, `03-mobile-drag-*`): full screen with no bottom nav. Header chips for
- * the tree's persona, deadline and progress; plain subtask rows, ↓ arrows between the members
- * of a sequence, "+ Add subtask", and long-press drag to reorder or sequence (see [Sequences]).
+ * A task's page, full screen with no bottom nav: ← title · Edit · ⋯, then the task's persona and deadline as rows
+ * (each opens its menu), the description (selectable for copying), and the subtasks under a "Subtasks" label that
+ * counts the done ones. Subtasks are plain rows with ↓ arrows between the members of a sequence, "+ Add subtask",
+ * and long-press drag to reorder or sequence (see [Sequences]).
  */
 @Composable
 fun TaskTreeScreen(taskId: Id, onBack: () -> Unit) {
@@ -108,7 +117,7 @@ fun TaskTreeScreen(taskId: Id, onBack: () -> Unit) {
         header = {
             BackHeader(onBack = onBack, title = task.title) {
                 Box {
-                    GoyoIconButton(GoyoIcons.More, "More", { menu = "more" })
+                    GoyoIconButton(GoyoIcons.More, "More", { menu = "more" }, selected = menu == "more")
                     GoyoMenu(menu == "more", { menu = null }) {
                         val done = task.state(today) == TaskState.Done
                         GoyoMenuItem(if (done) "Reopen" else "Complete", {
@@ -142,80 +151,181 @@ fun TaskTreeScreen(taskId: Id, onBack: () -> Unit) {
     ) {
         // A tap anywhere below the header, outside the subtask add row, finishes adding.
         Column(Modifier.weight(1f).fillMaxWidth().finishAddOnTapOutside(add)) {
-            TreeToolbar(task, menu, { menu = it })
-            TreeBody(task, selected, { selected = it }) { AddRow("Add subtask", add) }
+            TreeBody(
+                task, selected, { selected = it },
+                top = {
+                    TaskMeta(task, menu, { menu = it })
+                    TaskDescription(task.description)
+                    SubtasksLabel(task.doneCount, task.subtasks.size)
+                },
+            ) { AddRow("Add subtask", add) }
         }
     }
 }
 
 /**
- * `.list-toolbar`: persona, deadline and progress chips. Persona and deadline open a menu; the deadline menu also
- * picks any day and, with a deadline, the due time (date and time pickers in [DeadlineDialog] and [DueTimeDialog]).
+ * The persona and deadline rows. Persona opens the persona menu; Deadline opens a menu of days that also picks any
+ * day and, with a deadline, the due time (date and time pickers in [DeadlineDialog] and [DueTimeDialog]).
  */
 @Composable
-private fun TreeToolbar(task: Task, menu: String?, onMenu: (String?) -> Unit) {
+private fun TaskMeta(task: Task, menu: String?, onMenu: (String?) -> Unit) {
     val store = LocalGoyoStore.current
     val toaster = LocalToaster.current
     val today = store.today()
     val persona = store.tasks.persona(task.personaId)
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box {
-            GoyoChip(persona?.name ?: "Persona", false, { onMenu("persona") }, leading = persona?.let { { PersonaDot(it.color) } })
-            GoyoMenu(menu == "persona", { onMenu(null) }) {
-                store.tasks.personas.forEach { p ->
-                    GoyoMenuItem(p.name, {
-                        onMenu(null)
-                        store.tasks.setPersona(task.id, p.id)
-                    }, selected = p.id == task.personaId)
-                }
+    Box {
+        MetaRow("Persona", persona?.name ?: "None", { onMenu("persona") }, leading = persona?.let { { PersonaDot(it.color) } })
+        GoyoMenu(menu == "persona", { onMenu(null) }, offset = DpOffset(META_VALUE_START, (-4).dp)) {
+            store.tasks.personas.forEach { p ->
+                GoyoMenuItem(p.name, {
+                    onMenu(null)
+                    store.tasks.setPersona(task.id, p.id)
+                }, selected = p.id == task.personaId)
             }
         }
-        fun pick(day: LocalDate?) {
-            val undo = store.tasks.setDeadline(task.id, day)
-            toaster.show(if (day == null) "Deadline cleared" else "Due ${TaskLists.dueDayLabel(day, today).substringBefore(" · ")}", undo)
-        }
-        Box {
-            GoyoChip(TaskLists.deadlineChip(task.deadline, today, task.dueTime), false, { onMenu("deadline") })
-            GoyoMenu(menu == "deadline", { onMenu(null) }) {
-                val options = listOf("Today" to today, "Tomorrow" to today.plusDays(1), "In a week" to today.plusDays(7))
-                options.forEach { (label, day) ->
-                    GoyoMenuItem(label, { onMenu(null); pick(day) }, selected = task.deadline == day)
-                }
-                GoyoMenuItem(
-                    "Pick a date…", { onMenu("deadline-date") },
-                    selected = task.deadline != null && options.none { it.second == task.deadline },
-                )
-                // The due time is only meaningful on a deadline day, so it is offered only with one.
-                if (task.deadline != null) {
-                    GoyoMenuDivider()
-                    GoyoMenuItem(
-                        "Due time…", { onMenu("deadline-time") }, icon = GoyoIcons.Time,
-                        trailing = task.dueTime?.let(TaskLists::time) ?: "Any time",
-                    )
-                }
+    }
+    fun pick(day: LocalDate?) {
+        val undo = store.tasks.setDeadline(task.id, day)
+        toaster.show(if (day == null) "Deadline cleared" else "Due ${TaskLists.dueDayLabel(day, today).substringBefore(" · ")}", undo)
+    }
+    Box {
+        MetaRow(
+            "Deadline", TaskPage.deadline(task.deadline, task.dueTime, today), { onMenu("deadline") },
+            trailing = task.deadline?.takeIf { task.completedAt == null }?.let { TaskPage.relative(it, today) },
+            late = task.deadline != null && task.deadline < today && task.completedAt == null,
+        )
+        GoyoMenu(menu == "deadline", { onMenu(null) }, offset = DpOffset(META_VALUE_START, (-4).dp)) {
+            val options = listOf("Today" to today, "Tomorrow" to today.plusDays(1), "In a week" to today.plusDays(7))
+            options.forEach { (label, day) ->
+                GoyoMenuItem(label, { onMenu(null); pick(day) }, selected = task.deadline == day)
+            }
+            GoyoMenuItem(
+                "Pick a date…", { onMenu("deadline-date") },
+                selected = task.deadline != null && options.none { it.second == task.deadline },
+            )
+            // The due time is only meaningful on a deadline day, so it is offered only with one.
+            if (task.deadline != null) {
                 GoyoMenuDivider()
-                GoyoMenuItem("No deadline", { onMenu(null); pick(null) }, selected = task.deadline == null)
-            }
-            when (menu) {
-                "deadline-date" -> DeadlineDialog(task.deadline ?: today, onPick = { onMenu(null); pick(it) }, onDismiss = { onMenu(null) })
-                "deadline-time" -> DueTimeDialog(
-                    task.dueTime,
-                    onPick = { time ->
-                        onMenu(null)
-                        val undo = store.tasks.setDueTime(task.id, time)
-                        toaster.show(if (time == null) "Due time cleared" else "Due by ${TaskLists.time(time)}", undo)
-                    },
-                    onDismiss = { onMenu(null) },
+                GoyoMenuItem(
+                    "Due time…", { onMenu("deadline-time") }, icon = GoyoIcons.Time,
+                    trailing = task.dueTime?.let(TaskLists::time) ?: "Any time",
                 )
             }
+            GoyoMenuDivider()
+            GoyoMenuItem("No deadline", { onMenu(null); pick(null) }, selected = task.deadline == null)
         }
-        task.progress?.let { GoyoChip("$it done", false, {}) }
+        when (menu) {
+            "deadline-date" -> DeadlineDialog(task.deadline ?: today, onPick = { onMenu(null); pick(it) }, onDismiss = { onMenu(null) })
+            "deadline-time" -> DueTimeDialog(
+                task.dueTime,
+                onPick = { time ->
+                    onMenu(null)
+                    val undo = store.tasks.setDueTime(task.id, time)
+                    toaster.show(if (time == null) "Due time cleared" else "Due by ${TaskLists.time(time)}", undo)
+                },
+                onDismiss = { onMenu(null) },
+            )
+        }
+    }
+}
+
+/** Where a meta row's value starts, so its menu opens under the value rather than the label. */
+private val META_VALUE_START = 16.dp + 88.dp
+
+/**
+ * One line of the task's metadata: a muted label, the value (with an optional [leading] dot) and a muted
+ * [trailing] note, then the ⌄ that says it opens a menu. A 1 px rule closes it, as on the memo page.
+ */
+@Composable
+private fun MetaRow(
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: String? = null,
+    late: Boolean = false,
+) {
+    val c = Goyo.colors
+    Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = GoyoDimens.targetMin)
+                .clickable(role = Role.Button, onClickLabel = "Change ${label.lowercase()}", onClick = onClick)
+                .semantics(mergeDescendants = true) {}
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, Modifier.width(88.dp), style = Goyo.type.rowMeta, color = c.mutedForeground)
+            Row(
+                Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                leading?.invoke()
+                Text(value, Modifier.weight(1f, fill = false), style = Goyo.type.label, color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (trailing != null) {
+                    Text(trailing, style = Goyo.type.rowMeta, color = if (late) c.destructive else c.mutedForeground, maxLines = 1)
+                }
+            }
+            GoyoIcon(GoyoIcons.Expand, null, size = 18.dp, tint = c.mutedForeground)
+        }
+        Hairline()
+    }
+}
+
+/** The description as plain text, selectable for copying; nothing when there is none. */
+@Composable
+private fun TaskDescription(description: String) {
+    if (description.isBlank()) return
+    SelectionContainer {
+        Text(
+            description,
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            style = Goyo.type.label.copy(lineHeight = 21.7.sp),
+            color = Goyo.colors.foreground,
+        )
     }
     Hairline()
+}
+
+/** "Subtasks", and how many are done ("1 of 4 done") once there are any. */
+@Composable
+private fun SubtasksLabel(done: Int, total: Int) {
+    val c = Goyo.colors
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("SUBTASKS", Modifier.weight(1f).semantics { heading() }, style = Goyo.type.section, color = c.mutedForeground)
+        if (total > 0) Text(TaskPage.progress(done, total), style = Goyo.type.rowTime, color = c.mutedForeground)
+    }
+}
+
+/** The task page's wording for the deadline and the subtask count. */
+internal object TaskPage {
+    private val dayMonth = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
+    private val dayMonthYear = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH)
+
+    /** "Tue 15 Dec", "Tue 15 Dec · 17:00", or "No deadline". */
+    fun deadline(day: LocalDate?, time: LocalTime?, today: LocalDate): String {
+        if (day == null) return "No deadline"
+        val date = day.format(if (day.year == today.year) dayMonth else dayMonthYear)
+        return if (time == null) date else "$date · ${TaskLists.time(time)}"
+    }
+
+    /** "Today", "Tomorrow", "in 12 days", or "2 days late". */
+    fun relative(day: LocalDate, today: LocalDate): String {
+        val n = ChronoUnit.DAYS.between(today, day)
+        return when {
+            n == 0L -> "Today"
+            n == 1L -> "Tomorrow"
+            n > 1L -> "in $n days"
+            else -> TaskLists.lateText(day, today)
+        }
+    }
+
+    fun progress(done: Int, total: Int): String = "$done of $total done"
 }
 
 /** State of a drag in the tree: which subtask is lifted, where the finger is, and where it would land. */
@@ -228,7 +338,13 @@ private class TreeDrag {
 }
 
 @Composable
-private fun TreeBody(task: Task, selected: Id?, onSelect: (Id?) -> Unit, addRow: @Composable () -> Unit) {
+private fun TreeBody(
+    task: Task,
+    selected: Id?,
+    onSelect: (Id?) -> Unit,
+    top: @Composable () -> Unit,
+    addRow: @Composable () -> Unit,
+) {
     val store = LocalGoyoStore.current
     val toaster = LocalToaster.current
     val haptics = LocalHapticFeedback.current
@@ -271,110 +387,114 @@ private fun TreeBody(task: Task, selected: Id?, onSelect: (Id?) -> Unit, addRow:
     // The tree in order, for the TalkBack actions on each row.
     val order = before.flatten()
 
-    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .onGloballyPositioned { body = it }
-                .pointerInput(Unit) {
-                    detectLongPressDrag(
-                        onStart = { pos ->
-                            val hit = rows.entries.firstOrNull { (_, c) -> rectOf(c)?.let { pos.y in it.top..it.bottom } == true }
-                                ?: return@detectLongPressDrag false
-                            val r = rectOf(hit.value)!!
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            drag.id = hit.key
-                            drag.grab = pos.y - r.top
-                            slotTop = r.top
-                            drag.y = pos.y
-                            drag.target = null
-                            true
-                        },
-                        onDrag = { pos, _ ->
-                            drag.y = pos.y
-                            val s = slot?.let { rectOf(it) }
-                            if (s != null && pos.y in s.top..s.bottom) return@detectLongPressDrag
-                            val id = drag.id ?: return@detectLongPressDrag
-                            val hit = rows.entries.firstOrNull { (k, c) -> k != id && rectOf(c)?.let { pos.y in it.top..it.bottom } == true }
-                                ?: return@detectLongPressDrag
-                            val r = rectOf(hit.value)!!
-                            val middle = pos.x in (r.left + r.width / 3)..(r.left + r.width * 2 / 3)
-                            val zone = when {
-                                pos.y < r.center.y -> if (middle) Drop.Before else Drop.Above
-                                else -> if (middle) Drop.Then else Drop.Below
+    // The lifted card is placed in the subtasks' own coordinates, so they get a box of their own under [top].
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        top()
+        Box(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned { body = it }
+                    .pointerInput(Unit) {
+                        detectLongPressDrag(
+                            onStart = { pos ->
+                                val hit = rows.entries.firstOrNull { (_, c) -> rectOf(c)?.let { pos.y in it.top..it.bottom } == true }
+                                    ?: return@detectLongPressDrag false
+                                val r = rectOf(hit.value)!!
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                drag.id = hit.key
+                                drag.grab = pos.y - r.top
+                                slotTop = r.top
+                                drag.y = pos.y
+                                drag.target = null
+                                true
+                            },
+                            onDrag = { pos, _ ->
+                                drag.y = pos.y
+                                val s = slot?.let { rectOf(it) }
+                                if (s != null && pos.y in s.top..s.bottom) return@detectLongPressDrag
+                                val id = drag.id ?: return@detectLongPressDrag
+                                val hit = rows.entries.firstOrNull { (k, c) -> k != id && rectOf(c)?.let { pos.y in it.top..it.bottom } == true }
+                                    ?: return@detectLongPressDrag
+                                val r = rectOf(hit.value)!!
+                                val middle = pos.x in (r.left + r.width / 3)..(r.left + r.width * 2 / 3)
+                                val zone = when {
+                                    pos.y < r.center.y -> if (middle) Drop.Before else Drop.Above
+                                    else -> if (middle) Drop.Then else Drop.Below
+                                }
+                                drag.target = hit.key to zone
+                            },
+                            onEnd = {
+                                val id = drag.id
+                                val t = drag.target
+                                drag.id = null
+                                drag.target = null
+                                if (id != null && t != null) move(id, t.first, t.second)
+                            },
+                            onCancel = {
+                                drag.id = null
+                                drag.target = null
+                            },
+                        )
+                    },
+            ) {
+                preview.forEach { group ->
+                    group.forEachIndexed { i, sid ->
+                        if (i > 0) {
+                            val prev = group[i - 1]
+                            if (sid == dragId && target?.second == Drop.Then && target.first == prev) {
+                                JoinPill(GoyoIcons.Then, "Then")
+                            } else if (prev == dragId && target?.second == Drop.Before && target.first == sid) {
+                                JoinPill(GoyoIcons.Before, "Before")
+                            } else {
+                                SequenceArrow(faded = (prev to sid) !in beforeLinks)
                             }
-                            drag.target = hit.key to zone
-                        },
-                        onEnd = {
-                            val id = drag.id
-                            val t = drag.target
-                            drag.id = null
-                            drag.target = null
-                            if (id != null && t != null) move(id, t.first, t.second)
-                        },
-                        onCancel = {
-                            drag.id = null
-                            drag.target = null
-                        },
-                    )
-                },
-        ) {
-            preview.forEach { group ->
-                group.forEachIndexed { i, sid ->
-                    if (i > 0) {
-                        val prev = group[i - 1]
-                        if (sid == dragId && target?.second == Drop.Then && target.first == prev) {
-                            JoinPill(GoyoIcons.Then, "Then")
-                        } else if (prev == dragId && target?.second == Drop.Before && target.first == sid) {
-                            JoinPill(GoyoIcons.Before, "Before")
-                        } else {
-                            SequenceArrow(faded = (prev to sid) !in beforeLinks)
                         }
-                    }
-                    val sub = byId[sid] ?: return@forEachIndexed
-                    key(sid) {
-                        if (sid == dragId) {
-                            DropSlot(
-                                Modifier.onGloballyPositioned { c ->
-                                    slot = c
-                                    rectOf(c)?.let { slotTop = it.top }
-                                },
-                            )
-                        } else {
-                            DisposableEffect(sid) { onDispose { rows.remove(sid) } }
-                            NodeRow(
-                                sub,
-                                selected = dragId == null && sid == selected,
-                                target = target?.first == sid && (target.second == Drop.Then || target.second == Drop.Before),
-                                onToggle = { store.tasks.toggleSubtask(task.id, sid) },
-                                onSelect = { onSelect(if (selected == sid) null else sid) },
-                                modifier = Modifier.onGloballyPositioned { rows[sid] = it }.treeActions(
-                                    prev = order.getOrNull(order.indexOf(sid) - 1),
-                                    next = order.getOrNull(order.indexOf(sid) + 1),
-                                    follows = Sequences.predecessor(before, sid) != null,
-                                    move = { onto, zone -> move(sid, onto, zone) },
-                                ),
-                            )
+                        val sub = byId[sid] ?: return@forEachIndexed
+                        key(sid) {
+                            if (sid == dragId) {
+                                DropSlot(
+                                    Modifier.onGloballyPositioned { c ->
+                                        slot = c
+                                        rectOf(c)?.let { slotTop = it.top }
+                                    },
+                                )
+                            } else {
+                                DisposableEffect(sid) { onDispose { rows.remove(sid) } }
+                                NodeRow(
+                                    sub,
+                                    selected = dragId == null && sid == selected,
+                                    target = target?.first == sid && (target.second == Drop.Then || target.second == Drop.Before),
+                                    onToggle = { store.tasks.toggleSubtask(task.id, sid) },
+                                    onSelect = { onSelect(if (selected == sid) null else sid) },
+                                    modifier = Modifier.onGloballyPositioned { rows[sid] = it }.treeActions(
+                                        prev = order.getOrNull(order.indexOf(sid) - 1),
+                                        next = order.getOrNull(order.indexOf(sid) + 1),
+                                        follows = Sequences.predecessor(before, sid) != null,
+                                        move = { onto, zone -> move(sid, onto, zone) },
+                                    ),
+                                )
+                            }
                         }
                     }
                 }
+                addRow()
             }
-            addRow()
-        }
-        if (dragId != null) {
-            val sub = byId[dragId]
-            val wasIn = Sequences.inSequence(before, dragId)
-            val carried = target?.let { Sequences.carried(before, dragId, it.second).size - 1 } ?: 0
-            val tag = when {
-                target == null -> ""
-                wasIn && !Sequences.inSequence(preview, dragId) -> "Leaves the sequence"
-                target.second == Drop.Above -> "Move above"
-                carried > 0 && target.first !in Sequences.carried(before, dragId, target.second) -> "+$carried more"
-                else -> ""
+            if (dragId != null) {
+                val sub = byId[dragId]
+                val wasIn = Sequences.inSequence(before, dragId)
+                val carried = target?.let { Sequences.carried(before, dragId, it.second).size - 1 } ?: 0
+                val tag = when {
+                    target == null -> ""
+                    wasIn && !Sequences.inSequence(preview, dragId) -> "Leaves the sequence"
+                    target.second == Drop.Above -> "Move above"
+                    carried > 0 && target.first !in Sequences.carried(before, dragId, target.second) -> "+$carried more"
+                    else -> ""
+                }
+                // The card floats over the slot (where the subtask would land), as on the canvas.
+                val lift by animateFloatAsState(slotTop, label = "lift")
+                if (sub != null) LiftedCard(sub.title, tag, Modifier.offset { IntOffset(0, lift.roundToInt() + 4.dp.roundToPx()) })
             }
-            // The card floats over the slot (where the subtask would land), as on the canvas.
-            val top by animateFloatAsState(slotTop, label = "lift")
-            if (sub != null) LiftedCard(sub.title, tag, Modifier.offset { IntOffset(0, top.roundToInt() + 4.dp.roundToPx()) })
         }
     }
 }
