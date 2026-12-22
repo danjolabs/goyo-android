@@ -34,17 +34,17 @@ class TaskStore(private val store: GoyoStore) {
     private fun nextPosition(): String = Positions.after((items + trash).maxOfOrNull { it.position })
 
     /** A new task with no deadline in the default persona, at the end of the custom order. */
-    fun addFromText(title: String, note: String = ""): Task = add(title, note, deadline = null)
+    fun addFromText(title: String, description: String = ""): Task = add(title, description, deadline = null)
 
     /**
      * A new task with [deadline] (Due's "Add task due today" passes today) in [personaId] (the persona the list is
      * filtered to), or the default persona when that is null or no longer exists.
      */
-    fun add(title: String, note: String = "", deadline: LocalDate?, personaId: Id? = null): Task =
+    fun add(title: String, description: String = "", deadline: LocalDate?, personaId: Id? = null): Task =
         Task(
             id = store.nextId(),
             title = title,
-            note = note,
+            description = description,
             personaId = personaId?.let(::persona)?.id ?: defaultPersona.id,
             deadline = deadline,
             zone = store.clock.zone.id,

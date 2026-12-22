@@ -44,6 +44,19 @@ class GoyoPersistenceTest {
         assertFalse(tmp.root.resolve("${GoyoPersistence.FILE_NAME}.tmp").exists())
     }
 
+    @Test fun aTaskNoteLoadsAsItsDescription() {
+        val store = GoyoStore.empty(GoyoStore.CanvasClock)
+        val id = store.tasks.addFromText("From the inbox", "Bring the forms").id
+        val p = persistence()
+        p.save(store.toData())
+        val saved = p.file.readText()
+        assertTrue(saved.contains("\"description\": \"Bring the forms\""))
+        p.file.writeText(saved.replace("\"description\":", "\"note\":"))
+
+        assertEquals("Bring the forms", p.load()!!.tasks.single { it.id == id }.description)
+        assertTrue(logged.isEmpty())
+    }
+
     @Test fun newIdsAreUniqueUuidV7s() {
         val store = GoyoStore.empty(GoyoStore.CanvasClock)
         val ids = List(200) { store.inbox.add("Item $it").id }
