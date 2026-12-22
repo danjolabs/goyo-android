@@ -5,7 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextInput
 import com.danjolabs.goyo.data.model.GroupView
 import com.danjolabs.goyo.feature.appointments.AppointmentsScreen
@@ -115,6 +117,40 @@ class AppointmentsBehaviourTest {
         rule.onAllNodesWithEditable().performTextInput("한의원")
         rule.onNodeWithText("Add").performClick()
         assertEquals(listOf("약국", "한의원"), store.appointments.groupsIn(null).map { it.title })
+    }
+
+    @Test fun longPressAndDragMovesAGroupWithinItsCategory() {
+        rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
+        val from = rule.onNodeWithText("치과 - AAA 치과").fetchSemanticsNode().boundsInRoot.center
+        val to = rule.onNodeWithText("피부과 - DDD 피부과").fetchSemanticsNode().boundsInRoot.center
+        rule.onNodeWithText("치과 - AAA 치과").performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            repeat(20) { moveBy(androidx.compose.ui.geometry.Offset(0f, (to.y - from.y) / 20)) }
+            up()
+        }
+        assertEquals(listOf(312, 313, 311).map(::sampleId), store.appointments.groupsIn(sampleId(301)).map { it.id })
+        rule.onNodeWithText("Add category").assertExists() // the release didn't open the group
+    }
+
+    @Test fun longPressLetGoDoesNothing() {
+        rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
+        rule.onNodeWithText("병원").performTouchInput { longClick() }
+        rule.onNodeWithText("Rename category").assertDoesNotExist()
+        rule.onNodeWithText("치과 - AAA 치과").performTouchInput { longClick() }
+        rule.onNodeWithText("ALL VISITS").assertDoesNotExist()
+        rule.onNodeWithText("Add category").assertExists()
+        assertEquals(listOf(301, 303).map(::sampleId), store.appointments.categories.map { it.id })
+    }
+
+    @Test fun moveDownIsATalkBackActionOnACategory() {
+        rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
+        val withMove = androidx.compose.ui.test.SemanticsMatcher("has Move down") { n ->
+            n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.CustomActions) { null }?.any { it.label == "Move down" } == true
+        }
+        val node = rule.onNode(androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasText("병원")) and withMove).fetchSemanticsNode()
+        rule.runOnIdle { node.config[androidx.compose.ui.semantics.SemanticsActions.CustomActions].first { it.label == "Move down" }.action() }
+        assertEquals(listOf(303, 301).map(::sampleId), store.appointments.categories.map { it.id })
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithEditable() =

@@ -98,6 +98,44 @@ class AppointmentStore(private val store: GoyoStore) {
         sort()
     }
 
+    /** Moves the category to [targetId]'s place: above it when moving up, below it when moving down. */
+    fun reorderCategory(id: Id, targetId: Id) {
+        categories.moveTo(categories.toList(), id, targetId, { it.id }, { it.position }) { c, p -> c.copy(position = p) }
+        sort()
+    }
+
+    /**
+     * Moves the group to [targetId]'s place, as [reorderCategory] does. Only within its category: a group changes
+     * category through [updateGroup].
+     */
+    fun reorderGroup(id: Id, targetId: Id) {
+        val g = group(id) ?: return
+        if (group(targetId)?.categoryId != g.categoryId) return
+        groups.moveTo(groupsIn(g.categoryId), id, targetId, { it.id }, { it.position }) { x, p -> x.copy(position = p) }
+        sort()
+    }
+
+    /**
+     * Gives the item [id] of [part] (a run of this list, in order) a position at [targetId]'s index among the rest.
+     * When its new neighbours share a position, the whole part gets fresh positions instead.
+     */
+    private fun <T> SnapshotStateList<T>.moveTo(
+        part: List<T>,
+        id: Id,
+        targetId: Id,
+        idOf: (T) -> Id,
+        positionOf: (T) -> String,
+        withPosition: (T, String) -> T,
+    ) {
+        val from = part.indexOfFirst { idOf(it) == id }
+        val to = part.indexOfFirst { idOf(it) == targetId }
+        if (from < 0 || to < 0 || from == to) return
+        val others = part.filterIndexed { i, _ -> i != from }
+        val fresh = Positions.at(others.map(positionOf), to)?.let { mapOf(id to it) }
+            ?: others.toMutableList().apply { add(to, part[from]) }.map(idOf).zip(Positions.sequence(part.size)).toMap()
+        for (i in indices) fresh[idOf(this[i])]?.let { this[i] = withPosition(this[i], it) }
+    }
+
     /** Keeps [categories] and [groups] in position order (groups by category, then position). */
     internal fun sort() {
         val cats = categories.sortedBy { it.position }
