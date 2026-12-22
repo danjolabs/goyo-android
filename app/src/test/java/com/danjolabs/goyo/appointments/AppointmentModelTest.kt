@@ -298,4 +298,37 @@ class AppointmentModelTest {
         val health = store.tasks.personas.single { it.name == "Health" }
         assertEquals(listOf("병원"), appts.categories.filter { it.personaId == health.id }.map { it.name })
     }
+
+    @Test fun categoriesReorder() {
+        appts.reorderCategory(sampleId(303), sampleId(301)) // up: lands above the target
+        assertEquals(listOf(303, 301).map(::sampleId), appts.categories.map { it.id })
+        appts.reorderCategory(sampleId(303), sampleId(301)) // down: lands below the target
+        assertEquals(listOf(301, 303).map(::sampleId), appts.categories.map { it.id })
+    }
+
+    @Test fun groupsReorderWithinTheirCategoryOnly() {
+        appts.reorderGroup(sampleId(311), sampleId(313))
+        assertEquals(listOf(312, 313, 311).map(::sampleId), appts.groupsIn(sampleId(301)).map { it.id })
+        appts.reorderGroup(sampleId(311), sampleId(312))
+        assertEquals(listOf(311, 312, 313).map(::sampleId), appts.groupsIn(sampleId(301)).map { it.id })
+        appts.reorderGroup(sampleId(315), sampleId(311))
+        assertEquals(listOf(sampleId(315)), appts.groupsIn(sampleId(303)).map { it.id })
+        assertEquals(listOf(311, 312, 313).map(::sampleId), appts.groupsIn(sampleId(301)).map { it.id })
+    }
+
+    @Test fun groupsInNoCategoryReorder() {
+        val a = appts.addGroup(null, "약국")
+        val b = appts.addGroup(null, "한의원")
+        appts.reorderGroup(b.id, a.id)
+        assertEquals(listOf(b.id, a.id), appts.groupsIn(null).map { it.id })
+    }
+
+    @Test fun aMoveBetweenEqualPositionsRenumbersTheCategories() {
+        val third = appts.addCategory("운동", sampleId(1))
+        appts.categories[1] = appts.categories[1].copy(position = appts.categories[0].position)
+        appts.reorderCategory(third.id, appts.categories[1].id)
+        assertEquals(third.id, appts.categories[1].id)
+        assertEquals(appts.categories.map { it.position }.sorted(), appts.categories.map { it.position })
+        assertEquals(3, appts.categories.map { it.position }.toSet().size)
+    }
 }

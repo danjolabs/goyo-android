@@ -3,13 +3,10 @@ package com.danjolabs.goyo.feature.appointments
 import com.danjolabs.goyo.data.model.Persona
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.danjolabs.goyo.ui.components.EmptyListMessage
-import androidx.compose.ui.semantics.onLongClick
-import androidx.compose.ui.semantics.semantics
 import com.danjolabs.goyo.data.model.Id
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -29,17 +27,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.zIndex
 import com.danjolabs.goyo.data.model.Appointment
 import com.danjolabs.goyo.data.model.AppointmentCategory
 import com.danjolabs.goyo.data.model.AppointmentGroup
@@ -60,6 +64,10 @@ import com.danjolabs.goyo.ui.components.GoyoMenuItem
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.components.finishAddOnTapOutside
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
+import com.danjolabs.goyo.ui.components.ListDrag
+import com.danjolabs.goyo.ui.components.detectLongPressDrag
+import com.danjolabs.goyo.ui.components.moveActions
+import com.danjolabs.goyo.ui.components.neighbours
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.navigation.OpenRequest
@@ -102,8 +110,11 @@ fun AppointmentsScreen() {
  * filter, so a persona shows only its categories), then each category (`.vcat`: persona-colour dot, name, group
  * count, + to add a group) with its group rows (`.vrow`: Last | Next). "+ Add category" ends the list and sticks
  * above the nav on a long list ([AddRowList]). A category's + opens an inline "Add group" row at the end of
- * its groups. Long-press a category header (or tap its ⋮) for its persona, Rename and Delete; a deleted category's groups move to
- * "No category", which follows the categories while it has groups, whatever the persona filter.
+ * its groups. A category's ⋮ holds its persona, Rename and Delete; a deleted category's groups move to "No category",
+ * which follows the categories while it has groups, whatever the persona filter.
+ *
+ * Long-press and drag a category header to move the category among the others, or a group row to move it within its
+ * category; No category's header stays where it is. There is no multi-select here, so a long-press let go does nothing.
  */
 @Composable
 internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
@@ -132,6 +143,43 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
         scope.launch { listState.animateScrollToItem(addIndex + 1) }
     }
     val today = store.today()
+    val drag = remember(listState) { ListDrag(listState) }
+    val haptics = LocalHapticFeedback.current
+    // Each draggable item's drag key: the categories share one, and a group's is its category's.
+    val dragKeys by rememberUpdatedState(
+        cats.associate { catKey(it.id) to "categories" } + appts.groups.associate { groupKey(it.id) to "in:${it.categoryId}" },
+    )
+    fun move(from: Id, to: Id) {
+        if (from.startsWith(CAT)) {
+            appts.reorderCategory(from.removePrefix(CAT), to.removePrefix(CAT))
+        } else {
+            appts.reorderGroup(from.removePrefix(GROUP), to.removePrefix(GROUP))
+        }
+    }
+    fun reorderGesture(key: Id): Modifier {
+        val (prev, next) = neighbours(dragKeys.keys.toList(), key) { dragKeys[it] }
+        return Modifier
+            .moveActions(up = prev?.let { { move(key, it) } }, down = next?.let { { move(key, it) } })
+            .pointerInput(key) {
+                detectLongPressDrag(
+                    onStart = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        menuFor = null
+                        drag.start(key, dragKeys.getValue(key))
+                    },
+                    onDrag = { _, d ->
+                        drag.drag(d.y, { dragKeys[it] }) { from, to ->
+                            val first = listState.firstVisibleItemIndex
+                            val firstOffset = listState.firstVisibleItemScrollOffset
+                            move(from, to)
+                            // Keep the list still when the first visible row is the one that moved.
+                            scope.launch { listState.scrollToItem(first, firstOffset) }
+                        }
+                    },
+                    onEnd = { drag.end() },
+                )
+            }
+    }
 
     DestinationScaffold(
         destination = Destination.Appointments,
@@ -159,7 +207,7 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
             }
             cats.forEach { cat ->
                 val groups = appts.groupsIn(cat.id)
-                item(key = "cat:${cat.id}", contentType = "category") {
+                item(key = catKey(cat.id), contentType = "category") {
                     CategoryHeader(
                         cat.name, groups.size, personaColor(store, cat),
                         onAdd = {
@@ -168,7 +216,10 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
                             groupTarget = cat.id
                             groupAdding.start()
                         },
-                        onLongPress = { menuFor = cat.id },
+                        modifier = dragged(drag, catKey(cat.id)),
+                        onMenu = { menuFor = cat.id },
+                        gesture = reorderGesture(catKey(cat.id)),
+                        lifted = drag.key == catKey(cat.id),
                     ) {
                         CategoryMenu(
                             store, cat, expanded = menuFor == cat.id, onDismiss = { menuFor = null },
@@ -182,9 +233,14 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
                     }
                 }
                 groups.forEach { g ->
-                    item(key = "group:${g.id}", contentType = "group") {
+                    item(key = groupKey(g.id), contentType = "group") {
                         val visits = appts.visits(g.id)
-                        GroupRow(g, visits.last, visits.next, today, onClick = { onOpen(g.id) })
+                        GroupRow(
+                            g, visits.last, visits.next, today, onClick = { onOpen(g.id) },
+                            modifier = dragged(drag, groupKey(g.id)),
+                            gesture = reorderGesture(groupKey(g.id)),
+                            lifted = drag.key == groupKey(g.id),
+                        )
                     }
                 }
                 if (groupAdding.editing && groupTarget == cat.id) {
@@ -204,9 +260,14 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
                     )
                 }
                 loose.forEach { g ->
-                    item(key = "group:${g.id}", contentType = "group") {
+                    item(key = groupKey(g.id), contentType = "group") {
                         val visits = appts.visits(g.id)
-                        GroupRow(g, visits.last, visits.next, today, onClick = { onOpen(g.id) })
+                        GroupRow(
+                            g, visits.last, visits.next, today, onClick = { onOpen(g.id) },
+                            modifier = dragged(drag, groupKey(g.id)),
+                            gesture = reorderGesture(groupKey(g.id)),
+                            lifted = drag.key == groupKey(g.id),
+                        )
                     }
                 }
                 if (groupAdding.editing && groupTarget == NO_CATEGORY) {
@@ -224,6 +285,16 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
         )
     }
 }
+
+/** The list's item keys for a category header and a group row; [ListDrag] hands them back on a move. */
+private const val CAT = "cat:"
+private const val GROUP = "group:"
+private fun catKey(id: Id): Id = CAT + id
+private fun groupKey(id: Id): Id = GROUP + id
+
+/** The dragged item follows the finger above the rest; the others animate into their new places. */
+private fun LazyItemScope.dragged(drag: ListDrag, key: Id): Modifier =
+    if (drag.key == key) Modifier.zIndex(1f).graphicsLayer { translationY = drag.displacement } else Modifier.animateItem()
 
 /** What the groups in no category are listed under. */
 internal const val NO_CATEGORY_NAME = "No category"
@@ -245,7 +316,8 @@ internal fun CategoryDot(color: PersonaColor, modifier: Modifier = Modifier) {
 
 /**
  * `.vcat`: dot · name (13 semibold) · group count (muted) · + on the right (36 px on the canvas, a 48 × 38 target
- * here). [menu] is anchored under the header; with no [onLongPress] there is no ⋮ (No category has no options).
+ * here). [menu] is anchored under the header; with no [onMenu] there is no ⋮ (No category has no options).
+ * [gesture] is the long-press drag; [lifted] draws the header raised while it is dragged.
  */
 @Composable
 private fun CategoryHeader(
@@ -253,20 +325,19 @@ private fun CategoryHeader(
     count: Int,
     color: PersonaColor,
     onAdd: () -> Unit,
-    onLongPress: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    onMenu: (() -> Unit)? = null,
+    gesture: Modifier = Modifier,
+    lifted: Boolean = false,
     menu: @Composable () -> Unit = {},
 ) {
     val c = Goyo.colors
     val style = Goyo.type.rowMeta.copy(fontWeight = FontWeight.SemiBold)
-    Box {
+    Box(modifier.then(if (lifted) Modifier.shadow(12.dp).background(c.background) else Modifier)) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .then(
-                    if (onLongPress == null) Modifier else Modifier
-                        .pointerInput(name) { detectTapGestures(onLongPress = { onLongPress() }) }
-                        .semantics { onLongClick("Options for $name") { onLongPress(); true } },
-                )
+                .then(gesture)
                 .padding(start = 16.dp, end = 2.dp, top = 6.dp)
                 .height(38.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -279,10 +350,9 @@ private fun CategoryHeader(
                 Text("$count", style = style.copy(fontWeight = FontWeight.Medium), color = c.mutedForeground)
             }
             // + then ⋮, side by side with no gap: ⋮ sits at the row's edge, as an overflow menu does elsewhere.
-            // The menu also opens by long-press on the header (and TalkBack's long-click action).
             Row {
                 HeaderButton(GoyoIcons.Add, "Add group to $name", onAdd)
-                if (onLongPress != null) HeaderButton(GoyoIcons.MoreVertical, "Options for $name", onLongPress)
+                if (onMenu != null) HeaderButton(GoyoIcons.MoreVertical, "Options for $name", onMenu)
             }
         }
         menu()
@@ -302,7 +372,7 @@ private fun HeaderButton(icon: ImageVector, label: String, onClick: () -> Unit) 
 }
 
 /**
- * A category's menu (⋮, or long-press the header): its persona (the category takes its colour), then Rename category
+ * A category's menu (⋮): its persona (the category takes its colour), then Rename category
  * and Delete category.
  */
 @Composable
@@ -327,12 +397,28 @@ private fun CategoryMenu(
 
 /**
  * `.vrow`: the title (15 medium, one line, "…") with a muted chevron, then two columns, Last and Next (`.vv`).
- * 10 / 12 padding and a rule under it.
+ * 10 / 12 padding and a rule under it. [gesture] goes after the click handler, so a long-press drag swallows the
+ * tap; [lifted] draws the row raised while it is dragged.
  */
 @Composable
-private fun GroupRow(group: AppointmentGroup, last: Appointment?, next: Appointment?, today: LocalDate, onClick: () -> Unit) {
+private fun GroupRow(
+    group: AppointmentGroup,
+    last: Appointment?,
+    next: Appointment?,
+    today: LocalDate,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    gesture: Modifier = Modifier,
+    lifted: Boolean = false,
+) {
     val c = Goyo.colors
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .then(if (lifted) Modifier.shadow(12.dp).background(c.background) else Modifier)
+            .clickable(onClick = onClick)
+            .then(gesture),
+    ) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(group.title, Modifier.weight(1f), style = Goyo.type.rowTitle, color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
