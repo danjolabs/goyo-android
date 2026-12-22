@@ -90,15 +90,11 @@ object TaskLists {
     }
 
     /**
-     * Rows that may be dragged past each other share a key: all of Open, and on Due the tasks with the same
-     * deadline day. Null when the row can't be dragged (Done, Archived, or a sort other than Custom order).
+     * Rows that may be dragged past each other share a key. Only Open in Custom order reorders; elsewhere the key
+     * is null and a long press selects instead.
      */
-    fun dragKey(task: Task, tab: TaskTab, sort: SortMode): String? = when {
-        sort != SortMode.Custom -> null
-        tab == TaskTab.Open -> "open"
-        tab == TaskTab.Due -> "due:${task.deadline}"
-        else -> null
-    }
+    fun dragKey(tab: TaskTab, sort: SortMode): String? =
+        if (tab == TaskTab.Open && sort == SortMode.Custom) "open" else null
 
     /** [ids] with [id] moved to [target]'s index (so it lands above the target going up, below it going down). */
     fun reorder(ids: List<Id>, id: Id, target: Id): List<Id> {

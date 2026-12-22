@@ -78,10 +78,11 @@ class TaskListsTest {
     }
 
     @Test fun dragKeys() {
-        val t = store.tasks.get(sampleId(113))!!
-        assertEquals("due:$today", TaskLists.dragKey(t, TaskTab.Due, SortMode.Custom))
-        assertNull(TaskLists.dragKey(t, TaskTab.Due, SortMode.Recent))
-        assertNull(TaskLists.dragKey(t, TaskTab.Done, SortMode.Custom))
+        assertEquals("open", TaskLists.dragKey(TaskTab.Open, SortMode.Custom))
+        assertNull(TaskLists.dragKey(TaskTab.Open, SortMode.Recent))
+        assertNull(TaskLists.dragKey(TaskTab.Due, SortMode.Custom))
+        assertNull(TaskLists.dragKey(TaskTab.Done, SortMode.Custom))
+        assertNull(TaskLists.dragKey(TaskTab.Archived, SortMode.Custom))
     }
 
     @Test fun reorderMovesToTheTargetsIndex() {
