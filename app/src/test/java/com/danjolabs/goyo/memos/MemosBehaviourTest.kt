@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextInput
 import com.danjolabs.goyo.data.model.MemoLine
 import com.danjolabs.goyo.screenshot.PHONE
@@ -116,6 +117,28 @@ class MemosBehaviourTest {
         val node = rule.onNode(row and withMove).fetchSemanticsNode()
         rule.runOnIdle { node.config[androidx.compose.ui.semantics.SemanticsActions.CustomActions].first { it.label == "Move down" }.action() }
         assertEquals(listOf(204, 203, 205, 206).map(::sampleId), store.memos.others.map { it.id })
+    }
+
+    /** Long-presses [title]'s row and drags it until its middle is over [over]'s, then lets go. */
+    private fun drag(title: String, over: String) {
+        val from = rule.onNodeWithText(title).fetchSemanticsNode().boundsInRoot.center
+        val to = rule.onNodeWithText(over).fetchSemanticsNode().boundsInRoot.center
+        rule.onNodeWithText(title).performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            repeat(20) { moveBy(androidx.compose.ui.geometry.Offset(0f, (to.y - from.y) / 20)) }
+            up()
+        }
+    }
+
+    @Test fun dragReordersWithinThePinnedOrTheRestButNotAcross() {
+        rule.setGoyo(store, toaster = toaster) { MemosScreen() }
+        drag("Home address", over = "Wi-Fi passwords")
+        assertEquals(listOf(201, 202).map(::sampleId), store.memos.pinned.map { it.id })
+        assertEquals(listOf(203, 204, 205, 206).map(::sampleId), store.memos.others.map { it.id })
+        drag("Wi-Fi passwords", over = "Gift ideas")
+        assertEquals(listOf(204, 205, 203, 206).map(::sampleId), store.memos.others.map { it.id })
+        rule.onNodeWithText("1 selected").assertDoesNotExist() // a drag is not a long-press let go
     }
 
     @Test fun deleteFromMenuThenUndo() {
