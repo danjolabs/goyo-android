@@ -58,8 +58,9 @@ sealed interface MemoField {
 sealed interface MemoLine {
     @Serializable @SerialName("text")
     data class Text(val text: String) : MemoLine
+    /** [depth] 1 sits under the checkbox above it ([MemoParser.tidy] keeps one there); there is no deeper level. */
     @Serializable @SerialName("check")
-    data class Check(val text: String, val done: Boolean) : MemoLine
+    data class Check(val text: String, val done: Boolean, val depth: Int = 0) : MemoLine
     @Serializable @SerialName("gap")
     data object Gap : MemoLine
 }
@@ -71,7 +72,7 @@ sealed interface MemoLine {
  * | --- | --- |
  * | `key: value` (also `- key: value`) | a field |
  * | `- group` followed by more-indented `- key: value` lines | a group with those fields; its name is kept |
- * | `- [ ] text` / `- [x] text` | a checkbox, unchecked / checked |
+ * | `- [ ] text` / `- [x] text` | a checkbox, unchecked / checked; indented (a tab or 2+ spaces) under another checkbox, one level down |
  * | any other line | text |
  * | a blank line | a gap |
  *
@@ -101,7 +102,7 @@ object MemoParser {
             }
             val ck = check.matchEntire(line)
             if (ck != null) {
-                desc += MemoLine.Check(ck.groupValues[2].trim(), ck.groupValues[1] != " ")
+                desc += MemoLine.Check(ck.groupValues[2].trim(), ck.groupValues[1] != " ", checkDepth(raw))
                 continue
             }
             val item = bullet.matchEntire(line)?.groupValues?.get(1)?.trim()
@@ -140,11 +141,17 @@ object MemoParser {
             val ck = check.matchEntire(line)
             when {
                 line.isEmpty() -> MemoLine.Gap
-                ck != null -> MemoLine.Check(ck.groupValues[2].trim(), ck.groupValues[1] != " ")
+                ck != null -> MemoLine.Check(ck.groupValues[2].trim(), ck.groupValues[1] != " ", checkDepth(raw))
                 else -> MemoLine.Text(line)
             }
         },
     )
+
+    /** 1 for a line indented by a tab or two or more spaces, else 0. */
+    private fun checkDepth(raw: String): Int {
+        val indent = raw.takeWhile { it == ' ' || it == '\t' }
+        return if ('\t' in indent || indent.length >= 2) 1 else 0
+    }
 
     private fun pairOf(s: String): MemoField.Pair? {
         val m = pair.matchEntire(s) ?: return null
@@ -152,12 +159,12 @@ object MemoParser {
         return if (label.isEmpty()) null else MemoField.Pair(label, m.groupValues[2].trim())
     }
 
-    /** One gap at most in a row, and none at the start or the end. */
+    /** One gap at most in a row, and none at the start or the end; a checkbox goes one level down only under another. */
     fun tidy(lines: List<MemoLine>): List<MemoLine> {
         val out = mutableListOf<MemoLine>()
         for (l in lines) {
             if (l == MemoLine.Gap && (out.isEmpty() || out.last() == MemoLine.Gap)) continue
-            out += l
+            out += if (l is MemoLine.Check && l.depth > 0 && out.lastOrNull() !is MemoLine.Check) l.copy(depth = 0) else l
         }
         while (out.lastOrNull() == MemoLine.Gap) out.removeAt(out.lastIndex)
         return out
@@ -182,14 +189,14 @@ object MemoText {
     fun description(lines: List<MemoLine>): String = lines.joinToString("\n") { d ->
         when (d) {
             is MemoLine.Text -> d.text
-            is MemoLine.Check -> "- [" + (if (d.done) 'x' else ' ') + "] " + d.text
+            is MemoLine.Check -> "  ".repeat(d.depth) + "- [" + (if (d.done) 'x' else ' ') + "] " + d.text
             MemoLine.Gap -> ""
         }
     }
 }
 
-private val CHECK = Regex("""^[-*+]\s+\[([ xX])]\s?""")
-private val BULLET = Regex("""^[-*+]\s+""")
+private val CHECK = Regex("""^\s*[-*+]\s+\[([ xX])]\s?""")
+private val BULLET = Regex("""^\s*[-*+]\s+""")
 
 /** One line of memo text without its markdown markers. */
 internal fun plain(line: String): String {

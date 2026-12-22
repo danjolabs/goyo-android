@@ -200,6 +200,39 @@ class MemoEditorState(memo: Memo, draft: Memo = memo) {
     }
 
     /**
+     * Typing in the description. Enter on a checkbox line starts the next line with an unticked box at the same
+     * depth; Enter on an empty checkbox line takes a depth-1 box back to depth 0, and a depth-0 box off, as list
+     * editors do.
+     */
+    fun onDescriptionChange(value: TextFieldValue) {
+        val old = description
+        description = enterOnCheck(old, value) ?: value
+    }
+
+    private fun enterOnCheck(old: TextFieldValue, new: TextFieldValue): TextFieldValue? {
+        val at = old.selection.start
+        val typedNewline = old.selection.collapsed && new.selection.collapsed && new.selection.start == at + 1 &&
+            new.text.length == old.text.length + 1 && new.text[at] == '\n' &&
+            new.text.regionMatches(0, old.text, 0, at) && new.text.regionMatches(at + 1, old.text, at, old.text.length - at)
+        if (!typedNewline) return null
+        val lineStart = old.text.lastIndexOf('\n', at - 1) + 1
+        val lineEnd = old.text.indexOf('\n', at).let { if (it < 0) old.text.length else it }
+        val line = old.text.substring(lineStart, lineEnd)
+        val m = CHECK.find(line) ?: return null
+        // Enter inside the marker itself is plain typing.
+        if (at - lineStart < m.range.last + 1) return null
+        val indent = m.groups[1]!!.value
+        if (line.substring(m.range.last + 1).isBlank()) {
+            val replacement = if (indent.isEmpty()) "" else CHECK_PREFIX
+            val text = old.text.substring(0, lineStart) + replacement + old.text.substring(lineEnd)
+            return TextFieldValue(text, TextRange(lineStart + replacement.length))
+        }
+        val prefix = "\n" + (if (indent.isEmpty()) "" else "  ") + CHECK_PREFIX
+        val text = old.text.substring(0, at) + prefix + old.text.substring(at)
+        return TextFieldValue(text, TextRange(at + prefix.length))
+    }
+
+    /**
      * The ☑ tool: the caret's line, or the lines a selection covers, become checkbox lines; when they all are already,
      * they go back to text. Blank lines in a selection stay blank.
      */

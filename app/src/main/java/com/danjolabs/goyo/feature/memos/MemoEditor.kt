@@ -485,7 +485,7 @@ private fun DescriptionEditor(state: MemoEditorState, modifier: Modifier) {
     ) {
         BasicTextField(
             value = state.description,
-            onValueChange = { state.description = it },
+            onValueChange = state::onDescriptionChange,
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(requester)
