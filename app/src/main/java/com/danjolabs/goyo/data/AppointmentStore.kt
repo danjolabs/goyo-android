@@ -38,11 +38,12 @@ class AppointmentStore(private val store: GoyoStore) {
     /** The group page's view, remembered for every group (spec §5.4: per device, saved by [DevicePrefs]). */
     var view by mutableStateOf(GroupView.Summary)
 
-    fun category(id: Id): AppointmentCategory? = categories.firstOrNull { it.id == id }
+    fun category(id: Id?): AppointmentCategory? = id?.let { categories.firstOrNull { c -> c.id == it } }
     fun group(id: Id): AppointmentGroup? = groups.firstOrNull { it.id == id }
     fun get(id: Id): Appointment? = items.firstOrNull { it.id == id }
 
-    fun groupsIn(categoryId: Id): List<AppointmentGroup> = groups.filter { it.categoryId == categoryId }
+    /** The groups in [categoryId], or the groups in no category when it is null. */
+    fun groupsIn(categoryId: Id?): List<AppointmentGroup> = groups.filter { it.categoryId == categoryId }
 
     /** The group's visits split into upcoming and past at the store's now. */
     fun visits(groupId: Id): GroupVisits = GroupVisits.of(items.filter { it.groupId == groupId }, store.now())
@@ -52,7 +53,7 @@ class AppointmentStore(private val store: GoyoStore) {
             .also { categories.add(it) }
 
     /** The position after every group in [categoryId]. */
-    private fun lastIn(categoryId: Id): String = Positions.after(groupsIn(categoryId).lastOrNull()?.position)
+    private fun lastIn(categoryId: Id?): String = Positions.after(groupsIn(categoryId).maxOfOrNull { it.position })
 
     fun setCategoryPersona(id: Id, personaId: Id) {
         val i = categories.indexOfFirst { it.id == id }
@@ -60,19 +61,30 @@ class AppointmentStore(private val store: GoyoStore) {
     }
 
     /**
-     * Deletes the category if it has no groups (spec §5.4) and returns the undo; null when it still has groups.
+     * Moves the category to the trash and returns the undo. Its groups stay, in no category, after the groups
+     * already there; the undo puts them back in it, where they were.
      */
-    fun deleteCategory(id: Id): (() -> Unit)? {
-        if (groups.any { it.categoryId == id }) return null
-        return categories.trashWithUndo(trashedCategories, store.deleteMoment(), ::markCategory) { it.id == id }
+    fun deleteCategory(id: Id): () -> Unit {
+        val moved = groups.filter { it.categoryId == id }
+        moved.forEach { g -> groups[groups.indexOf(g)] = g.copy(categoryId = null, position = lastIn(null)) }
+        sort()
+        val undoCategory = categories.trashWithUndo(trashedCategories, store.deleteMoment(), ::markCategory) { it.id == id }
+        return {
+            undoCategory()
+            moved.forEach { g ->
+                val i = groups.indexOfFirst { it.id == g.id }
+                if (i >= 0 && groups[i].categoryId == null) groups[i] = groups[i].copy(categoryId = id, position = g.position)
+            }
+            sort()
+        }
     }
 
-    /** A new group at the end of [categoryId]'s groups. */
-    fun addGroup(categoryId: Id, title: String): AppointmentGroup =
+    /** A new group at the end of [categoryId]'s groups (null: in no category). */
+    fun addGroup(categoryId: Id?, title: String): AppointmentGroup =
         AppointmentGroup(store.nextId(), title, categoryId, lastIn(categoryId)).also { groups.add(it) }
 
-    /** Renames the group; moved to another category, it goes last there. */
-    fun updateGroup(id: Id, title: String, categoryId: Id) {
+    /** Renames the group; moved to another category (or to none), it goes last there. */
+    fun updateGroup(id: Id, title: String, categoryId: Id?) {
         val i = groups.indexOfFirst { it.id == id }
         if (i < 0) return
         val g = groups[i]
@@ -117,8 +129,9 @@ class AppointmentStore(private val store: GoyoStore) {
     /** Moves the appointment to the trash and returns the undo. */
     fun deleteVisit(id: Id): () -> Unit = items.trashWithUndo(trashedItems, store.deleteMoment(), ::markVisit) { it.id == id }
 
-    /** Trash → Restore a category. */
-    fun restoreCategory(id: Id) {
+    /** Trash → Restore a category. Groups it had when deleted stay in no category, unless its undo ran. */
+    fun restoreCategory(id: Id?) {
+        if (id == null) return
         categories.restoreFrom(trashedCategories, ::markCategory) { it.id == id }
         sort()
     }
@@ -128,6 +141,7 @@ class AppointmentStore(private val store: GoyoStore) {
         val g = trashedGroups.firstOrNull { it.id == id } ?: return
         restoreCategory(g.categoryId)
         groups.restoreFrom(trashedGroups, ::markGroup) { it.id == id }
+        keepCategory(id)
         items.restoreFrom(trashedItems, ::markVisit) { it.groupId == id && it.deletedAt == g.deletedAt }
         sort()
     }
@@ -138,9 +152,18 @@ class AppointmentStore(private val store: GoyoStore) {
         trashedGroups.firstOrNull { it.id == a.groupId }?.let { g ->
             restoreCategory(g.categoryId)
             groups.restoreFrom(trashedGroups, ::markGroup) { it.id == g.id }
+            keepCategory(g.id)
             sort()
         }
         items.restoreFrom(trashedItems, ::markVisit) { it.id == id }
+    }
+
+    /** A restored group whose category is gone for good goes in no category, at the end. */
+    private fun keepCategory(groupId: Id) {
+        val i = groups.indexOfFirst { it.id == groupId }
+        if (i < 0) return
+        val g = groups[i]
+        if (g.categoryId != null && category(g.categoryId) == null) groups[i] = g.copy(categoryId = null, position = lastIn(null))
     }
 
     /** Trash → Delete forever: a category. */

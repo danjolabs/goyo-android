@@ -187,7 +187,7 @@ private fun CategoryLine(group: AppointmentGroup, visits: GroupVisits) {
     ) {
         CategoryDot(personaColor(store, cat))
         Text(
-            listOfNotNull(cat?.name, gap).joinToString(" · "),
+            listOfNotNull(cat?.name ?: NO_CATEGORY_NAME, gap).joinToString(" · "),
             style = Goyo.type.rowMeta, color = Goyo.colors.mutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }

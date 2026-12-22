@@ -345,10 +345,10 @@ internal fun FieldRow(label: String, value: String, muted: Boolean = false, onCl
     }
 }
 
-/** Edit group (⋯): its title and its category. */
+/** Edit group (⋯): its title and its category, or none. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun EditGroupDialog(group: AppointmentGroup, onSave: (String, Id) -> Unit, onDismiss: () -> Unit) {
+internal fun EditGroupDialog(group: AppointmentGroup, onSave: (String, Id?) -> Unit, onDismiss: () -> Unit) {
     val store = LocalGoyoStore.current
     var title by rememberSaveable(group.id) { mutableStateOf(group.title) }
     var categoryId by rememberSaveable(group.id) { mutableStateOf(group.categoryId) }
@@ -362,6 +362,7 @@ internal fun EditGroupDialog(group: AppointmentGroup, onSave: (String, Id) -> Un
                     store.appointments.categories.forEach { cat ->
                         GoyoChip(cat.name, cat.id == categoryId, { categoryId = cat.id }, leading = { CategoryDot(personaColor(store, cat)) })
                     }
+                    GoyoChip(NO_CATEGORY_NAME, categoryId == null, { categoryId = null }, leading = { CategoryDot(personaColor(store, null)) })
                 }
             }
         },

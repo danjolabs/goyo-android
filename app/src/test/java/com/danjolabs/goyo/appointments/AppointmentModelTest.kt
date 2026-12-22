@@ -248,14 +248,43 @@ class AppointmentModelTest {
         assertEquals(listOf(311, 312, 313).map(::sampleId), appts.groupsIn(sampleId(301)).map { it.id })
     }
 
-    @Test fun categoryDeletesOnlyWhenEmpty() {
-        assertNull(appts.deleteCategory(sampleId(301)))
+    @Test fun anEmptyCategoryDeletesAndComesBack() {
         val empty = appts.addCategory("운동", sampleId(1))
         val undo = appts.deleteCategory(empty.id)
-        assertNotNull(undo)
         assertNull(appts.category(empty.id))
-        undo!!()
+        undo()
         assertNotNull(appts.category(empty.id))
+    }
+
+    @Test fun deletingACategoryKeepsItsGroupsInNoCategory() {
+        val loose = appts.addGroup(null, "약국")
+        val before = appts.groupsIn(sampleId(301)).map { it.id }
+        val undo = appts.deleteCategory(sampleId(301))
+        assertNull(appts.category(sampleId(301)))
+        assertEquals(emptyList<String>(), appts.groupsIn(sampleId(301)).map { it.id })
+        // The category's groups follow the ones already in no category, in their order.
+        assertEquals(listOf(loose.id) + before, appts.groupsIn(null).map { it.id })
+        undo()
+        assertEquals(before, appts.groupsIn(sampleId(301)).map { it.id })
+        assertEquals(listOf(loose.id), appts.groupsIn(null).map { it.id })
+    }
+
+    @Test fun aGroupMovesToNoCategoryAndBack() {
+        appts.updateGroup(sampleId(311), "치과", null)
+        assertEquals(listOf(sampleId(311)), appts.groupsIn(null).map { it.id })
+        assertNull(appts.category(appts.group(sampleId(311))!!.categoryId))
+        appts.updateGroup(sampleId(311), "치과", sampleId(303))
+        assertEquals(sampleId(311), appts.groupsIn(sampleId(303)).last().id)
+    }
+
+    @Test fun aRestoredGroupWhoseCategoryIsGoneGoesInNoCategory() {
+        val cat = appts.addCategory("운동", sampleId(1))
+        val g = appts.addGroup(cat.id, "PT")
+        appts.deleteGroup(g.id)
+        appts.deleteCategory(cat.id)
+        appts.purgeCategory(cat.id)
+        appts.restoreGroup(g.id)
+        assertEquals(listOf(g.id), appts.groupsIn(null).map { it.id })
     }
 
     @Test fun samplesAddTheHealthPersona() {

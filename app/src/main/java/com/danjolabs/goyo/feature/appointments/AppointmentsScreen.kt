@@ -102,7 +102,8 @@ fun AppointmentsScreen() {
  * filter, so a persona shows only its categories), then each category (`.vcat`: persona-colour dot, name, group
  * count, + to add a group) with its group rows (`.vrow`: Last | Next). "+ Add category" ends the list and sticks
  * above the nav on a long list ([AddRowList]). A category's + opens an inline "Add group" row at the end of
- * its groups. Long-press a category header for its persona and Delete (only when it has no groups).
+ * its groups. Long-press a category header for its persona and Delete; a deleted category's groups move to
+ * "No category", which follows the categories while it has groups, whatever the persona filter.
  */
 @Composable
 internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
@@ -111,14 +112,19 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
     val toaster = LocalToaster.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    // The category an "Add group" row adds to; NO_CATEGORY for the groups in none.
     var groupTarget by remember { mutableStateOf<Id?>(null) }
     var menuFor by remember { mutableStateOf(initialMenuFor) }
     val filter = store.personaFilter
     val cats = appts.categories.filter { filter == null || it.personaId == filter }
-    val groupAdding = rememberInlineAddState { title -> groupTarget?.let { appts.addGroup(it, title) } }
-    // Index of the "+ Add category" item: per category its header, groups and maybe the add-group row; then a gap.
-    val addIndex = cats.sumOf { c ->
-        1 + appts.groupsIn(c.id).size + if (groupAdding.editing && groupTarget == c.id) 1 else 0
+    val groupAdding = rememberInlineAddState { title ->
+        groupTarget?.let { appts.addGroup(it.takeUnless { it == NO_CATEGORY }, title) }
+    }
+    val loose = appts.groupsIn(null)
+    val showLoose = loose.isNotEmpty() || (groupAdding.editing && groupTarget == NO_CATEGORY)
+    // Index of the "+ Add category" item: per section its header, groups and maybe the add-group row; then a gap.
+    val addIndex = (cats.map { it.id } + listOfNotNull(NO_CATEGORY.takeIf { showLoose })).sumOf { id ->
+        1 + appts.groupsIn(id.takeUnless { it == NO_CATEGORY }).size + if (groupAdding.editing && groupTarget == id) 1 else 0
     } + 1
     val catAdding = rememberInlineAddState { name ->
         appts.addCategory(name, filter ?: store.tasks.defaultPersona.id)
@@ -147,14 +153,14 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
             Modifier.fillMaxWidth().weight(1f).finishAddOnTapOutside(groupAdding),
             bottomPadding = FabClearance,
         ) {
-            if (cats.isEmpty() && !catAdding.editing) {
+            if (cats.isEmpty() && !showLoose && !catAdding.editing) {
                 item(key = "empty") { EmptyListMessage(if (filter == null) "No appointments yet" else "No appointments for this persona") }
             }
             cats.forEach { cat ->
                 val groups = appts.groupsIn(cat.id)
                 item(key = "cat:${cat.id}", contentType = "category") {
                     CategoryHeader(
-                        cat, groups.size, personaColor(store, cat),
+                        cat.name, groups.size, personaColor(store, cat),
                         onAdd = {
                             catAdding.cancel()
                             groupAdding.cancel()
@@ -167,11 +173,8 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
                             store, cat, expanded = menuFor == cat.id, onDismiss = { menuFor = null },
                             onDelete = {
                                 val undo = appts.deleteCategory(cat.id)
-                                if (undo == null) {
-                                    toaster.show("Only an empty category can be deleted")
-                                } else {
-                                    toaster.show("Deleted “${cat.name}”", undo)
-                                }
+                                val moved = if (groups.isEmpty()) "" else "; its groups are in No category"
+                                toaster.show("Deleted “${cat.name}”$moved", undo)
                             },
                         )
                     }
@@ -186,10 +189,38 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
                     item(key = "addgroup:${cat.id}", contentType = "add") { AddRow("Add group", groupAdding) }
                 }
             }
+            if (showLoose) {
+                item(key = "cat:none", contentType = "category") {
+                    CategoryHeader(
+                        NO_CATEGORY_NAME, loose.size, personaColor(store, null),
+                        onAdd = {
+                            catAdding.cancel()
+                            groupAdding.cancel()
+                            groupTarget = NO_CATEGORY
+                            groupAdding.start()
+                        },
+                    )
+                }
+                loose.forEach { g ->
+                    item(key = "group:${g.id}", contentType = "group") {
+                        val visits = appts.visits(g.id)
+                        GroupRow(g, visits.last, visits.next, today, onClick = { onOpen(g.id) })
+                    }
+                }
+                if (groupAdding.editing && groupTarget == NO_CATEGORY) {
+                    item(key = "addgroup:none", contentType = "add") { AddRow("Add group", groupAdding) }
+                }
+            }
             item(key = "gap") { Spacer(Modifier.height(8.dp)) }
         }
     }
 }
+
+/** What the groups in no category are listed under. */
+internal const val NO_CATEGORY_NAME = "No category"
+
+/** [AppointmentList]'s add-group target for the groups in no category; no id is empty. */
+private const val NO_CATEGORY: Id = ""
 
 internal fun personaColor(store: GoyoStore, cat: AppointmentCategory?): PersonaColor =
     cat?.let { store.tasks.persona(it.personaId)?.color } ?: PersonaColor.Gray
@@ -205,25 +236,28 @@ internal fun CategoryDot(color: PersonaColor, modifier: Modifier = Modifier) {
 
 /**
  * `.vcat`: dot · name (13 semibold) · group count (muted) · + on the right (36 px on the canvas, a 48 × 38 target
- * here). [menu] is anchored under the header.
+ * here). [menu] is anchored under the header; with no [onLongPress] there is no ⋮ (No category has no options).
  */
 @Composable
 private fun CategoryHeader(
-    cat: AppointmentCategory,
+    name: String,
     count: Int,
     color: PersonaColor,
     onAdd: () -> Unit,
-    onLongPress: () -> Unit,
-    menu: @Composable () -> Unit,
+    onLongPress: (() -> Unit)? = null,
+    menu: @Composable () -> Unit = {},
 ) {
     val c = Goyo.colors
-    val name = Goyo.type.rowMeta.copy(fontWeight = FontWeight.SemiBold)
+    val style = Goyo.type.rowMeta.copy(fontWeight = FontWeight.SemiBold)
     Box {
         Row(
             Modifier
                 .fillMaxWidth()
-                .pointerInput(cat.id) { detectTapGestures(onLongPress = { onLongPress() }) }
-                .semantics { onLongClick("Options for ${cat.name}") { onLongPress(); true } }
+                .then(
+                    if (onLongPress == null) Modifier else Modifier
+                        .pointerInput(name) { detectTapGestures(onLongPress = { onLongPress() }) }
+                        .semantics { onLongClick("Options for $name") { onLongPress(); true } },
+                )
                 .padding(start = 16.dp, end = 2.dp, top = 6.dp)
                 .height(38.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -232,14 +266,14 @@ private fun CategoryHeader(
             CategoryDot(color)
             // Name and count take the room left; a long name ellipsizes rather than pushing ⋮ and + off the row.
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(cat.name, Modifier.weight(1f, fill = false), style = name, color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("$count", style = name.copy(fontWeight = FontWeight.Medium), color = c.mutedForeground)
+                Text(name, Modifier.weight(1f, fill = false), style = style, color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("$count", style = style.copy(fontWeight = FontWeight.Medium), color = c.mutedForeground)
             }
             // + then ⋮, side by side with no gap: ⋮ sits at the row's edge, as an overflow menu does elsewhere.
             // The menu also opens by long-press on the header (and TalkBack's long-click action).
             Row {
-                HeaderButton(GoyoIcons.Add, "Add group to ${cat.name}", onAdd)
-                HeaderButton(GoyoIcons.MoreVertical, "Options for ${cat.name}", onLongPress)
+                HeaderButton(GoyoIcons.Add, "Add group to $name", onAdd)
+                if (onLongPress != null) HeaderButton(GoyoIcons.MoreVertical, "Options for $name", onLongPress)
             }
         }
         menu()
