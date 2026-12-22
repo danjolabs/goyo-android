@@ -37,9 +37,9 @@ class MemosBehaviourTest {
 
     private fun back() = rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
 
-    /** The memo page: its Edit button, and not the editor (whose title is also Edit). */
+    /** The memo page: Edit in its header, and not the editor. */
     private fun assertOnPage() {
-        rule.onNodeWithText("Edit").assertExists()
+        rule.onNodeWithContentDescriptionCompat("Edit").assertExists()
         rule.onNodeWithText("Add group").assertDoesNotExist()
     }
 
@@ -74,7 +74,7 @@ class MemosBehaviourTest {
         rule.setGoyo(store, toaster = toaster) { MemosScreen() }
         rule.onNodeWithText("Gift ideas").performClick()
         assertOnPage()
-        rule.onNodeWithText("Edit").performClick()
+        rule.onNodeWithContentDescriptionCompat("Edit").performClick()
         rule.onNodeWithText("Add group").assertExists()
         back()
         assertOnPage()
@@ -85,7 +85,7 @@ class MemosBehaviourTest {
     @Test fun saveWaitsForAChangeAndBackAsksBeforeDiscarding() {
         rule.setGoyo(store, toaster = toaster) { MemosScreen() }
         rule.onNodeWithText("Gift ideas").performClick()
-        rule.onNodeWithText("Edit").performClick()
+        rule.onNodeWithContentDescriptionCompat("Edit").performClick()
         rule.onNodeWithText("Save").assertIsNotEnabled()
         rule.onNodeWithText("Gift ideas").performTextInput("New ")
         rule.onNodeWithText("Save").assertIsEnabled()
@@ -100,7 +100,7 @@ class MemosBehaviourTest {
         val restoration = androidx.compose.ui.test.junit4.StateRestorationTester(rule)
         restoration.setContent { com.danjolabs.goyo.ui.theme.GoyoTheme { androidx.compose.runtime.CompositionLocalProvider(com.danjolabs.goyo.data.LocalGoyoStore provides store) { MemosScreen() } } }
         rule.onNodeWithText("Gift ideas").performClick()
-        rule.onNodeWithText("Edit").performClick()
+        rule.onNodeWithContentDescriptionCompat("Edit").performClick()
         rule.onNodeWithText("Gift ideas").performTextInput("New ")
         restoration.emulateSavedInstanceStateRestore()
         rule.onNodeWithText("New Gift ideas").assertExists()
@@ -134,7 +134,7 @@ class MemosBehaviourTest {
         rule.onNodeWithText("Bank account").performClick()
         rule.onNodeWithText("OTP card in the drawer").performClick()
         assertEquals(MemoLine.Check("OTP card in the drawer", true), store.memos.get(sampleId(201))!!.description[2])
-        rule.onNodeWithText("Edit").performClick()
+        rule.onNodeWithContentDescriptionCompat("Edit").performClick()
         rule.onNodeWithText("Add field").performClick()
         rule.onNode(androidx.compose.ui.test.hasSetTextAction() and androidx.compose.ui.test.isFocused()).performTextInput("PIN")
         rule.onNodeWithText("Save").performClick()
@@ -145,7 +145,7 @@ class MemosBehaviourTest {
     @Test fun ungroupKeepsFields() {
         rule.setGoyo(store) { MemosScreen() }
         rule.onNodeWithText("부산 정보").performClick()
-        rule.onNodeWithText("Edit").performClick()
+        rule.onNodeWithContentDescriptionCompat("Edit").performClick()
         rule.onNodeWithContentDescription("Ungroup 계좌 번호").performClick()
         rule.onNodeWithText("Save").performClick()
         assertEquals(3, store.memos.get(sampleId(206))!!.fields.size)

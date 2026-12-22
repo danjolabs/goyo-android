@@ -2,11 +2,9 @@ package com.danjolabs.goyo.feature.memos
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -20,7 +18,6 @@ import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.model.Memo
 import com.danjolabs.goyo.ui.components.BackHeader
-import com.danjolabs.goyo.ui.components.ButtonVariant
 import com.danjolabs.goyo.ui.components.GoyoIconButton
 import com.danjolabs.goyo.ui.components.GoyoMenu
 import com.danjolabs.goyo.ui.components.GoyoMenuDivider
@@ -31,8 +28,8 @@ import com.danjolabs.goyo.ui.components.shareText
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 
 /**
- * A memo's page (`04-mobile-memo-page-a`, `-b`): ← title · ⋯, the fields on top (each copies its value), then the
- * description, then Edit. The ⋯ holds Share, Pin or Unpin, and Delete. No section labels, no markdown.
+ * A memo's page (`04-mobile-memo-page-a`, `-b`): ← title · Edit · ⋯, the fields on top (each copies its value), then
+ * the description. The ⋯ holds Share, Pin or Unpin, and Delete. No section labels, no markdown.
  */
 @Composable
 internal fun MemoPage(
@@ -52,6 +49,7 @@ internal fun MemoPage(
     PageScaffold(
         header = {
             BackHeader(onBack, title = memo.title, actions = {
+                GoyoIconButton(GoyoIcons.Edit, "Edit", onEdit)
                 Box {
                     GoyoIconButton(GoyoIcons.More, "More", { menu = true }, selected = menu)
                     GoyoMenu(menu, { menu = false }) {
@@ -85,9 +83,6 @@ internal fun MemoPage(
             if (memo.description.isNotEmpty()) {
                 if (memo.fields.isNotEmpty()) Spacer(Modifier.height(8.dp))
                 MemoDescription(memo.description) { store.memos.toggleCheck(memo.id, it) }
-            }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                ActionButton("Edit", ButtonVariant.Outline, onEdit)
             }
         }
     }

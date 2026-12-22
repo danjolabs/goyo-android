@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,8 +39,6 @@ import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.data.model.Memo
 import com.danjolabs.goyo.data.model.MemoField
 import com.danjolabs.goyo.data.model.MemoLine
-import com.danjolabs.goyo.ui.components.ButtonVariant
-import com.danjolabs.goyo.ui.components.GoyoButton
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.icons.GoyoIcons
@@ -209,20 +206,6 @@ internal fun MemoDescription(lines: List<MemoLine>, onToggle: (Int) -> Unit) {
 
 /** A depth-1 checkbox starts under the text of the one above: the box (20) and the gap after it (12). */
 private val CHECK_INDENT = 32.dp
-
-/** A `.d-actions` button: drawn at its usual size inside a 48 dp tall touch area. */
-@Composable
-internal fun RowScope.ActionButton(text: String, variant: ButtonVariant, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .weight(1f)
-            .height(GoyoDimens.targetMin)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        GoyoButton(text, onClick, Modifier.fillMaxWidth(), variant = variant)
-    }
-}
 
 /** The first line shown under a memo's title in the list. */
 internal val Memo.rowBody: String get() = firstLine
