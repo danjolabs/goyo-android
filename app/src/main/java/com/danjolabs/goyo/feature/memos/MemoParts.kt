@@ -176,7 +176,7 @@ internal fun MemoFields(fields: List<MemoField>, copied: String?, onCopy: (MemoF
     }
 }
 
-/** `.mdesc`: text, real checkboxes you can tick, and gaps. */
+/** `.mdesc`: text, real checkboxes you can tick (a depth-1 one indented under the one above), and gaps. */
 @Composable
 internal fun MemoDescription(lines: List<MemoLine>, onToggle: (Int) -> Unit) {
     val c = Goyo.colors
@@ -187,6 +187,7 @@ internal fun MemoDescription(lines: List<MemoLine>, onToggle: (Int) -> Unit) {
                 MemoLine.Gap -> Spacer(Modifier.height(10.dp))
                 is MemoLine.Check -> Row(
                     Modifier
+                        .padding(start = CHECK_INDENT * l.depth)
                         .fillMaxWidth()
                         .drawnSize(height = 40.dp)
                         .defaultMinSize(minHeight = GoyoDimens.targetMin)
@@ -205,6 +206,9 @@ internal fun MemoDescription(lines: List<MemoLine>, onToggle: (Int) -> Unit) {
         }
     }
 }
+
+/** A depth-1 checkbox starts under the text of the one above: the box (20) and the gap after it (12). */
+private val CHECK_INDENT = 32.dp
 
 /** A `.d-actions` button: drawn at its usual size inside a 48 dp tall touch area. */
 @Composable

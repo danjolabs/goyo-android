@@ -77,6 +77,71 @@ class MemoDescriptionTest {
         )
     }
 
+    @Test fun anIndentedCheckboxIsOneLevelDown() {
+        assertEquals(
+            listOf(
+                MemoLine.Check("Pack", false),
+                MemoLine.Check("Charger", true, depth = 1),
+                MemoLine.Check("Adapter", false, depth = 1),
+                MemoLine.Check("One space stays at the top", false),
+                MemoLine.Check("Deeper is still one level", false, depth = 1),
+            ),
+            MemoParser.description("- [ ] Pack\n  - [x] Charger\n\t- [ ] Adapter\n - [ ] One space stays at the top\n      - [ ] Deeper is still one level"),
+        )
+        // With no checkbox above, an indented one stays at the top level.
+        assertEquals(
+            listOf(MemoLine.Text("Pack"), MemoLine.Check("Charger", false)),
+            MemoParser.description("Pack\n  - [ ] Charger"),
+        )
+        val nested = listOf(MemoLine.Check("Pack", false), MemoLine.Check("Charger", true, depth = 1))
+        assertEquals("- [ ] Pack\n  - [x] Charger", MemoText.description(nested))
+        assertEquals(nested, MemoParser.description(MemoText.description(nested)))
+        assertEquals(nested, MemoParser.parse(MemoText.format(emptyList(), nested)).description)
+    }
+
+    private fun MemoEditorState.enter() {
+        val at = description.selection.start
+        onDescriptionChange(TextFieldValue(description.text.substring(0, at) + "\n" + description.text.substring(at), TextRange(at + 1)))
+    }
+
+    @Test fun enterOnACheckboxLineStartsAnotherBox() {
+        val state = MemoEditorState(memo)
+        state.edit("- [x] Charger")
+        state.enter()
+        assertEquals(TextFieldValue("- [x] Charger\n- [ ] ", TextRange(20)), state.description)
+        state.edit("- [ ] Pack\n  - [ ] Charger")
+        state.enter()
+        assertEquals("- [ ] Pack\n  - [ ] Charger\n  - [ ] ", state.description.text)
+    }
+
+    @Test fun enterInTheMiddleOfACheckboxLineSplitsItIntoTwoBoxes() {
+        val state = MemoEditorState(memo)
+        state.edit("- [ ] Charger Adapter", TextRange(13))
+        state.enter()
+        assertEquals(TextFieldValue("- [ ] Charger\n- [ ]  Adapter", TextRange(20)), state.description)
+    }
+
+    @Test fun enterOnAnEmptyBoxStepsOutOfTheList() {
+        val state = MemoEditorState(memo)
+        state.edit("- [ ] Pack\n  - [ ] ")
+        state.enter()
+        assertEquals(TextFieldValue("- [ ] Pack\n- [ ] ", TextRange(17)), state.description)
+        state.enter()
+        assertEquals(TextFieldValue("- [ ] Pack\n", TextRange(11)), state.description)
+        state.enter()
+        assertEquals("- [ ] Pack\n\n", state.description.text)
+    }
+
+    @Test fun enterOnTextOrInsideTheMarkerIsPlainTyping() {
+        val state = MemoEditorState(memo)
+        state.edit("Note")
+        state.enter()
+        assertEquals("Note\n", state.description.text)
+        state.edit("- [ ] Pack", TextRange(2))
+        state.enter()
+        assertEquals("- \n[ ] Pack", state.description.text)
+    }
+
     @Test fun checkToolTogglesTheCaretLine() {
         val state = MemoEditorState(memo.copy(description = emptyList()))
         state.edit("Milk\nEggs", TextRange(7))
