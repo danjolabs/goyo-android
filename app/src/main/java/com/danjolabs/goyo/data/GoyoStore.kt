@@ -207,7 +207,7 @@ class GoyoStore(val clock: Clock = DeviceClock) {
             c.id to appointments.addCategory(c.name, personaIds.getValue(c.personaId)).id
         }
         val groupIds = s.appointments.groups.associate { g ->
-            g.id to appointments.addGroup(categoryIds.getValue(g.categoryId), g.title).id
+            g.id to appointments.addGroup(g.categoryId?.let(categoryIds::getValue), g.title).id
         }
         s.appointments.items.forEach { a -> appointments.items.add(a.copy(id = nextId(), groupId = groupIds.getValue(a.groupId))) }
         var position = (tasks.items + tasks.trash).maxOfOrNull { it.position }

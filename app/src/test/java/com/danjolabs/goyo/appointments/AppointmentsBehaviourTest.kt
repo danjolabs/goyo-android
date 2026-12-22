@@ -84,6 +84,31 @@ class AppointmentsBehaviourTest {
         assertEquals("네일 - EEE 네일", store.appointments.groupsIn(sampleId(303)).last().title)
     }
 
+    @Test fun deletingACategoryWithGroupsMovesThemToNoCategory() {
+        rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
+        rule.onNodeWithText("No category").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Options for 미용").performClick()
+        rule.onNodeWithText("Delete category").performClick()
+        assertNull(store.appointments.category(sampleId(303)))
+        assertEquals("Deleted “미용”; its groups are in No category", toaster.current?.text)
+        rule.onNodeWithText("No category").assertExists()
+        rule.onNodeWithText("머리 - CCC 헤어").assertExists()
+        rule.onNodeWithContentDescription("Options for No category").assertDoesNotExist()
+        rule.runOnIdle { toaster.current!!.onAction!!.invoke() }
+        rule.onNodeWithText("No category").assertDoesNotExist()
+        assertEquals(listOf(sampleId(315)), store.appointments.groupsIn(sampleId(303)).map { it.id })
+    }
+
+    @Test fun plusOnNoCategoryAddsAGroupInNone() {
+        store.appointments.addGroup(null, "약국")
+        rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
+        rule.onNodeWithContentDescription("Add group to No category").performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithEditable().performTextInput("한의원")
+        rule.onNodeWithText("Add").performClick()
+        assertEquals(listOf("약국", "한의원"), store.appointments.groupsIn(null).map { it.title })
+    }
+
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithEditable() =
         onNode(androidx.compose.ui.test.hasSetTextAction())
 }

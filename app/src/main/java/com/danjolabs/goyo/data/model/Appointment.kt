@@ -28,12 +28,15 @@ data class AppointmentCategory(
     val deletedAt: ZonedDateTime? = null,
 )
 
-/** A titled set of appointments in one category, usually one place ("치과 - AAA 치과"). */
+/**
+ * A titled set of appointments, usually one place ("치과 - AAA 치과"), in a category or in none ([categoryId] null):
+ * deleting a category keeps its groups, without one.
+ */
 @Serializable
 data class AppointmentGroup(
     val id: Id,
     val title: String,
-    val categoryId: Id,
+    val categoryId: Id?,
     /** Place among its category's groups ([Positions]). */
     val position: String = Positions.FIRST,
     /** When it was put in the trash; null while it is live ([trashWithUndo]). */
