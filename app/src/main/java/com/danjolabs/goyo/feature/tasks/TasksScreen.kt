@@ -40,7 +40,6 @@ import com.danjolabs.goyo.data.model.Task
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.ui.components.DestinationScaffold
-import com.danjolabs.goyo.ui.components.GoyoTabs
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
 import com.danjolabs.goyo.ui.components.InlineAddState
 import com.danjolabs.goyo.ui.components.ListDrag
@@ -93,8 +92,8 @@ fun TasksScreen(
 }
 
 /**
- * The state tabs, side by side in a pager: tap a tab or swipe the list sideways. The persona chips show the
- * app-wide persona filter (the drawer's Personas).
+ * The persona chips (the app-wide persona filter, as on Appointments) over the state tabs, whose lists sit side by
+ * side in a pager: tap a tab or swipe the list sideways. Archived is the pager's last page, behind an icon.
  * Multi-select (`03-mobile-multi-select-*`): long-press a row and let go (long-press and move still drags);
  * checkboxes replace the complete circles; Delete takes the tasks with their subtasks. Swiping between tabs is off
  * while selecting or adding.
@@ -156,16 +155,19 @@ private fun TaskListScreen(
         bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
         fab = { NewItemFab(visible = !selecting && !add.editing) },
     ) {
-        GoyoTabs(TaskTab.entries.map { it.label }, pager.currentPage, { scope.launch { pager.animateScrollToPage(it) } })
         TaskFilterBar(
             personas = store.tasks.personas,
             personaId = personaId,
             onPersona = { store.personaFilter = it },
+            chipScroll = chipScroll,
+        )
+        TaskTabRow(
+            tab = tab,
+            onTab = { scope.launch { pager.animateScrollToPage(it.ordinal) } },
             sort = sort,
             onSort = { sort = it },
             sortMenuOpen = sortMenu,
             onSortMenu = { sortMenu = it },
-            chipScroll = chipScroll,
         )
         HorizontalPager(
             pager,

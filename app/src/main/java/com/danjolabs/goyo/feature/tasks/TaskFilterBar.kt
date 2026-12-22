@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,8 +29,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.model.Persona
@@ -46,20 +53,14 @@ import com.danjolabs.goyo.ui.theme.GoyoDimens
 const val PERSONA_CHIPS_TAG = "tasks.personaChips"
 
 /**
- * `.mfilter`: All | persona chips | sort. Only the chips scroll; their edges fade when more lies beyond
- * (`.pscroll.more`, `.more.mid`). The sort button opens the sort menu and is shaded while it is open or
- * while a sort other than Custom order is on (`.sortbtn.on`). With a null [sort] the bar has no sort button
- * (Appointments' persona bar, `mfilter({ nosort: true })`).
+ * `.mfilter`: All | persona chips. Only the chips scroll; their edges fade when more lies beyond
+ * (`.pscroll.more`, `.more.mid`). Tasks and Appointments both put it right under the page header.
  */
 @Composable
 fun TaskFilterBar(
     personas: List<Persona>,
     personaId: Id?,
     onPersona: (Id?) -> Unit,
-    sort: SortMode?,
-    onSort: (SortMode) -> Unit = {},
-    sortMenuOpen: Boolean = false,
-    onSortMenu: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
     chipScroll: ScrollState = rememberScrollState(),
 ) {
@@ -67,12 +68,12 @@ fun TaskFilterBar(
     Column(modifier.fillMaxWidth()) {
         Row(
             // 48 dp chips with 2.5 dp around them keep the canvas's 53 px bar (6 + 40 + 6 + rule).
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = if (sort != null) 4.dp else 16.dp, top = 2.dp, bottom = 2.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GoyoChip("All", personaId == null, { onPersona(null) })
-            Box(Modifier.size(1.dp, 20.dp).background(c.border))
+            TabSeparator()
             Row(
                 Modifier
                     .weight(1f)
@@ -88,24 +89,86 @@ fun TaskFilterBar(
                     )
                 }
             }
-            if (sort != null) Box {
-                val on = sortMenuOpen || sort != SortMode.Custom
+        }
+        Hairline()
+    }
+}
+
+/**
+ * The state tabs: Open, Due and Done as text tabs, then the Archived icon and the Sort icon, each behind a
+ * separator. Archived is a tab without a label, shaded while it shows. Sort opens the sort menu and is shaded
+ * while the menu is open or while a sort other than Custom order is on (`.sortbtn.on`).
+ */
+@Composable
+fun TaskTabRow(
+    tab: TaskTab,
+    onTab: (TaskTab) -> Unit,
+    sort: SortMode,
+    onSort: (SortMode) -> Unit,
+    sortMenuOpen: Boolean,
+    onSortMenu: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = Goyo.colors
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().height(GoyoDimens.targetMin).padding(end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf(TaskTab.Open, TaskTab.Due, TaskTab.Done).forEach { t ->
+                val on = t == tab
                 Box(
-                    Modifier.size(GoyoDimens.targetMin).clickable(role = Role.Button, onClickLabel = "Sort") { onSortMenu(true) },
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable(role = Role.Tab) { onTab(t) }
+                        .semantics { selected = on },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        Modifier
-                            .size(GoyoDimens.targetMin, 40.dp)
-                            .clip(RoundedCornerShape(GoyoDimens.radius))
-                            .background(if (on) c.muted else Color.Transparent),
-                        contentAlignment = Alignment.Center,
-                    ) { GoyoIcon(GoyoIcons.Sort, "Sort", tint = if (on) c.foreground else c.mutedForeground) }
+                    Text(
+                        t.label, Modifier.padding(horizontal = 4.dp),
+                        style = Goyo.type.button.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
+                        color = if (on) c.foreground else c.mutedForeground, maxLines = 1,
+                    )
+                    if (on) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(c.foreground))
                 }
+            }
+            TabSeparator(Modifier.padding(horizontal = 4.dp))
+            val archived = tab == TaskTab.Archived
+            ShadedIconButton(
+                GoyoIcons.Archive, TaskTab.Archived.label, archived,
+                Modifier.clickable(role = Role.Tab) { onTab(TaskTab.Archived) }.semantics { selected = archived },
+            )
+            TabSeparator(Modifier.padding(horizontal = 4.dp))
+            Box {
+                ShadedIconButton(
+                    GoyoIcons.Sort, "Sort", sortMenuOpen || sort != SortMode.Custom,
+                    Modifier.clickable(role = Role.Button, onClickLabel = "Sort") { onSortMenu(true) },
+                )
                 SortMenu(sortMenuOpen, sort, { onSort(it); onSortMenu(false) }, { onSortMenu(false) })
             }
         }
         Hairline()
+    }
+}
+
+@Composable
+private fun TabSeparator(modifier: Modifier = Modifier) {
+    Box(modifier.size(1.dp, 20.dp).background(Goyo.colors.border))
+}
+
+/** A 48 dp icon target whose 40 dp tall face is shaded `--muted` while [on]. */
+@Composable
+private fun ShadedIconButton(icon: ImageVector, label: String, on: Boolean, click: Modifier) {
+    val c = Goyo.colors
+    Box(Modifier.size(GoyoDimens.targetMin).then(click), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(GoyoDimens.targetMin, 40.dp)
+                .clip(RoundedCornerShape(GoyoDimens.radius))
+                .background(if (on) c.muted else Color.Transparent),
+            contentAlignment = Alignment.Center,
+        ) { GoyoIcon(icon, label, tint = if (on) c.foreground else c.mutedForeground) }
     }
 }
 
