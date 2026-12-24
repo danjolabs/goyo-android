@@ -23,6 +23,8 @@ data class Memo(
     val position: String = Positions.FIRST,
     /** `date_used`: set when the memo is opened or anything is copied from it. Shown on the row; the list keeps its own order. */
     val lastUsed: ZonedDateTime,
+    /** When it was made; null when that was before it was kept. */
+    val createdAt: ZonedDateTime? = null,
     /** When it was put in the trash; null while it is live ([trashWithUndo]). */
     val deletedAt: ZonedDateTime? = null,
 ) {
@@ -111,7 +113,7 @@ object MemoParser {
                 fields += asPair
                 continue
             }
-            if (item != null && item.isNotEmpty()) {
+            if (item != null && item.length in 1..TITLE_MAX_LENGTH) {
                 // "- group": take the pairs indented under it.
                 val members = mutableListOf<MemoField.Pair>()
                 while (i < lines.size) {

@@ -8,6 +8,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.danjolabs.goyo.data.model.TASK_DESCRIPTION_MAX_LENGTH
 import com.danjolabs.goyo.data.model.Task
 import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.DiscardChangesDialog
@@ -44,7 +45,7 @@ internal fun TaskEditScreen(task: Task, onCancel: () -> Unit, onSave: (title: St
     ) {
         TitleBodyEditor(
             title = title, onTitleChange = { title = it },
-            body = description, onBodyChange = { description = it },
+            body = description, onBodyChange = { description = it }, bodyMaxLength = TASK_DESCRIPTION_MAX_LENGTH,
             modifier = Modifier.weight(1f),
             bodyPlaceholder = "Description",
         )

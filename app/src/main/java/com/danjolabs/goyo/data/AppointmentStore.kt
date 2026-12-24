@@ -49,7 +49,7 @@ class AppointmentStore(private val store: GoyoStore) {
     fun visits(groupId: Id): GroupVisits = GroupVisits.of(items.filter { it.groupId == groupId }, store.now())
 
     fun addCategory(name: String, areaId: Id): AppointmentCategory =
-        AppointmentCategory(store.nextId(), name, areaId, Positions.after(categories.lastOrNull()?.position))
+        AppointmentCategory(store.nextId(), name, areaId, Positions.after(categories.lastOrNull()?.position), store.moment())
             .also { categories.add(it) }
 
     /** The position after every group in [categoryId]. */
@@ -93,7 +93,7 @@ class AppointmentStore(private val store: GoyoStore) {
 
     /** A new group at the end of [categoryId]'s groups (null: in no category). */
     fun addGroup(categoryId: Id?, title: String): AppointmentGroup =
-        AppointmentGroup(store.nextId(), title, categoryId, lastIn(categoryId)).also { groups.add(it) }
+        AppointmentGroup(store.nextId(), title, categoryId, lastIn(categoryId), store.moment()).also { groups.add(it) }
 
     /** Renames the group; moved to another category (or to none), it goes last there. */
     fun updateGroup(id: Id, title: String, categoryId: Id?) {
@@ -168,7 +168,7 @@ class AppointmentStore(private val store: GoyoStore) {
         time: LocalTime? = null,
         note: String = "",
         end: LocalDateTime? = null,
-    ): Appointment = Appointment(store.nextId(), groupId, date, time, note, end, zone = store.clock.zone.id).withValidEnd().also { items.add(it) }
+    ): Appointment = Appointment(store.nextId(), groupId, date, time, note, end, zone = store.clock.zone.id, createdAt = store.moment()).withValidEnd().also { items.add(it) }
 
     /** Saves [a] over the visit with its id; an invalid end is dropped, as in [addVisit]. */
     fun updateVisit(a: Appointment) {

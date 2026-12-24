@@ -31,7 +31,7 @@ class TaskStore(private val store: GoyoStore) {
     /** A new area goes last, in a colour no other has while there is one. */
     fun addArea(name: String): Area {
         val free = AreaColor.Choices.firstOrNull { c -> areas.none { it.color == c } }
-        return Area(store.nextId(), name, free ?: AreaColor.Choices[areas.size % AreaColor.Choices.size]).also { areas.add(it) }
+        return Area(store.nextId(), name, free ?: AreaColor.Choices[areas.size % AreaColor.Choices.size], store.moment()).also { areas.add(it) }
     }
 
     /** Saves an area's name and colour; a blank name leaves the old one. */
@@ -170,10 +170,10 @@ class TaskStore(private val store: GoyoStore) {
     fun setLayout(id: Id, layout: List<List<Id>>): () -> Unit = update(id) { it.withLayout(layout) }
 
     fun addSubtask(id: Id, title: String): Subtask =
-        Subtask(store.nextId(), title).also { s -> update(id) { it.withSubtask(s) } }
+        Subtask(store.nextId(), title, createdAt = store.moment()).also { s -> update(id) { it.withSubtask(s) } }
 
     fun toggleSubtask(id: Id, subtaskId: Id): () -> Unit =
-        update(id) { t -> t.updateSubtask(subtaskId) { it.copy(done = !it.done) } }
+        update(id) { t -> t.updateSubtask(subtaskId) { it.copy(done = !it.done, doneAt = if (it.done) null else store.moment()) } }
 
     fun renameSubtask(id: Id, subtaskId: Id, title: String) {
         update(id) { t -> t.updateSubtask(subtaskId) { it.copy(title = title) } }
@@ -186,7 +186,7 @@ class TaskStore(private val store: GoyoStore) {
     internal fun ensureDefaultArea() {
         if (areas.any(::isDefault)) return
         val p = areas.firstOrNull()
-            ?: Area(Ids.DEFAULT_AREA, DEFAULT_AREA_NAME, DEFAULT_AREA_COLOR).also { areas.add(it) }
+            ?: Area(Ids.DEFAULT_AREA, DEFAULT_AREA_NAME, DEFAULT_AREA_COLOR, store.moment()).also { areas.add(it) }
         store.settings = store.settings.copy(defaultAreaId = p.id)
     }
 

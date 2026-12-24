@@ -53,6 +53,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.danjolabs.goyo.data.model.TITLE_MAX_LENGTH
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
@@ -63,7 +64,7 @@ import com.danjolabs.goyo.ui.theme.GoyoDimens
  * outside the row ([finishAddOnTapOutside]) adds the text if there is any and stops.
  */
 @Stable
-class InlineAddState(private val onAdd: (String) -> Unit) {
+class InlineAddState(internal val maxLength: Int = TITLE_MAX_LENGTH, private val onAdd: (String) -> Unit) {
     var editing by mutableStateOf(false)
         private set
     var text by mutableStateOf("")
@@ -127,15 +128,15 @@ fun Modifier.finishAddOnTapOutside(vararg states: InlineAddState): Modifier = co
 }
 
 @Composable
-fun rememberInlineAddState(onAdd: (String) -> Unit): InlineAddState {
+fun rememberInlineAddState(maxLength: Int = TITLE_MAX_LENGTH, onAdd: (String) -> Unit): InlineAddState {
     val latest = androidx.compose.runtime.rememberUpdatedState(onAdd)
     // The row and its text survive rotation; Back while adding stops adding (keeping any text) instead of leaving.
     val state = rememberSaveable(
         saver = androidx.compose.runtime.saveable.listSaver(
             save = { listOf(it.editing, it.text) },
-            restore = { v -> InlineAddState { t -> latest.value(t) }.apply { if (v[0] as Boolean) start(); text = v[1] as String } },
+            restore = { v -> InlineAddState(maxLength) { t -> latest.value(t) }.apply { if (v[0] as Boolean) start(); text = v[1] as String } },
         ),
-    ) { InlineAddState { latest.value(it) } }
+    ) { InlineAddState(maxLength) { latest.value(it) } }
     androidx.activity.compose.BackHandler(state.editing) { state.finish() }
     return state
 }
@@ -183,7 +184,7 @@ fun AddRow(label: String, state: InlineAddState, modifier: Modifier = Modifier, 
             modifier = Modifier.weight(1f).focusRequester(focus),
             placeholder = placeholder,
             bordered = false,
-            maxLength = com.danjolabs.goyo.data.model.TITLE_MAX_LENGTH,
+            maxLength = state.maxLength,
             contentPadding = PaddingValues(end = 16.dp, top = 12.dp, bottom = 12.dp),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { state.commit() }),
@@ -244,6 +245,7 @@ fun TitleBodyEditor(
     onTitleChange: (String) -> Unit,
     body: String,
     onBodyChange: (String) -> Unit,
+    bodyMaxLength: Int,
     modifier: Modifier = Modifier,
     titlePlaceholder: String = "Title",
     bodyPlaceholder: String = "Note",
@@ -258,7 +260,7 @@ fun TitleBodyEditor(
             title, onTitleChange,
             Modifier.fillMaxWidth().then(if (titleFocus != null) Modifier.focusRequester(titleFocus) else Modifier),
             placeholder = titlePlaceholder,
-            maxLength = com.danjolabs.goyo.data.model.TITLE_MAX_LENGTH,
+            maxLength = TITLE_MAX_LENGTH,
             textStyle = Goyo.type.detailTitle.copy(fontSize = androidx.compose.ui.unit.TextUnit(19f, androidx.compose.ui.unit.TextUnitType.Sp)),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
         )
@@ -270,7 +272,9 @@ fun TitleBodyEditor(
             singleLine = false,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             fillHeight = true,
+            maxLength = bodyMaxLength,
         )
+        LimitNote(body.length, bodyMaxLength)
     }
 }
 
