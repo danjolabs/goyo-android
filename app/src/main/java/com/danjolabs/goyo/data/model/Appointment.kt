@@ -12,16 +12,16 @@ import java.time.temporal.ChronoUnit
 
 /*
  * Appointments (functional spec §5; canvas row 05). Owned by the appointment branch.
- * Three levels: a category is one calendar and belongs to a persona (and takes its colour); a group is a titled
+ * Three levels: a category is one calendar and belongs to an area (and takes its colour); a group is a titled
  * set of independent one-off appointments; an appointment is one occurrence on a date. Position is list order.
  */
 
-/** One calendar (병원, 미용). Belongs to one persona; a persona can own several categories. */
+/** One calendar (병원, 미용). Belongs to one area; an area can own several categories. */
 @Serializable
 data class AppointmentCategory(
     val id: Id,
     val name: String,
-    val personaId: Id,
+    val areaId: Id,
     /** Place in the custom order ([Positions]). */
     val position: String = Positions.FIRST,
     /** When it was put in the trash; null while it is live ([trashWithUndo]). */

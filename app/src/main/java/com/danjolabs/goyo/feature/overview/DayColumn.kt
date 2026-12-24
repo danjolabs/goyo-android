@@ -68,7 +68,7 @@ import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.data.model.Task
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.Hairline
-import com.danjolabs.goyo.ui.components.PersonaDot
+import com.danjolabs.goyo.ui.components.AreaDot
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
@@ -415,7 +415,7 @@ private val BLOCK_GAP = 2.dp
  * `.ph` (the canvas's "Events · layout to be decided" placeholder, made real): a timed appointment as a block from
  * its start to its end on this day ([DayAppointment.startMinute]–[DayAppointment.endMinute]: from 00:00 or to 24:00
  * where it runs over midnight; [OverviewAppointments.NOMINAL_MINUTES] long when it has no end), 1 px below its line
- * and 3 px short of the end, as the canvas draws `.ph`. A light tint of the persona colour with an accent bar on the
+ * and 3 px short of the end, as the canvas draws `.ph`. A light tint of the area colour with an accent bar on the
  * left. Its text is as [BlockText.lines] says, measured here: a wide block has the group's full title in bold (as
  * `.ph b`), cut with "…", with the time ("11:00–12:00", "22:00–01:30 +1d", or just the start without an end) after
  * it, which always shows, and the note on the second line; a narrow one (too little room for the title beside the
@@ -435,7 +435,7 @@ private fun TimedAppointment(
     val c = Goyo.colors
     val a = slot.item
     val time = a.appointment.start ?: return
-    val accent = c.persona(a.color)
+    val accent = c.area(a.color)
     val start = OverviewAppointments.startMinute(a) / 60f
     val end = OverviewAppointments.endMinute(a) / 60f
     val gap = if (slot.lane < slot.lanes - 1) BLOCK_GAP else 0.dp
@@ -501,7 +501,7 @@ private fun TimedAppointment(
 }
 
 /**
- * `.phc` made real: a date-only appointment in the All-day strip, a chip on the background with the persona dot and
+ * `.phc` made real: a date-only appointment in the All-day strip, a chip on the background with the area dot and
  * the group's full title (cut with "…"). A passed one is muted.
  */
 @Composable
@@ -518,7 +518,7 @@ private fun AllDayAppointment(a: DayAppointment, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        PersonaDot(a.color)
+        AreaDot(a.color)
         Text(
             a.title, Modifier.weight(1f, fill = false),
             style = Goyo.type.caption.copy(fontWeight = FontWeight.Medium), color = c.foreground,

@@ -18,7 +18,7 @@ import com.danjolabs.goyo.ui.components.TitleBodyEditor
 /**
  * The task's edit screen, full screen: ← Edit, the title, and the description as plain text taking the height left;
  * Cancel and Save above the keyboard. Save waits for a change and a title that isn't blank. ← and Back with changes
- * ask "Discard changes?"; the draft survives rotation. Persona, deadline and subtasks are changed on the page itself.
+ * ask "Discard changes?"; the draft survives rotation. Area, deadline and subtasks are changed on the page itself.
  */
 @Composable
 internal fun TaskEditScreen(task: Task, onCancel: () -> Unit, onSave: (title: String, description: String) -> Unit) {

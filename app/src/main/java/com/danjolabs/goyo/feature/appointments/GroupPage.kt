@@ -185,7 +185,7 @@ private fun CategoryLine(group: AppointmentGroup, visits: GroupVisits) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        CategoryDot(personaColor(store, cat))
+        CategoryDot(areaColor(store, cat))
         Text(
             listOfNotNull(cat?.name ?: NO_CATEGORY_NAME, gap).joinToString(" · "),
             style = Goyo.type.rowMeta, color = Goyo.colors.mutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis,

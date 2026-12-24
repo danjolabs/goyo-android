@@ -24,7 +24,7 @@ import com.danjolabs.goyo.ui.icons.GoyoIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The Tasks Due tab for every persona: Overdue, then each deadline day, each task with a circle that completes it. */
+/** The Tasks Due tab for every area: Overdue, then each deadline day, each task with a circle that completes it. */
 class TasksWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val store = context.goyo.store

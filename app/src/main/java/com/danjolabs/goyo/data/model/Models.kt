@@ -4,7 +4,7 @@ package com.danjolabs.goyo.data.model
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-import com.danjolabs.goyo.ui.theme.PersonaColor
+import com.danjolabs.goyo.ui.theme.AreaColor
 import java.time.ZonedDateTime
 
 /** Titles are 1–255 characters (functional spec §1, Text). Inputs cut longer text. */
@@ -16,12 +16,12 @@ const val TITLE_MAX_LENGTH = 255
  *
  * Ownership while the screens are built in parallel:
  *   InboxItem ............... inbox branch
- *   Persona, Task, Subtask . tasks branch (Task.kt)
+ *   Area, Task, Subtask . tasks branch (Task.kt)
  *   Memo and its parts ..... memos branch (Memo.kt)
  *   Appointments ........... appointment branch (Appointment.kt)
  */
 
-/** An inbox item: something captured but not yet decided about. No persona, no structure (concept.md). */
+/** An inbox item: something captured but not yet decided about. No area, no structure (concept.md). */
 @Serializable
 data class InboxItem(
     val id: Id,
@@ -33,10 +33,10 @@ data class InboxItem(
     val deletedAt: ZonedDateTime? = null,
 )
 
-/** A persona categorises a task tree. One is the default ([UserSettings.defaultPersonaId]; concept.md, Personas). */
+/** An area categorises a task tree. One is the default ([UserSettings.defaultAreaId]; concept.md, Areas). */
 @Serializable
-data class Persona(
+data class Area(
     val id: Id,
     val name: String,
-    val color: PersonaColor,
+    val color: AreaColor,
 )

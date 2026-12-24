@@ -31,11 +31,11 @@ object Ids {
     fun sample(n: Long): Id = "00000000-0000-7000-8000-%012x".format(n)
 
     /**
-     * The first default persona's id, the same on every device, so two devices that each start empty make the same
-     * persona instead of two. With an account, the server makes it per user (derived from the user's id) and the
+     * The first default area's id, the same on every device, so two devices that each start empty make the same
+     * area instead of two. With an account, the server makes it per user (derived from the user's id) and the
      * local one is mapped onto it at sign-in.
      */
-    const val DEFAULT_PERSONA: Id = "00000000-0000-7000-8000-000000000001"
+    const val DEFAULT_AREA: Id = "00000000-0000-7000-8000-000000000001"
 
     /** Whether [s] is a UUID string (any version), lower case, in the 8-4-4-4-12 form. */
     fun isValid(s: String): Boolean = UUID_PATTERN.matches(s)

@@ -11,7 +11,7 @@ import java.time.ZonedDateTime
 class SubtaskLayoutTest {
     private val at = ZonedDateTime.of(2026, 12, 3, 10, 0, 0, 0, ZoneId.of("Asia/Seoul"))
     private fun s(id: String) = Subtask(id, id.uppercase())
-    private val task = Task("t", "T", personaId = "p", createdAt = at)
+    private val task = Task("t", "T", areaId = "p", createdAt = at)
         .withTree(listOf(listOf(s("a")), listOf(s("b"), s("c"))))
 
     @Test fun treeJoinsDataAndStructure() {
@@ -36,7 +36,7 @@ class SubtaskLayoutTest {
 
     @Test fun version5TreesSplitIntoDataAndLayout() {
         val v5 = GoyoPersistence.JSON.parseToJsonElement(
-            """{"version": 5, "tasks": [{"id": "t", "title": "T", "personaId": "p",
+            """{"version": 5, "tasks": [{"id": "t", "title": "T", "areaId": "p",
                 "createdAt": "2026-12-01T09:00+09:00[Asia/Seoul]", "position": "1",
                 "tree": [[{"id": "a", "title": "A", "done": true}], [{"id": "b", "title": "B"}, {"id": "c", "title": "C"}]]}]}""",
         ).jsonObject

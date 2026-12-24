@@ -51,9 +51,9 @@ object TaskLists {
     private val dayMonthYear = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
     private val time = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 
-    /** The rows of [tab], filtered to [personaId] (null = All), grouped and sorted. */
-    fun groups(tasks: List<Task>, tab: TaskTab, sort: SortMode, personaId: Id?, today: LocalDate): List<TaskGroup> {
-        val shown = tasks.filter { tab.holds(it.state(today)) && (personaId == null || it.personaId == personaId) }
+    /** The rows of [tab], filtered to [areaId] (null = All), grouped and sorted. */
+    fun groups(tasks: List<Task>, tab: TaskTab, sort: SortMode, areaId: Id?, today: LocalDate): List<TaskGroup> {
+        val shown = tasks.filter { tab.holds(it.state(today)) && (areaId == null || it.areaId == areaId) }
         return when (tab) {
             TaskTab.Open -> listOf(TaskGroup("open", null, shown.sortedWith(comparator(sort))))
             TaskTab.Due -> dueGroups(shown, sort, today)

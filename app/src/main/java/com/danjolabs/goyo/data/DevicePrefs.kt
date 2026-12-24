@@ -21,7 +21,7 @@ private val Context.devicePrefs: DataStore<Preferences> by preferencesDataStore(
 /**
  * Settings that belong to this device, not to the user's data: they are kept in DataStore and never go into the
  * data file ([GoyoData]) or, later, sync. For now: the group page's Summary / Timeline choice (spec §5.4: remembered
- * per device). The persona filter and other screen state stay in memory.
+ * per device). The area filter and other screen state stay in memory.
  */
 class DevicePrefs(
     private val dataStore: DataStore<Preferences>,

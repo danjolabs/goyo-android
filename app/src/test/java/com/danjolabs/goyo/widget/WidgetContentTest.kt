@@ -59,7 +59,7 @@ class WidgetContentTest {
     }
 
     @Test fun appointmentsShowTheGroupAndWhen() = runGlanceAppWidgetUnitTest {
-        val category = store.appointments.addCategory("Health", store.tasks.defaultPersona.id)
+        val category = store.appointments.addCategory("Health", store.tasks.defaultArea.id)
         val group = store.appointments.addGroup(category.id, "Dentist")
         store.appointments.items.add(
             com.danjolabs.goyo.data.model.Appointment(store.nextId(), group.id, today.plusDays(1), java.time.LocalTime.of(15, 0)),

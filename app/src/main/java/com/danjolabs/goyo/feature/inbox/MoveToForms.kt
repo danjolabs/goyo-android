@@ -1,7 +1,7 @@
 package com.danjolabs.goyo.feature.inbox
 
 import com.danjolabs.goyo.data.model.AppointmentCategory
-import com.danjolabs.goyo.data.model.Persona
+import com.danjolabs.goyo.data.model.Area
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -26,14 +26,14 @@ import com.danjolabs.goyo.feature.appointments.AppointmentFormats
 import com.danjolabs.goyo.feature.appointments.CategoryDot
 import com.danjolabs.goyo.feature.appointments.DateDialog
 import com.danjolabs.goyo.feature.appointments.FieldRow
-import com.danjolabs.goyo.feature.appointments.personaColor
+import com.danjolabs.goyo.feature.appointments.areaColor
 import com.danjolabs.goyo.feature.tasks.DeadlineDialog
 import com.danjolabs.goyo.feature.tasks.TaskLists
 import com.danjolabs.goyo.ui.components.ButtonVariant
 import com.danjolabs.goyo.ui.components.GoyoButton
 import com.danjolabs.goyo.ui.components.GoyoChip
 import com.danjolabs.goyo.ui.components.GoyoTextField
-import com.danjolabs.goyo.ui.components.PersonaDot
+import com.danjolabs.goyo.ui.components.AreaDot
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import java.time.LocalDate
@@ -44,28 +44,28 @@ import java.time.LocalDate
  * memo editor instead (MoveToMemo in InboxScreen). Each form calls [onMove] with the undo for the toast.
  */
 
-/** Move to → Task: the title, a persona (the list's filter, else the default) and an optional deadline day. */
+/** Move to → Task: the title, an area (the list's filter, else the default) and an optional deadline day. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MoveToTaskDialog(item: InboxItem, onMove: (undo: () -> Unit) -> Unit, onDismiss: () -> Unit) {
     val store = LocalGoyoStore.current
     val today = store.today()
     var title by rememberSaveable(item.id) { mutableStateOf(item.title) }
-    var personaId by rememberSaveable(item.id) {
-        mutableStateOf(store.personaFilter?.takeIf { store.tasks.persona(it) != null } ?: store.tasks.defaultPersona.id)
+    var areaId by rememberSaveable(item.id) {
+        mutableStateOf(store.areaFilter?.takeIf { store.tasks.area(it) != null } ?: store.tasks.defaultArea.id)
     }
     var deadline by rememberSaveable(item.id) { mutableStateOf<LocalDate?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     MoveDialog(
         title = "Move to Tasks",
         canMove = title.isNotBlank(),
-        onMove = { onMove(store.inbox.moveToTask(item.id, title.trim(), personaId, deadline)) },
+        onMove = { onMove(store.inbox.moveToTask(item.id, title.trim(), areaId, deadline)) },
         onDismiss = onDismiss,
     ) {
         GoyoTextField(title, { title = it }, Modifier.fillMaxWidth(), placeholder = "Title", maxLength = TITLE_MAX_LENGTH)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            store.tasks.personas.forEach { p ->
-                GoyoChip(p.name, p.id == personaId, { personaId = p.id }, leading = { PersonaDot(p.color) })
+            store.tasks.areas.forEach { p ->
+                GoyoChip(p.name, p.id == areaId, { areaId = p.id }, leading = { AreaDot(p.color) })
             }
         }
         FieldRow(
@@ -90,7 +90,7 @@ internal fun MoveToAppointmentDialog(item: InboxItem, onMove: (undo: () -> Unit)
     val today = store.today()
     var title by rememberSaveable(item.id) { mutableStateOf(item.title) }
     var categoryId by rememberSaveable(item.id) {
-        mutableStateOf<Id?>(appts.categories.firstOrNull { c -> store.personaFilter == null || c.personaId == store.personaFilter }?.id)
+        mutableStateOf<Id?>(appts.categories.firstOrNull { c -> store.areaFilter == null || c.areaId == store.areaFilter }?.id)
     }
     var newCategory by rememberSaveable(item.id) { mutableStateOf("") }
     var date by rememberSaveable(item.id) { mutableStateOf<LocalDate?>(null) }
@@ -116,7 +116,7 @@ internal fun MoveToAppointmentDialog(item: InboxItem, onMove: (undo: () -> Unit)
         } else {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 appts.categories.forEach { cat ->
-                    GoyoChip(cat.name, cat.id == categoryId, { categoryId = cat.id }, leading = { CategoryDot(personaColor(store, cat)) })
+                    GoyoChip(cat.name, cat.id == categoryId, { categoryId = cat.id }, leading = { CategoryDot(areaColor(store, cat)) })
                 }
             }
         }

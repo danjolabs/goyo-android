@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** A task's page: its persona, deadline, description and subtask count, and the edit screen behind its Edit. */
+/** A task's page: its area, deadline, description and subtask count, and the edit screen behind its Edit. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = PHONE)
 class TaskPageTest {
@@ -35,7 +35,7 @@ class TaskPageTest {
 
     @Test fun thePageShowsMetaRowsDescriptionAndProgress() {
         rule.setGoyo(store) { TasksScreen(initialTaskId = PASSPORT) } // Renew passport: due in 8 days, 2 of 5 done
-        rule.onNode(hasText("Persona") and hasText("Personal") and hasClickAction()).assertExists()
+        rule.onNode(hasText("Area") and hasText("Personal") and hasClickAction()).assertExists()
         rule.onNode(hasText("Deadline") and hasText("Fri 11 Dec") and hasText("in 8 days") and hasClickAction()).assertExists()
         rule.onNodeWithText("The old one runs out in March.", substring = true).assertExists()
         rule.onNodeWithText("2 of 5 done").assertExists()

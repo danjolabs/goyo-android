@@ -294,9 +294,9 @@ class AppointmentModelTest {
         assertEquals(listOf(g.id), appts.groupsIn(null).map { it.id })
     }
 
-    @Test fun samplesAddTheHealthPersona() {
-        val health = store.tasks.personas.single { it.name == "Health" }
-        assertEquals(listOf("병원"), appts.categories.filter { it.personaId == health.id }.map { it.name })
+    @Test fun samplesAddTheHealthArea() {
+        val health = store.tasks.areas.single { it.name == "Health" }
+        assertEquals(listOf("병원"), appts.categories.filter { it.areaId == health.id }.map { it.name })
     }
 
     @Test fun categoriesReorder() {

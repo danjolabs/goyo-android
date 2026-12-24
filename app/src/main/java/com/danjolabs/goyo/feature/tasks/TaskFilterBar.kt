@@ -37,7 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.danjolabs.goyo.data.model.Persona
+import com.danjolabs.goyo.data.model.Area
 import com.danjolabs.goyo.ui.components.GoyoChip
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.GoyoMenu
@@ -45,22 +45,22 @@ import com.danjolabs.goyo.ui.components.GoyoMenuDivider
 import com.danjolabs.goyo.ui.components.GoyoMenuGroup
 import com.danjolabs.goyo.ui.components.GoyoMenuItem
 import com.danjolabs.goyo.ui.components.Hairline
-import com.danjolabs.goyo.ui.components.PersonaDot
+import com.danjolabs.goyo.ui.components.AreaDot
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
-const val PERSONA_CHIPS_TAG = "tasks.personaChips"
+const val AREA_CHIPS_TAG = "tasks.areaChips"
 
 /**
- * `.mfilter`: All | persona chips. Only the chips scroll; their edges fade when more lies beyond
+ * `.mfilter`: All | area chips. Only the chips scroll; their edges fade when more lies beyond
  * (`.pscroll.more`, `.more.mid`). Tasks and Appointments both put it right under the page header.
  */
 @Composable
 fun TaskFilterBar(
-    personas: List<Persona>,
-    personaId: Id?,
-    onPersona: (Id?) -> Unit,
+    areas: List<Area>,
+    areaId: Id?,
+    onArea: (Id?) -> Unit,
     modifier: Modifier = Modifier,
     chipScroll: ScrollState = rememberScrollState(),
 ) {
@@ -72,20 +72,20 @@ fun TaskFilterBar(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GoyoChip("All", personaId == null, { onPersona(null) })
+            GoyoChip("All", areaId == null, { onArea(null) })
             TabSeparator()
             Row(
                 Modifier
                     .weight(1f)
                     .edgeFade(chipScroll, 32.dp)
                     .horizontalScroll(chipScroll)
-                    .testTag(PERSONA_CHIPS_TAG),
+                    .testTag(AREA_CHIPS_TAG),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                personas.forEach { p ->
+                areas.forEach { p ->
                     GoyoChip(
-                        p.name, p.id == personaId, { onPersona(if (p.id == personaId) null else p.id) },
-                        leading = { PersonaDot(p.color) },
+                        p.name, p.id == areaId, { onArea(if (p.id == areaId) null else p.id) },
+                        leading = { AreaDot(p.color) },
                     )
                 }
             }

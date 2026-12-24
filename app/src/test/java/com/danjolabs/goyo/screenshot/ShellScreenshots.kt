@@ -21,13 +21,13 @@ import com.danjolabs.goyo.ui.components.GoyoIconButton
 import com.danjolabs.goyo.ui.components.GoyoSwitch
 import com.danjolabs.goyo.ui.components.GoyoTabs
 import com.danjolabs.goyo.ui.components.PagerDots
-import com.danjolabs.goyo.ui.components.PersonaDot
+import com.danjolabs.goyo.ui.components.AreaDot
 import com.danjolabs.goyo.ui.components.SectionLabel
 import com.danjolabs.goyo.ui.components.SplitButton
 import com.danjolabs.goyo.ui.components.Toast
 import com.danjolabs.goyo.ui.components.ToastMessage
 import com.danjolabs.goyo.ui.icons.GoyoIcons
-import com.danjolabs.goyo.ui.theme.PersonaColor
+import com.danjolabs.goyo.ui.theme.AreaColor
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,9 +70,9 @@ class ShellScreenshots {
                 SectionLabel("Fri 11 Dec · in 8 days")
                 Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     GoyoChip("All", true, {})
-                    GoyoChip("Personal", false, {}, leading = { PersonaDot(PersonaColor.Blue) })
-                    GoyoChip("Work", false, {}, leading = { PersonaDot(PersonaColor.Gray) })
-                    GoyoChip("Family", false, {}, leading = { PersonaDot(PersonaColor.Brown) })
+                    GoyoChip("Personal", false, {}, leading = { AreaDot(AreaColor.Blue) })
+                    GoyoChip("Work", false, {}, leading = { AreaDot(AreaColor.Gray) })
+                    GoyoChip("Family", false, {}, leading = { AreaDot(AreaColor.Brown) })
                 }
                 Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GoyoButton("Cancel", {}, variant = ButtonVariant.Outline)

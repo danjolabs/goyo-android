@@ -54,7 +54,7 @@ import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.model.TITLE_MAX_LENGTH
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
-import com.danjolabs.goyo.ui.theme.PersonaColor
+import com.danjolabs.goyo.ui.theme.AreaColor
 
 /** An icon ([GoyoIcons]) at the canvas's mobile size (20). Tint defaults to the content colour. */
 @Composable
@@ -157,10 +157,10 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier, destructive: Boole
     )
 }
 
-/** `.pdot`: the 8 px persona colour dot on chips and task rows. */
+/** `.pdot`: the 8 px area colour dot on chips and task rows. */
 @Composable
-fun PersonaDot(color: PersonaColor, modifier: Modifier = Modifier) {
-    Box(modifier.size(8.dp).clip(CircleShape).background(Goyo.colors.persona(color)))
+fun AreaDot(color: AreaColor, modifier: Modifier = Modifier) {
+    Box(modifier.size(8.dp).clip(CircleShape).background(Goyo.colors.area(color)))
 }
 
 /** `.chip`: a pill with an optional leading dot. Selected is `.chip.on` (primary fill). */

@@ -52,7 +52,7 @@ class AppointmentScreenshots {
     }
 
     @Test fun listB() {
-        store.personaFilter = store.tasks.personas.single { it.name == "Health" }.id
+        store.areaFilter = store.tasks.areas.single { it.name == "Health" }.id
         rule.setGoyo(store) { AppointmentsScreen() }
         rule.shoot("05-mobile-list-b")
     }

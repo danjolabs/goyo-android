@@ -59,7 +59,7 @@ class InboxFlowTest {
         // a dialog window, so the store moves it): the previous item shows.
         rule.runOnIdle {
             val last = store.inbox.items.last()
-            store.inbox.moveToTask(last.id, last.title, store.tasks.defaultPersona.id, null)
+            store.inbox.moveToTask(last.id, last.title, store.tasks.defaultArea.id, null)
         }
         rule.onNodeWithText("1 of 1").assertExists()
         rule.onNodeWithContentDescription("Delete").performClick()

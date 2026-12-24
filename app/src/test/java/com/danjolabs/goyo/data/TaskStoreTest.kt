@@ -55,11 +55,11 @@ class TaskStoreTest {
         assertNull(tasks.get(sampleId(113))!!.dueTime)
     }
 
-    @Test fun addGoesToTheGivenPersonaElseTheDefault() {
-        val work = tasks.personas.first { !tasks.isDefault(it) }
-        assertEquals(work.id, tasks.add("Filtered", deadline = null, personaId = work.id).personaId)
-        assertEquals(tasks.defaultPersona.id, tasks.add("All", deadline = null).personaId)
-        assertEquals(tasks.defaultPersona.id, tasks.add("Gone", deadline = null, personaId = "missing").personaId)
+    @Test fun addGoesToTheGivenAreaElseTheDefault() {
+        val work = tasks.areas.first { !tasks.isDefault(it) }
+        assertEquals(work.id, tasks.add("Filtered", deadline = null, areaId = work.id).areaId)
+        assertEquals(tasks.defaultArea.id, tasks.add("All", deadline = null).areaId)
+        assertEquals(tasks.defaultArea.id, tasks.add("Gone", deadline = null, areaId = "missing").areaId)
     }
 
     @Test fun noTimeWithoutADeadline() {

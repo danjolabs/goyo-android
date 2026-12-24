@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.feature.tasks
 
-import com.danjolabs.goyo.data.model.Persona
+import com.danjolabs.goyo.data.model.Area
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.semantics
@@ -84,7 +84,7 @@ import com.danjolabs.goyo.ui.components.finishAddOnTapOutside
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
 import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.PageScaffold
-import com.danjolabs.goyo.ui.components.PersonaDot
+import com.danjolabs.goyo.ui.components.AreaDot
 import com.danjolabs.goyo.ui.components.detectLongPressDrag
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.icons.GoyoIcons
@@ -98,7 +98,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * A task's page, full screen with no bottom nav: ← title · Edit · ⋯, then the task's persona and deadline as rows
+ * A task's page, full screen with no bottom nav: ← title · Edit · ⋯, then the task's area and deadline as rows
  * (each opens its menu), the description (selectable for copying), and the subtasks under a "Subtasks" label that
  * counts the done ones. Subtasks are plain rows with ↓ arrows between the members of a sequence, "+ Add subtask",
  * and long-press drag to reorder or sequence (see [Sequences]). Edit opens [TaskEditScreen] for the title and
@@ -179,7 +179,7 @@ fun TaskTreeScreen(taskId: Id, onBack: () -> Unit) {
 }
 
 /**
- * The persona and deadline rows. Persona opens the persona menu; Deadline opens a menu of days that also picks any
+ * The area and deadline rows. Area opens the area menu; Deadline opens a menu of days that also picks any
  * day and, with a deadline, the due time (date and time pickers in [DeadlineDialog] and [DueTimeDialog]).
  */
 @Composable
@@ -187,15 +187,15 @@ private fun TaskMeta(task: Task, menu: String?, onMenu: (String?) -> Unit) {
     val store = LocalGoyoStore.current
     val toaster = LocalToaster.current
     val today = store.today()
-    val persona = store.tasks.persona(task.personaId)
+    val area = store.tasks.area(task.areaId)
     Box {
-        MetaRow("Persona", persona?.name ?: "None", { onMenu("persona") }, leading = persona?.let { { PersonaDot(it.color) } })
-        GoyoMenu(menu == "persona", { onMenu(null) }, offset = DpOffset(META_VALUE_START, (-4).dp)) {
-            store.tasks.personas.forEach { p ->
+        MetaRow("Area", area?.name ?: "None", { onMenu("area") }, leading = area?.let { { AreaDot(it.color) } })
+        GoyoMenu(menu == "area", { onMenu(null) }, offset = DpOffset(META_VALUE_START, (-4).dp)) {
+            store.tasks.areas.forEach { p ->
                 GoyoMenuItem(p.name, {
                     onMenu(null)
-                    store.tasks.setPersona(task.id, p.id)
-                }, selected = p.id == task.personaId)
+                    store.tasks.setArea(task.id, p.id)
+                }, selected = p.id == task.areaId)
             }
         }
     }

@@ -36,7 +36,7 @@ class WidgetListsTest {
     }
 
     @Test fun appointmentsAreUpcomingOnlySoonestFirstWithTheirGroup() {
-        val category = store.appointments.addCategory("Health", store.tasks.defaultPersona.id)
+        val category = store.appointments.addCategory("Health", store.tasks.defaultArea.id)
         val dentist = store.appointments.addGroup(category.id, "Dentist")
         val eyes = store.appointments.addGroup(category.id, "Eye check")
         visit(dentist.id, today, LocalTime.of(9, 0)) // passed this morning
@@ -57,7 +57,7 @@ class WidgetListsTest {
     @Test fun nextChangeIsMidnightOrTheNextAppointmentToPass() {
         val now = store.now()
         assertEquals(today.plusDays(1).atStartOfDay(), WidgetLists.nextChange(store, now))
-        val category = store.appointments.addCategory("Health", store.tasks.defaultPersona.id)
+        val category = store.appointments.addCategory("Health", store.tasks.defaultArea.id)
         val group = store.appointments.addGroup(category.id, "Dentist")
         visit(group.id, today, LocalTime.of(15, 0), end = today.atTime(16, 0))
         assertEquals(today.atTime(16, 0), WidgetLists.nextChange(store, now))
