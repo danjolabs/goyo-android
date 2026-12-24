@@ -108,6 +108,18 @@ class GoyoStorageTest {
         assertTrue(storage().load()!!.tasks.isEmpty())
     }
 
+    @Test fun theFirstVersionsTablesAreReplaced() = runBlocking {
+        file.parentFile!!.mkdirs()
+        SQLiteDatabase.openOrCreateDatabase(file, null).use {
+            it.execSQL("CREATE TABLE areas (id TEXT NOT NULL PRIMARY KEY, place INTEGER NOT NULL)")
+            it.version = 1
+        }
+        assertNull(storage().load())
+        val store = GoyoStore.empty(GoyoStore.CanvasClock)
+        storage().save(store.toData())
+        assertEquals(store.toData(), storage().load())
+    }
+
     @Test fun aDamagedFileIsKeptAndTheAppStartsEmpty() = runBlocking {
         file.parentFile!!.mkdirs()
         file.writeText("not a database ".repeat(500))

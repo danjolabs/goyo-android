@@ -2,7 +2,7 @@ package com.danjolabs.goyo.inbox
 
 import com.danjolabs.goyo.data.model.sampleId
 import com.danjolabs.goyo.data.model.InboxItem
-import com.danjolabs.goyo.data.MoveTarget
+import com.danjolabs.goyo.data.model.MoveTarget
 import com.danjolabs.goyo.feature.inbox.InboxFormats
 import com.danjolabs.goyo.ui.Formats
 import org.junit.Assert.assertEquals

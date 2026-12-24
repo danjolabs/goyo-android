@@ -14,7 +14,7 @@ class WidgetListsTest {
     private val today = LocalDate.of(2026, 12, 3)
 
     private fun visit(groupId: String, date: LocalDate, time: LocalTime? = null, end: LocalDateTime? = null) =
-        Appointment(store.nextId(), groupId, date, time, end = end).also { store.appointments.items.add(it) }
+        Appointment(store.nextId(), groupId, date, time, endAt = end, createdAt = store.moment()).also { store.appointments.items.add(it) }
 
     @Test fun inboxIsNewestFirst() {
         store.inbox.add("first")

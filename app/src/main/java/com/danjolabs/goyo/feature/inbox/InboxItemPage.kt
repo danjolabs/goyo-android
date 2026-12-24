@@ -33,7 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.model.InboxItem
 import com.danjolabs.goyo.data.LocalGoyoStore
-import com.danjolabs.goyo.data.MoveTarget
+import com.danjolabs.goyo.data.model.MoveTarget
 import com.danjolabs.goyo.data.indexAfterRemoval
 import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.shareText
@@ -177,7 +177,7 @@ private fun ItemContent(item: InboxItem) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             GoyoIcon(GoyoIcons.Time, null, size = 13.dp, tint = c.mutedForeground)
-            Text(InboxFormats.caption(item.capturedAt.toLocalDateTime(), store.now()), style = Goyo.type.caption, color = c.mutedForeground)
+            Text(InboxFormats.caption(item.createdAt.toLocalDateTime(), store.now()), style = Goyo.type.caption, color = c.mutedForeground)
         }
     }
 }

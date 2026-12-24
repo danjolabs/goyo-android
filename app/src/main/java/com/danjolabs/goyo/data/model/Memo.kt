@@ -24,12 +24,14 @@ data class Memo(
     val pinned: Boolean = false,
     /** Place in the custom order ([Positions]): a fractional index, so a move rewrites only this row. */
     val position: String = Positions.FIRST,
-    /** `date_used`: set when the memo is opened or anything is copied from it. Shown on the row; the list keeps its own order. */
-    val lastUsed: ZonedDateTime,
-    /** When it was made; null when that was before it was kept. */
-    val createdAt: ZonedDateTime? = null,
+    /** Set when the memo is opened or anything is copied from it. Shown on the row; the list keeps its own order. */
+    val lastUsedAt: ZonedDateTime,
+    val createdAt: ZonedDateTime,
     /** When it was put in the trash; null while it is live ([trashWithUndo]). */
     val deletedAt: ZonedDateTime? = null,
+    /** The row this one is a copy of, when two devices changed the same text and both versions were kept. */
+    val conflictOf: Id? = null,
+    val labelIds: List<Id> = emptyList(),
 ) {
     /** Copy all (spec §6.3): "label: value" lines (grouped ones under their group name), then the description. */
     fun copyAllText(): String = MemoText.format(fields, description)

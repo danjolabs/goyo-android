@@ -174,7 +174,7 @@ internal fun MemoList(
                     CompactRow(
                         title = m.title,
                         body = m.rowBody,
-                        time = MemoFormats.lastUsed(m.lastUsed.toLocalDateTime(), now),
+                        time = MemoFormats.lastUsed(m.lastUsedAt.toLocalDateTime(), now),
                         onClick = { if (selecting) selection.toggle(m.id) else onOpen(m.id) },
                         onMenu = { menuFor = m.id },
                         menuOpen = menuFor == m.id,

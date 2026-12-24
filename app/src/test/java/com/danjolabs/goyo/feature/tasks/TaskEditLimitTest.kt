@@ -25,7 +25,7 @@ class TaskEditLimitTest {
     private var saved: String? = null
 
     private fun edit(description: String) = rule.setGoyo {
-        TaskEditScreen(task.copy(description = description), onSave = { _, d -> saved = d }, onCancel = {})
+        TaskEditScreen(task.copy(note = description), onSave = { _, d -> saved = d }, onCancel = {})
     }
 
     @Test fun aDescriptionStopsAtTheLimitAndSaysSo() {

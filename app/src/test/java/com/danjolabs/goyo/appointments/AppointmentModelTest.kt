@@ -82,7 +82,7 @@ class AppointmentModelTest {
 
     @Test fun passesAtEndOfDayOrAtItsTime() {
         val now = LocalDateTime.of(2026, 12, 3, 10, 0)
-        val dateOnly = Appointment(sampleId(1), sampleId(1), LocalDate.of(2026, 12, 3))
+        val dateOnly = visitOn(LocalDate.of(2026, 12, 3))
         assertFalse(dateOnly.hasPassed(now))
         assertTrue(dateOnly.copy(date = LocalDate.of(2026, 12, 2)).hasPassed(now))
         assertTrue(dateOnly.copy(time = LocalTime.of(9, 30)).hasPassed(now))
@@ -92,17 +92,17 @@ class AppointmentModelTest {
 
     @Test fun withAnEndItPassesAtTheEnd() {
         val now = LocalDateTime.of(2026, 12, 3, 10, 0)
-        val timed = Appointment(sampleId(1), sampleId(1), LocalDate.of(2026, 12, 3), LocalTime.of(9, 30))
+        val timed = visitOn(LocalDate.of(2026, 12, 3), LocalTime.of(9, 30))
         fun at(h: Int, m: Int = 0, day: Int = 3) = LocalDateTime.of(2026, 12, day, h, m)
-        assertFalse(timed.copy(end = at(10, 30)).hasPassed(now)) // still going on
-        assertTrue(timed.copy(end = at(10)).hasPassed(now))
-        assertTrue(timed.copy(end = at(9, 45)).hasPassed(now))
+        assertFalse(timed.copy(endAt = at(10, 30)).hasPassed(now)) // still going on
+        assertTrue(timed.copy(endAt = at(10)).hasPassed(now))
+        assertTrue(timed.copy(endAt = at(9, 45)).hasPassed(now))
         // An invalid end (not after the start) is ignored: it passes at its start, as without an end.
-        assertTrue(timed.copy(end = at(9)).hasPassed(now))
+        assertTrue(timed.copy(endAt = at(9)).hasPassed(now))
         // An end without a start means nothing: a date-only one passes at the end of its day.
-        assertFalse(Appointment(sampleId(1), sampleId(1), LocalDate.of(2026, 12, 3), end = at(9)).hasPassed(now))
+        assertFalse(visitOn(LocalDate.of(2026, 12, 3), endAt = at(9)).hasPassed(now))
         // Overnight from the day before: still going on until its end today.
-        val overnight = Appointment(sampleId(1), sampleId(1), LocalDate.of(2026, 12, 2), LocalTime.of(22, 0), end = at(10, 30))
+        val overnight = visitOn(LocalDate.of(2026, 12, 2), LocalTime.of(22, 0), endAt = at(10, 30))
         assertFalse(overnight.hasPassed(now))
         assertTrue(overnight.hasPassed(at(10, 30)))
     }
@@ -120,15 +120,15 @@ class AppointmentModelTest {
         assertFalse(Appointment.isValidEnd(null, at(9)))
         // The store drops an invalid end on add and on update.
         val bad = appts.addVisit(sampleId(313), today, LocalTime.of(14, 0), end = today.atTime(13, 0))
-        assertNull(appts.get(bad.id)!!.end)
+        assertNull(appts.get(bad.id)!!.endAt)
         val noStart = appts.addVisit(sampleId(313), today, end = today.atTime(13, 0))
-        assertNull(appts.get(noStart.id)!!.end)
+        assertNull(appts.get(noStart.id)!!.endAt)
         val good = appts.addVisit(sampleId(313), today, LocalTime.of(14, 0), end = today.atTime(14, 45))
-        assertEquals(today.atTime(14, 45), appts.get(good.id)!!.end)
+        assertEquals(today.atTime(14, 45), appts.get(good.id)!!.endAt)
         val overnight = appts.addVisit(sampleId(313), today, LocalTime.of(23, 0), end = today.plusDays(1).atTime(1, 0))
-        assertEquals(today.plusDays(1).atTime(1, 0), appts.get(overnight.id)!!.end)
+        assertEquals(today.plusDays(1).atTime(1, 0), appts.get(overnight.id)!!.endAt)
         appts.updateVisit(good.copy(time = LocalTime.of(15, 0)))
-        assertNull(appts.get(good.id)!!.end)
+        assertNull(appts.get(good.id)!!.endAt)
     }
 
     @Test fun theDefaultEndIsAnHourLaterEvenPastMidnight() {
@@ -141,22 +141,22 @@ class AppointmentModelTest {
     @Test fun anAppointmentIsOnEveryDayItCovers() {
         val d3 = LocalDate.of(2026, 12, 3)
         fun on(a: Appointment) = (1..8).map { LocalDate.of(2026, 12, it) }.filter(a::isOn)
-        val dateOnly = Appointment(sampleId(1), sampleId(1), d3)
+        val dateOnly = visitOn(d3)
         assertEquals(listOf(d3), dateOnly.days())
         assertEquals(listOf(d3), on(dateOnly))
-        val sameDay = Appointment(sampleId(1), sampleId(1), d3, LocalTime.of(10, 0), end = d3.atTime(11, 0))
+        val sameDay = visitOn(d3, LocalTime.of(10, 0), endAt = d3.atTime(11, 0))
         assertEquals(listOf(d3), sameDay.days())
-        val overnight = sameDay.copy(time = LocalTime.of(22, 0), end = d3.plusDays(1).atTime(1, 30))
+        val overnight = sameDay.copy(time = LocalTime.of(22, 0), endAt = d3.plusDays(1).atTime(1, 30))
         assertEquals(listOf(d3, d3.plusDays(1)), overnight.days())
         assertEquals(overnight.days(), on(overnight))
-        val untilMidnight = sameDay.copy(time = LocalTime.of(22, 0), end = d3.plusDays(1).atStartOfDay())
+        val untilMidnight = sameDay.copy(time = LocalTime.of(22, 0), endAt = d3.plusDays(1).atStartOfDay())
         assertEquals(listOf(d3), untilMidnight.days()) // ends at 00:00: not on the next day
         assertEquals(listOf(d3), on(untilMidnight))
-        val threeDays = sameDay.copy(end = d3.plusDays(2).atTime(9, 0))
+        val threeDays = sameDay.copy(endAt = d3.plusDays(2).atTime(9, 0))
         assertEquals(listOf(d3, d3.plusDays(1), d3.plusDays(2)), threeDays.days())
         assertEquals(threeDays.days(), on(threeDays))
         // An invalid end covers nothing more.
-        assertEquals(listOf(d3), sameDay.copy(end = d3.minusDays(1).atTime(9, 0)).days())
+        assertEquals(listOf(d3), sameDay.copy(endAt = d3.minusDays(1).atTime(9, 0)).days())
     }
 
     @Test fun movingTheStartMovesTheEnd() {
@@ -183,17 +183,17 @@ class AppointmentModelTest {
     }
 
     @Test fun timesShowTheEnd() {
-        val a = Appointment(sampleId(1), sampleId(1), LocalDate.of(2026, 12, 15), LocalTime.of(15, 0), end = LocalDateTime.of(2026, 12, 15, 16, 0))
+        val a = visitOn(LocalDate.of(2026, 12, 15), LocalTime.of(15, 0), endAt = LocalDateTime.of(2026, 12, 15, 16, 0))
         assertEquals("15:00–16:00", AppointmentFormats.time(a))
         assertEquals("Tue 15 Dec · 15:00–16:00", AppointmentFormats.dayTime(a, today))
-        assertEquals("15:00", AppointmentFormats.time(a.copy(end = null)))
-        assertEquals("Tue 15 Dec · 15:00", AppointmentFormats.dayTime(a.copy(end = null), today))
+        assertEquals("15:00", AppointmentFormats.time(a.copy(endAt = null)))
+        assertEquals("Tue 15 Dec · 15:00", AppointmentFormats.dayTime(a.copy(endAt = null), today))
         assertNull(AppointmentFormats.time(a.copy(time = null)))
         assertEquals("Tue 15 Dec", AppointmentFormats.dayTime(a.copy(time = null), today))
         // An end on a later day says how many days later.
-        val overnight = a.copy(time = LocalTime.of(23, 0), end = LocalDateTime.of(2026, 12, 16, 1, 0))
+        val overnight = a.copy(time = LocalTime.of(23, 0), endAt = LocalDateTime.of(2026, 12, 16, 1, 0))
         assertEquals("23:00–01:00 +1d", AppointmentFormats.time(overnight))
-        assertEquals("23:00–09:00 +2d", AppointmentFormats.time(overnight.copy(end = LocalDateTime.of(2026, 12, 17, 9, 0))))
+        assertEquals("23:00–09:00 +2d", AppointmentFormats.time(overnight.copy(endAt = LocalDateTime.of(2026, 12, 17, 9, 0))))
     }
 
     @Test fun visitMovesFromNextToLastByItself() {
@@ -331,4 +331,7 @@ class AppointmentModelTest {
         assertEquals(appts.categories.map { it.position }.sorted(), appts.categories.map { it.position })
         assertEquals(3, appts.categories.map { it.position }.toSet().size)
     }
+
+    private fun visitOn(date: LocalDate, time: LocalTime? = null, endAt: LocalDateTime? = null) =
+        Appointment(sampleId(1), sampleId(1), date, time, endAt = endAt, createdAt = java.time.ZonedDateTime.parse("2026-12-01T09:00+09:00[Asia/Seoul]"))
 }

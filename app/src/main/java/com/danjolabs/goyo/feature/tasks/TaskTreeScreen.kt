@@ -170,7 +170,7 @@ fun TaskTreeScreen(taskId: Id, onBack: () -> Unit) {
                 task, selected, { selected = it },
                 top = {
                     TaskMeta(task, menu, { menu = it })
-                    TaskDescription(task.description)
+                    TaskDescription(task.note)
                     SubtasksLabel(task.doneCount, task.subtasks.size)
                 },
             ) { AddRow("Add subtask", add) }

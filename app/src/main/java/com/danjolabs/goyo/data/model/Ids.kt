@@ -2,6 +2,7 @@ package com.danjolabs.goyo.data.model
 
 import java.security.SecureRandom
 import java.time.Clock
+import java.time.Instant
 
 /**
  * Every entity's id: a UUIDv7 string made on the device (RFC 9562). The first 48 bits are the Unix time in
@@ -39,6 +40,13 @@ object Ids {
 
     /** Whether [s] is a UUID string (any version), lower case, in the 8-4-4-4-12 form. */
     fun isValid(s: String): Boolean = UUID_PATTERN.matches(s)
+
+    /** When a UUIDv7 was made; null for a [sample]'s zero time and for anything else. */
+    internal fun madeAt(id: Id): Instant? {
+        if (!isValid(id) || id[14] != '7') return null
+        val millis = (id.substring(0, 8) + id.substring(9, 13)).toLong(16)
+        return Instant.ofEpochMilli(millis).takeIf { millis > 0 }
+    }
 
     private val UUID_PATTERN = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 

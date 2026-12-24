@@ -10,7 +10,6 @@ import com.danjolabs.goyo.data.model.Memo
 import com.danjolabs.goyo.data.model.Subtask
 import com.danjolabs.goyo.data.model.Task
 import com.danjolabs.goyo.data.model.UserSettings
-import com.danjolabs.goyo.ui.theme.AreaColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -69,7 +68,7 @@ class GoyoStorage(private val db: GoyoDatabase) {
 /** [GoyoData] as the tables hold it. */
 private data class Rows(
     val settings: List<SettingRow>,
-    val areas: List<AreaRow>,
+    val areas: List<Area>,
     val inbox: List<InboxItem>,
     val tasks: List<TaskRow>,
     val subtasks: List<SubtaskRow>,
@@ -82,9 +81,9 @@ private data class Rows(
         val byTask = subtasks.groupBy { it.taskId }
         return GoyoData(
             settings = settings.firstOrNull { it.key == DEFAULT_AREA }?.let { UserSettings(it.value) } ?: UserSettings(),
-            areas = areas.map { Area(it.id, it.name, checkNotNull(AreaColor.parse(it.color)), it.createdAt) },
+            areas = areas,
             // By capture time, as the list is shown: an item put back by Undo is a newer row than its neighbours.
-            inbox = inbox.sortedBy { it.capturedAt.toInstant() },
+            inbox = inbox.sortedBy { it.createdAt.toInstant() },
             tasks = tasks.map { it.toTask(byTask[it.id].orEmpty()) },
             memos = memos,
             appointmentCategories = categories,
@@ -98,11 +97,13 @@ private data class Rows(
 
         fun of(data: GoyoData) = Rows(
             settings = listOf(SettingRow(DEFAULT_AREA, data.settings.defaultAreaId)),
-            areas = data.areas.mapIndexed { i, a -> AreaRow(a.id, a.name, a.color.toString(), i, a.createdAt) },
+            areas = data.areas,
             inbox = data.inbox,
             tasks = data.tasks.map { it.toRow() },
             subtasks = data.tasks.flatMap { t ->
-                t.subtaskById.values.map { SubtaskRow(it.id, t.id, it.title, it.done, it.durationMinutes, it.doneAt, it.createdAt) }
+                t.subtaskById.values.map {
+                    SubtaskRow(it.id, t.id, it.title, it.createdAt, it.doneAt, it.durationMinutes, it.deletedAt, it.conflictOf)
+                }
             },
             memos = data.memos,
             categories = data.appointmentCategories,
@@ -113,12 +114,15 @@ private data class Rows(
 }
 
 private fun Task.toRow() = TaskRow(
-    id, title, description, areaId, deadline, dueTime, zone, completedAt, archivedAt, createdAt, position, layout, deletedAt,
+    id, title, note, areaId, deadline, dueTime, deadlineZone, completedAt, archivedAt, createdAt, position, layout, deletedAt, conflictOf,
 )
 
 private fun TaskRow.toTask(subtasks: List<SubtaskRow>) = Task(
-    id, title, description, areaId, deadline, dueTime, zone, completedAt, archivedAt, createdAt, position,
-    subtaskById = subtasks.associate { it.id to Subtask(it.id, it.title, it.done, it.durationMinutes, it.doneAt, it.createdAt) },
+    id, title, note, areaId, deadline, dueTime, deadlineZone, completedAt, archivedAt, createdAt, position,
+    subtaskById = subtasks.associate {
+        it.id to Subtask(it.id, it.title, it.createdAt, it.doneAt, it.durationMinutes, it.deletedAt, it.conflictOf)
+    },
     layout = layout,
     deletedAt = deletedAt,
+    conflictOf = conflictOf,
 )

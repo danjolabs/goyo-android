@@ -22,6 +22,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 
 /**
  * The app's data, held in memory and saved by [GoyoStorage]. Lists are snapshot state, so composables that read them recompose on change.
@@ -47,8 +48,8 @@ class GoyoStore(val clock: Clock = DeviceClock) {
         return LocalDateTime.now(clock)
     }
 
-    /** Now as a moment: the instant with the zone it happens in. Set on createdAt, completedAt and the like. */
-    fun moment(): ZonedDateTime = ZonedDateTime.now(clock)
+    /** Now as a moment, to the millisecond, as the server keeps it: the instant with the zone it happens in. */
+    fun moment(): ZonedDateTime = ZonedDateTime.now(clock).truncatedTo(ChronoUnit.MILLIS)
 
     private var lastDelete: java.time.Instant? = null
 
@@ -60,7 +61,7 @@ class GoyoStore(val clock: Clock = DeviceClock) {
     internal fun deleteMoment(): ZonedDateTime {
         var m = moment()
         val last = lastDelete
-        if (last != null && !m.toInstant().isAfter(last)) m = last.plusNanos(1).atZone(clock.zone)
+        if (last != null && !m.toInstant().isAfter(last)) m = last.plusMillis(1).atZone(clock.zone)
         lastDelete = m.toInstant()
         return m
     }
@@ -84,7 +85,7 @@ class GoyoStore(val clock: Clock = DeviceClock) {
     /** What is saved between launches (see [GoyoData]). Reads every list, so a snapshotFlow over it sees each change. */
     fun toData(): GoyoData = GoyoData(
         settings = settings,
-        areas = tasks.areas.toList(),
+        areas = tasks.areas + tasks.trashedAreas,
         tasks = tasks.items + tasks.trash,
         memos = memos.items + memos.trash,
         appointmentCategories = appointments.categories + appointments.trashedCategories,
@@ -97,13 +98,14 @@ class GoyoStore(val clock: Clock = DeviceClock) {
     fun restore(data: GoyoData) {
         clearLists()
         settings = data.settings
-        tasks.areas.addAll(data.areas)
+        data.areas.splitInto(tasks.areas, tasks.trashedAreas) { it.deletedAt }
         data.tasks.splitInto(tasks.items, tasks.trash) { it.deletedAt }
         data.memos.splitInto(memos.items, memos.trash) { it.deletedAt }
         data.appointmentCategories.splitInto(appointments.categories, appointments.trashedCategories) { it.deletedAt }
         data.appointmentGroups.splitInto(appointments.groups, appointments.trashedGroups) { it.deletedAt }
         data.appointments.splitInto(appointments.items, appointments.trashedItems) { it.deletedAt }
         data.inbox.splitInto(inbox.items, inbox.trash) { it.deletedAt }
+        tasks.sortAreas()
         memos.sort()
         appointments.sort()
         tasks.ensureDefaultArea()
@@ -128,9 +130,8 @@ class GoyoStore(val clock: Clock = DeviceClock) {
     }
 
     private fun clearLists() {
-        tasks.areas.clear()
         listOf(
-            tasks.items, tasks.trash, memos.items, memos.trash, inbox.items, inbox.trash,
+            tasks.areas, tasks.trashedAreas, tasks.items, tasks.trash, memos.items, memos.trash, inbox.items, inbox.trash,
             appointments.categories, appointments.trashedCategories, appointments.groups, appointments.trashedGroups,
             appointments.items, appointments.trashedItems,
         ).forEach { it.clear() }
@@ -142,7 +143,7 @@ class GoyoStore(val clock: Clock = DeviceClock) {
             val groupsById = (appointments.groups + appointments.trashedGroups).associateBy { it.id }
             val trashedGroups = appointments.trashedGroups.associateBy { it.id }
             return buildList {
-                inbox.trash.forEach { add(TrashEntry(TrashEntry.Kind.Inbox, it.id, it.title, null, it.deletedAt!!)) }
+                inbox.trash.filter { it.movedTo == null }.forEach { add(TrashEntry(TrashEntry.Kind.Inbox, it.id, it.title, null, it.deletedAt!!)) }
                 tasks.trash.forEach { add(TrashEntry(TrashEntry.Kind.Task, it.id, it.title, it.progress, it.deletedAt!!)) }
                 memos.trash.forEach { add(TrashEntry(TrashEntry.Kind.Memo, it.id, it.title, null, it.deletedAt!!)) }
                 appointments.trashedCategories.forEach {
@@ -173,7 +174,7 @@ class GoyoStore(val clock: Clock = DeviceClock) {
         TrashEntry.Kind.Visit -> appointments.restoreVisit(entry.id)
     }
 
-    /** Trash → Delete forever. On this device the row is gone; sync will keep a tombstone for other devices. */
+    /** Trash → Delete forever. */
     fun purge(entry: TrashEntry) = when (entry.kind) {
         TrashEntry.Kind.Inbox -> inbox.purge(entry.id)
         TrashEntry.Kind.Task -> tasks.purge(entry.id)
@@ -184,20 +185,28 @@ class GoyoStore(val clock: Clock = DeviceClock) {
     }
 
     /**
-     * Deletes forever what has been in the trash longer than [TRASH_DAYS] (run at launch). A group's visits deleted
-     * with it go with it. Returns how many trash entries went.
+     * Deletes forever what was deleted more than [TRASH_DAYS] ago (run at launch), including what the Trash screen
+     * doesn't show: areas, moved inbox items and single subtasks. Returns how many trash entries went.
      */
     fun purgeExpiredTrash(): Int {
         val cutoff = moment().toInstant().minus(java.time.Duration.ofDays(TRASH_DAYS))
         val expired = trash.filter { it.deletedAt.toInstant().isBefore(cutoff) }
         expired.forEach(::purge)
+        fun old(at: ZonedDateTime?) = at != null && at.toInstant().isBefore(cutoff)
+        tasks.trashedAreas.removeAll { old(it.deletedAt) }
+        inbox.trash.removeAll { old(it.deletedAt) }
+        for (list in listOf(tasks.items, tasks.trash)) for (i in list.indices) {
+            val kept = list[i].subtaskById.filterValues { !old(it.deletedAt) }
+            if (kept.size < list[i].subtaskById.size) list[i] = list[i].copy(subtaskById = kept)
+        }
         return expired.size
     }
 
     /** Trash → Empty trash. */
     fun emptyTrash() {
+        inbox.trash.removeAll { it.movedTo == null }
         listOf(
-            inbox.trash, tasks.trash, memos.trash,
+            tasks.trash, memos.trash,
             appointments.trashedCategories, appointments.trashedGroups, appointments.trashedItems,
         ).forEach { it.clear() }
     }
@@ -211,7 +220,7 @@ class GoyoStore(val clock: Clock = DeviceClock) {
         val s = withSamples(clock)
         val areaIds = s.tasks.areas.associate { p ->
             val existing = tasks.areas.firstOrNull { it.name == p.name }
-            p.id to (existing?.id ?: nextId().also { id -> tasks.areas.add(p.copy(id = id, createdAt = moment())) })
+            p.id to (existing?.id ?: nextId().also { id -> tasks.areas.add(p.copy(id = id, position = Positions.after(tasks.areas.lastOrNull()?.position))) })
         }
         tasks.ensureDefaultArea()
         val categoryIds = s.appointments.categories.associate { c ->
@@ -220,7 +229,7 @@ class GoyoStore(val clock: Clock = DeviceClock) {
         val groupIds = s.appointments.groups.associate { g ->
             g.id to appointments.addGroup(g.categoryId?.let(categoryIds::getValue), g.title).id
         }
-        s.appointments.items.forEach { a -> appointments.items.add(a.copy(id = nextId(), groupId = groupIds.getValue(a.groupId), createdAt = moment())) }
+        s.appointments.items.forEach { a -> appointments.items.add(a.copy(id = nextId(), groupId = groupIds.getValue(a.groupId))) }
         var position = (tasks.items + tasks.trash).maxOfOrNull { it.position }
         s.tasks.items.sortedBy { it.position }.forEach { t ->
             position = Positions.after(position)
@@ -229,16 +238,16 @@ class GoyoStore(val clock: Clock = DeviceClock) {
                     id = nextId(),
                     areaId = areaIds.getValue(t.areaId),
                     position = position!!,
-                ).withTree(t.tree.map { g -> g.map { it.copy(id = nextId(), createdAt = moment()) } }),
+                ).withTree(t.tree.map { g -> g.map { it.copy(id = nextId()) } }),
             )
         }
         s.memos.items.forEach { m ->
             val part = if (m.pinned) memos.pinned else memos.others
-            memos.items.add(m.copy(id = nextId(), createdAt = moment(), position = Positions.after(part.lastOrNull()?.position)))
+            memos.items.add(m.copy(id = nextId(), position = Positions.after(part.lastOrNull()?.position)))
             memos.sort()
         }
         // The inbox is oldest first, so the samples go in by capture time rather than at the end.
-        val mergedInbox = (inbox.items + s.inbox.items.map { it.copy(id = nextId()) }).sortedBy { it.capturedAt }
+        val mergedInbox = (inbox.items + s.inbox.items.map { it.copy(id = nextId()) }).sortedBy { it.createdAt }
         inbox.items.clear()
         inbox.items.addAll(mergedInbox)
     }

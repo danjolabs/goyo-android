@@ -24,8 +24,8 @@ import com.danjolabs.goyo.ui.components.TitleBodyEditor
 @Composable
 internal fun TaskEditScreen(task: Task, onCancel: () -> Unit, onSave: (title: String, description: String) -> Unit) {
     var title by rememberSaveable(task.id) { mutableStateOf(task.title) }
-    var description by rememberSaveable(task.id) { mutableStateOf(task.description) }
-    val changed = title != task.title || description != task.description
+    var description by rememberSaveable(task.id) { mutableStateOf(task.note) }
+    val changed = title != task.title || description != task.note
     // ← and Back ask before throwing changes away; Cancel is the explicit way to.
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     val leave = { if (changed) confirmDiscard = true else onCancel() }

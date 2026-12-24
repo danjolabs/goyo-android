@@ -14,6 +14,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -22,10 +23,12 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /**
  * Everything [GoyoStore] keeps between launches: the user's data, not UI state or device settings ([DevicePrefs]).
@@ -45,7 +48,7 @@ data class GoyoData(
 ) {
     companion object {
         /**
-         * 2: an appointment's end is a date-time ([Appointment.end]) instead of a time on its day (`endTime`).
+         * 2: an appointment's end is a date-time (`end`) instead of a time on its day (`endTime`).
          * 3: ids are UUIDv7 strings ([Ids]) instead of numbers from a counter (`lastId`).
          * 4: moments (`capturedAt`, `createdAt`, `completedAt`, `archivedAt`, `lastUsed`) carry their zone
          *    ("2026-12-03T10:00+09:00[Asia/Seoul]"); tasks and visits get the `zone` their dates are in.
@@ -58,8 +61,11 @@ data class GoyoData(
          * 10: an area's `color` is a code ("#2563eb") instead of one of five names.
          * 11: areas, subtasks, memos and appointment rows have `createdAt`, and subtasks `doneAt`. Older rows have
          *     none, as nothing says when it was.
+         * 12: the server's names and fields: `createdAt` for `capturedAt`, `lastUsedAt` for `lastUsed`, `endAt` for
+         *     `end`, a task's `note` and `deadlineZone` for `description` and `zone`. Every row has `createdAt`, areas
+         *     have a `position`, and a subtask is done when it has a `doneAt`.
          */
-        const val VERSION = 11
+        const val VERSION = 12
     }
 }
 
@@ -82,7 +88,56 @@ internal object GoyoMigrations {
         if (version < 9) json = personasToAreas(json)
         if (version < 10) json = colorsToCodes(json)
         if (version < 11) json = withVersion(json, 11)
+        if (version < 12) json = serverFields(json, zone)
         return json
+    }
+
+    /**
+     * Version 11 → 12. A row that never said when it was made gets the time in its id, or now when the id has none. A
+     * subtask that was done without saying when gets its task's completion, or else its own creation.
+     */
+    private fun serverFields(root: JsonObject, zone: ZoneId): JsonObject {
+        val now = Instant.now()
+        fun JsonObject.has(key: String) = this[key].let { it != null && it !is JsonNull }
+        fun JsonObject.renamed(vararg names: Pair<String, String>): JsonObject {
+            val to = names.toMap()
+            return JsonObject(entries.associate { (k, v) -> (to[k] ?: k) to v })
+        }
+        fun JsonObject.made(): JsonObject {
+            if (has("createdAt")) return this
+            val at = (this["id"] as? JsonPrimitive)?.content?.let(Ids::madeAt) ?: now
+            return JsonObject(this + ("createdAt" to JsonPrimitive(at.truncatedTo(ChronoUnit.MILLIS).atZone(zone).toString())))
+        }
+        fun JsonObject.without(key: String, unless: String) = if (has(unless)) this else JsonObject(this + (key to JsonNull))
+        fun subtask(s: JsonObject, task: JsonObject): JsonObject {
+            val own = s.made()
+            val done = (s["done"] as? JsonPrimitive)?.booleanOrNull == true
+            val doneAt = when {
+                s.has("doneAt") -> s.getValue("doneAt")
+                !done -> JsonNull
+                task.has("completedAt") -> task.getValue("completedAt")
+                else -> own.getValue("createdAt")
+            }
+            return JsonObject(own - "done" + ("doneAt" to doneAt))
+        }
+        fun task(t: JsonObject): JsonObject {
+            val renamed = t.renamed("description" to "note", "zone" to "deadlineZone").made().without("deadlineZone", unless = "deadline")
+            val subtasks = (t["subtaskById"] as? JsonObject)?.mapValues { (_, s) -> subtask(s.jsonObject, renamed) } ?: return renamed
+            return JsonObject(renamed + ("subtaskById" to JsonObject(subtasks)))
+        }
+        fun list(key: String, f: (JsonObject) -> JsonObject): Pair<String, JsonElement>? =
+            (root[key] as? JsonArray)?.let { a -> key to JsonArray(a.map { (it as? JsonObject)?.let(f) ?: it }) }
+        val positions = Positions.sequence((root["areas"] as? JsonArray)?.size ?: 0).iterator()
+        val changed = listOfNotNull(
+            list("areas") { JsonObject(it.made() + ("position" to JsonPrimitive(positions.next()))) },
+            list("tasks", ::task),
+            list("memos") { it.renamed("lastUsed" to "lastUsedAt").made() },
+            list("appointmentCategories") { it.made() },
+            list("appointmentGroups") { it.made() },
+            list("appointments") { it.renamed("end" to "endAt").made().without("zone", unless = "time") },
+            list("inbox") { it.renamed("capturedAt" to "createdAt") },
+        )
+        return withVersion(JsonObject(root + changed), 12)
     }
 
     /** Version 9 → 10: the five colour names become the codes they were drawn in. */

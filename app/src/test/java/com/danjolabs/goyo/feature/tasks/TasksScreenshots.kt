@@ -74,9 +74,9 @@ class TasksScreenshots {
         val store = canvasStore().apply {
             tasks.areas.addAll(
                 listOf(
-                    Area(sampleId(4), "Health", AreaColor.Green),
-                    Area(sampleId(5), "Side project", AreaColor.Purple),
-                    Area(sampleId(6), "Volunteering", AreaColor.Blue),
+                    Area(sampleId(4), "Health", AreaColor.Green, moment(), "4"),
+                    Area(sampleId(5), "Side project", AreaColor.Purple, moment(), "5"),
+                    Area(sampleId(6), "Volunteering", AreaColor.Blue, moment(), "6"),
                 ),
             )
             val health = tasks.addFromText("Book a health check-up")

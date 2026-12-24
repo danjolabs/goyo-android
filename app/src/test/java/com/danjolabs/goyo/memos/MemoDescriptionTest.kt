@@ -46,7 +46,7 @@ class MemoDescriptionTest {
         MemoLine.Gap,
         MemoLine.Text("Note: call before 5"),
     )
-    private val memo = Memo(sampleId(201), "Bank", fields = listOf(MemoField.Pair("Bank", "Shinhan")), description = lines, lastUsed = java.time.ZonedDateTime.parse("2026-12-01T09:00+09:00[Asia/Seoul]"))
+    private val memo = Memo(sampleId(201), "Bank", fields = listOf(MemoField.Pair("Bank", "Shinhan")), description = lines, createdAt = java.time.ZonedDateTime.parse("2026-12-01T09:00+09:00[Asia/Seoul]"), lastUsedAt = java.time.ZonedDateTime.parse("2026-12-01T09:00+09:00[Asia/Seoul]"))
 
     private fun MemoEditorState.edit(text: String, selection: TextRange = TextRange(text.length)) {
         description = TextFieldValue(text, selection)

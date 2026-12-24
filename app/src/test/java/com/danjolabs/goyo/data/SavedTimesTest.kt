@@ -38,17 +38,46 @@ class SavedTimesTest {
         assertNull(saved().doneAt)
     }
 
-    @Test fun version10FilesLoadWithTheTimesUnknown() {
-        val id = Ids.new()
-        val json = """{"version": 10, "settings": {"defaultAreaId": "$id"},
-            "areas": [{"id": "$id", "name": "Personal", "color": "#2563eb"}], "inbox": [],
-            "tasks": [{"id": "t", "title": "Task", "areaId": "$id", "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
-              "subtaskById": {"s": {"id": "s", "title": "Step", "done": true}}, "layout": [["s"]]}]}"""
+    @Test fun version11FilesTakeTheServersNamesAndMissingTimes() {
+        val id = "019b0000-0000-7000-8000-000000000000"
+        val made = java.time.Instant.ofEpochMilli(0x019b00000000)
+        val at = "2026-12-03T10:00+09:00[Asia/Seoul]"
+        val json = """{"version": 11, "settings": {"defaultAreaId": "$id"},
+            "areas": [{"id": "$id", "name": "Personal", "color": "#2563eb"}, {"id": "w", "name": "Work", "color": "#737373", "createdAt": "$at"}],
+            "tasks": [{"id": "t", "title": "Task", "description": "Note", "areaId": "$id", "createdAt": "$at", "zone": "Asia/Seoul",
+              "completedAt": "$at", "layout": [["s", "u"]], "subtaskById": {
+                "s": {"id": "s", "title": "Step", "done": true, "createdAt": null, "doneAt": null},
+                "u": {"id": "u", "title": "Step", "done": false}}}],
+            "memos": [{"id": "$id", "title": "Memo", "lastUsed": "$at"}],
+            "appointments": [{"id": "v", "groupId": "g", "date": "2026-12-03", "time": "15:00", "end": "2026-12-03T16:00", "zone": "Asia/Seoul"},
+              {"id": "d", "groupId": "g", "date": "2026-12-03", "zone": "Asia/Seoul"}],
+            "inbox": [{"id": "i", "title": "Item", "body": "", "capturedAt": "$at"}]}"""
         val data = (GoyoBackup.read(json) as GoyoBackup.Import.Ready).data
-        val step = data.tasks.single().subtaskById.getValue("s")
-        assertTrue(step.done)
-        assertNull(step.doneAt)
-        assertNull(data.areas.single().createdAt)
+        val moment = java.time.ZonedDateTime.parse(at)
+        assertEquals(made, data.areas.first().createdAt.toInstant())
+        assertEquals(listOf("1", "2"), data.areas.map { it.position })
+        val task = data.tasks.single()
+        assertEquals("Note" to null, task.note to task.deadlineZone)
+        assertEquals(listOf(moment, null), task.subtasks.map { it.doneAt })
+        assertEquals(made to moment, data.memos.single().createdAt.toInstant() to data.memos.single().lastUsedAt)
+        assertEquals(listOf("Asia/Seoul", null), data.appointments.map { it.zone })
+        assertEquals(java.time.LocalDateTime.of(2026, 12, 3, 16, 0), data.appointments.first().endAt)
+        assertEquals(moment, data.inbox.single().createdAt)
         assertEquals(data, (GoyoBackup.read(GoyoBackup.export(data)) as GoyoBackup.Import.Ready).data)
+    }
+
+    @Test fun aZoneIsKeptOnlyWithTheDateOrTimeItIsFor() {
+        val task = store.tasks.add("Task", deadline = null)
+        fun zone() = store.tasks.get(task.id)!!.deadlineZone
+        assertNull(task.deadlineZone)
+        store.tasks.setDeadline(task.id, LocalDate.of(2026, 12, 4))
+        assertEquals("Asia/Seoul", zone())
+        store.tasks.setDeadline(task.id, null)
+        assertNull(zone())
+        val group = store.appointments.addGroup(null, "Dentist").id
+        val visit = store.appointments.addVisit(group, LocalDate.of(2026, 12, 4))
+        assertNull(visit.zone)
+        store.appointments.updateVisit(visit.copy(time = java.time.LocalTime.of(15, 0)))
+        assertEquals("Asia/Seoul", store.appointments.get(visit.id)!!.zone)
     }
 }

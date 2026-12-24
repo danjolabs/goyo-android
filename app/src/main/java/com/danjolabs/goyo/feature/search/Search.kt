@@ -42,7 +42,7 @@ object Search {
             SearchStore.Memos -> (store.memos.pinned + store.memos.others).filter { it.matches(q) }.map { m ->
                 // The line that matched, as the row shows it; else the memo's first line.
                 val line = m.copyAllText().lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() && has(it) }
-                SearchHit(where, m.id, m.title, line?.let(::plain) ?: m.firstLine, MemoFormats.lastUsed(m.lastUsed.toLocalDateTime(), now))
+                SearchHit(where, m.id, m.title, line?.let(::plain) ?: m.firstLine, MemoFormats.lastUsed(m.lastUsedAt.toLocalDateTime(), now))
             }
             // Appointment groups, matched on the title, the category or a visit's note; they open on the group page.
             SearchStore.Appointments -> store.appointments.groups.mapNotNull { g ->
@@ -53,7 +53,7 @@ object Search {
                 val today = store.today()
                 SearchHit(where, g.id, g.title, note ?: cat, visits.next?.let { AppointmentFormats.day(it.date, today) }.orEmpty())
             }
-            SearchStore.Tasks -> store.tasks.items.filter { t -> has(t.title) || has(t.description) || t.subtasks.any { has(it.title) } }
+            SearchStore.Tasks -> store.tasks.items.filter { t -> has(t.title) || has(t.note) || t.subtasks.any { has(it.title) } }
                 .sortedBy { it.position }
                 .map { t ->
                     val sub = t.subtasks.firstOrNull { has(it.title) && !has(t.title) }
@@ -66,7 +66,7 @@ object Search {
                     SearchHit(where, t.id, t.title, sub?.title ?: listOfNotNull(area, t.progress).joinToString(" · "), end)
                 }
             SearchStore.Inbox -> store.inbox.items.filter { has(it.title) || has(it.body) }.asReversed().map { i ->
-                SearchHit(where, i.id, i.title, InboxFormats.firstLine(i.body), Formats.listTime(i.capturedAt.toLocalDateTime(), now))
+                SearchHit(where, i.id, i.title, InboxFormats.firstLine(i.body), Formats.listTime(i.createdAt.toLocalDateTime(), now))
             }
         }
     }

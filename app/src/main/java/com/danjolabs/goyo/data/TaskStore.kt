@@ -17,7 +17,11 @@ import java.time.ZonedDateTime
 
 /** Owned by the tasks branch. Keep [addFromText] and [remove]: the inbox's Move to uses them. */
 class TaskStore(private val store: GoyoStore) {
+    /** In position order. */
     val areas: SnapshotStateList<Area> = mutableStateListOf()
+
+    /** Deleted areas, kept so that other devices can be told. They aren't in the Trash screen. */
+    val trashedAreas: SnapshotStateList<Area> = mutableStateListOf()
     val items: SnapshotStateList<Task> = mutableStateListOf()
 
     /** Deleted tasks with their subtasks ([trashWithUndo]), kept until Delete forever or Empty trash. */
@@ -31,7 +35,8 @@ class TaskStore(private val store: GoyoStore) {
     /** A new area goes last, in a colour no other has while there is one. */
     fun addArea(name: String): Area {
         val free = AreaColor.Choices.firstOrNull { c -> areas.none { it.color == c } }
-        return Area(store.nextId(), name, free ?: AreaColor.Choices[areas.size % AreaColor.Choices.size], store.moment()).also { areas.add(it) }
+        val color = free ?: AreaColor.Choices[areas.size % AreaColor.Choices.size]
+        return Area(store.nextId(), name, color, store.moment(), Positions.after(areas.lastOrNull()?.position)).also { areas.add(it) }
     }
 
     /** Saves an area's name and colour; a blank name leaves the old one. */
@@ -49,12 +54,16 @@ class TaskStore(private val store: GoyoStore) {
 
     /** Moves [id] to [targetId]'s place. */
     fun reorderArea(id: Id, targetId: Id) {
-        val from = areas.indexOfFirst { it.id == id }
-        val to = areas.indexOfFirst { it.id == targetId }
-        if (from >= 0 && to >= 0) areas.add(to, areas.removeAt(from))
+        areas.moveTo(areas.toList(), id, targetId, { it.id }, { it.position }) { a, p -> a.copy(position = p) }
+        sortAreas()
     }
 
-    /** Deletes an area for good; its tasks and appointment categories, in the trash too, move to the default area. */
+    internal fun sortAreas() {
+        val sorted = areas.sortedBy { it.position }
+        if (sorted != areas.toList()) { areas.clear(); areas.addAll(sorted) }
+    }
+
+    /** Deletes an area, with no way back in the app; its tasks and appointment categories, in the trash too, move to the default area. */
     fun deleteArea(id: Id) {
         if (id == defaultArea.id) return
         if (store.areaFilter == id) store.areaFilter = null
@@ -62,7 +71,7 @@ class TaskStore(private val store: GoyoStore) {
             list.indices.forEach { if (list[it].areaId == id) list[it] = list[it].copy(areaId = defaultArea.id) }
         }
         store.appointments.moveArea(from = id, to = defaultArea.id)
-        areas.removeAll { it.id == id }
+        areas.trashWithUndo(trashedAreas, store.deleteMoment(), { a, at -> a.copy(deletedAt = at) }) { it.id == id }
     }
 
     fun get(id: Id): Task? = items.firstOrNull { it.id == id }
@@ -71,20 +80,20 @@ class TaskStore(private val store: GoyoStore) {
     private fun nextPosition(): String = Positions.after((items + trash).maxOfOrNull { it.position })
 
     /** A new task with no deadline in the default area, at the end of the custom order. */
-    fun addFromText(title: String, description: String = ""): Task = add(title, description, deadline = null)
+    fun addFromText(title: String, note: String = ""): Task = add(title, note, deadline = null)
 
     /**
      * A new task with [deadline] (Due's "Add task due today" passes today) in [areaId] (the area the list is
      * filtered to), or the default area when that is null or no longer exists.
      */
-    fun add(title: String, description: String = "", deadline: LocalDate?, areaId: Id? = null): Task =
+    fun add(title: String, note: String = "", deadline: LocalDate?, areaId: Id? = null): Task =
         Task(
             id = store.nextId(),
             title = title,
-            description = description,
+            note = note,
             areaId = areaId?.let(::area)?.id ?: defaultArea.id,
             deadline = deadline,
-            zone = store.clock.zone.id,
+            deadlineZone = deadline?.let { store.clock.zone.id },
             createdAt = store.moment(),
             position = nextPosition(),
         ).also { items.add(it) }
@@ -98,11 +107,11 @@ class TaskStore(private val store: GoyoStore) {
 
     /** Moves all of [ids] with their subtasks to the trash (multi-select Delete) and returns one undo for the batch. */
     fun deleteAll(ids: Collection<Id>): () -> Unit =
-        items.trashWithUndo(trash, store.deleteMoment(), { t, at -> t.copy(deletedAt = at) }) { it.id in ids }
+        items.trashWithUndo(trash, store.deleteMoment(), Task::withDeletedAt) { it.id in ids }
 
     /** Trash → Restore. It keeps its place in the custom order. An area that is gone becomes the default. */
     fun restoreFromTrash(id: Id) {
-        items.restoreFrom(trash, { t, at -> t.copy(deletedAt = at) }) { it.id == id }.forEach { t ->
+        items.restoreFrom(trash, Task::withDeletedAt) { it.id == id }.forEach { t ->
             if (area(t.areaId) == null) update(t.id) { it.copy(areaId = defaultArea.id) }
         }
     }
@@ -132,20 +141,23 @@ class TaskStore(private val store: GoyoStore) {
     /** Takes the task off the shelf. The deadline is kept, so it may come back overdue. */
     fun restore(id: Id): () -> Unit = update(id) { it.copy(archivedAt = null) }
 
-    /** Clearing the deadline clears the due time with it. */
+    /** Clearing the deadline clears the due time and the zone with it. */
     fun setDeadline(id: Id, deadline: LocalDate?): () -> Unit =
-        update(id) { it.copy(deadline = deadline, dueTime = it.dueTime.takeIf { deadline != null }) }
+        update(id) {
+            if (deadline == null) it.copy(deadline = null, dueTime = null, deadlineZone = null)
+            else it.copy(deadline = deadline, deadlineZone = it.deadlineZone ?: store.clock.zone.id)
+        }
 
     /** Sets the time on the deadline day the task is due by; null clears it. A task with no deadline keeps none. */
     fun setDueTime(id: Id, time: LocalTime?): () -> Unit =
         update(id) { t -> t.copy(dueTime = time.takeIf { t.deadline != null }) }
 
     /**
-     * Saves the edit screen's title and description: the title trimmed, the description without trailing blank
+     * Saves the edit screen's title and note: the title trimmed, the note without trailing blank
      * lines. A blank title is not saved, as a task needs one.
      */
-    fun edit(id: Id, title: String, description: String): () -> Unit =
-        if (title.isBlank()) ({}) else update(id) { it.copy(title = title.trim(), description = description.trimEnd()) }
+    fun edit(id: Id, title: String, note: String): () -> Unit =
+        if (title.isBlank()) ({}) else update(id) { it.copy(title = title.trim(), note = note.trimEnd()) }
 
     fun setArea(id: Id, areaId: Id): () -> Unit = update(id) { it.copy(areaId = areaId) }
 
@@ -170,10 +182,10 @@ class TaskStore(private val store: GoyoStore) {
     fun setLayout(id: Id, layout: List<List<Id>>): () -> Unit = update(id) { it.withLayout(layout) }
 
     fun addSubtask(id: Id, title: String): Subtask =
-        Subtask(store.nextId(), title, createdAt = store.moment()).also { s -> update(id) { it.withSubtask(s) } }
+        Subtask(store.nextId(), title, store.moment()).also { s -> update(id) { it.withSubtask(s) } }
 
     fun toggleSubtask(id: Id, subtaskId: Id): () -> Unit =
-        update(id) { t -> t.updateSubtask(subtaskId) { it.copy(done = !it.done, doneAt = if (it.done) null else store.moment()) } }
+        update(id) { t -> t.updateSubtask(subtaskId) { it.copy(doneAt = if (it.done) null else store.moment()) } }
 
     fun renameSubtask(id: Id, subtaskId: Id, title: String) {
         update(id) { t -> t.updateSubtask(subtaskId) { it.copy(title = title) } }
@@ -192,17 +204,19 @@ class TaskStore(private val store: GoyoStore) {
 
     /** The canvas's task samples (web-canvas.html, `03-mobile-*`), relative to the store's today. */
     internal fun seed() {
+        val made = store.moment()
         areas.addAll(
             listOf(
-                Area(sampleId(1), DEFAULT_AREA_NAME, DEFAULT_AREA_COLOR),
-                Area(sampleId(2), "Work", AreaColor.Gray),
-                Area(sampleId(3), "Family", AreaColor.Brown),
+                Area(sampleId(1), DEFAULT_AREA_NAME, DEFAULT_AREA_COLOR, made, "1"),
+                Area(sampleId(2), "Work", AreaColor.Gray, made, "2"),
+                Area(sampleId(3), "Family", AreaColor.Brown, made, "3"),
             ),
         )
         val now = store.now()
         val today = store.today()
         var sub = 5000L
-        fun s(title: String, done: Boolean = false, minutes: Int? = null) = Subtask(sampleId(sub++), title, done, minutes)
+        fun s(title: String, done: Boolean = false, minutes: Int? = null) =
+            Subtask(sampleId(sub++), title, made, doneAt = made.takeIf { done }, durationMinutes = minutes)
 
         /** Single subtasks; the first [done] are complete. */
         fun steps(done: Int, vararg titles: String) = titles.mapIndexed { i, t -> listOf(s(t, i < done)) }
@@ -215,10 +229,10 @@ class TaskStore(private val store: GoyoStore) {
         fun t(
             id: Int, title: String, area: Id, deadline: LocalDate? = null, tree: List<List<Subtask>> = emptyList(),
             completedAt: ZonedDateTime? = null, archivedAt: ZonedDateTime? = null, createdDaysAgo: Long = 10,
-            dueTime: LocalTime? = null, description: String = "",
+            dueTime: LocalTime? = null, note: String = "",
         ) = Task(
-            sampleId(id), title, description = description, areaId = area, deadline = deadline, dueTime = dueTime, completedAt = completedAt, archivedAt = archivedAt,
-            zone = store.clock.zone.id, createdAt = created(createdDaysAgo), position = positions.next(),
+            sampleId(id), title, note = note, areaId = area, deadline = deadline, dueTime = dueTime, completedAt = completedAt, archivedAt = archivedAt,
+            deadlineZone = deadline?.let { store.clock.zone.id }, createdAt = created(createdDaysAgo), position = positions.next(),
         ).withTree(tree)
 
         items.addAll(
@@ -241,7 +255,7 @@ class TaskStore(private val store: GoyoStore) {
                 t(115, "Book the car service", P, deadline = today.plusDays(1), createdDaysAgo = 30),
                 t(
                     116, "Renew passport", P, deadline = today.plusDays(8), createdDaysAgo = 10,
-                    description = "The old one runs out in March.\nBring the old one along to the visit.",
+                    note = "The old one runs out in March.\nBring the old one along to the visit.",
                     tree = listOf(
                         listOf(s("Take a passport photo", true)),
                         listOf(s("Fill in the online form", true)),

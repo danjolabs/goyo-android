@@ -194,7 +194,7 @@ private fun InboxPage(items: List<InboxItem>, now: LocalDateTime, onOpen: (Id) -
         items(items, key = { it.id }) { item ->
             SideRow(item.title, done = false, check = null, onCheck = null, onClick = { onOpen(item.id) }) {
                 Text(
-                    Formats.listTime(item.capturedAt.toLocalDateTime(), now), style = Goyo.type.rowTime, color = Goyo.colors.mutedForeground,
+                    Formats.listTime(item.createdAt.toLocalDateTime(), now), style = Goyo.type.rowTime, color = Goyo.colors.mutedForeground,
                     maxLines = 1,
                 )
             }
