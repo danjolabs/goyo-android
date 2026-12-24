@@ -1,5 +1,9 @@
 package com.danjolabs.goyo.ui.components
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
@@ -295,13 +299,18 @@ fun Modifier.focusRing(focused: Boolean, shape: RoundedCornerShape, color: Color
 }
 
 /**
- * A list's empty state: one calm, muted line where the rows would be ("Nothing to triage"). The same slot will
- * hold loading and error lines once data comes from a server.
+ * A list's empty state: one calm, muted line where the rows would be ("Nothing to triage"), under a small
+ * [illustration]. The illustration only decorates, so TalkBack reads just the line. The same slot will hold loading
+ * and error lines, without an illustration, once data comes from a server.
  */
 @Composable
-fun EmptyListMessage(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text, modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp),
-        style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center,
-    )
+fun EmptyListMessage(text: String, modifier: Modifier = Modifier, @DrawableRes illustration: Int? = null) {
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (illustration != null) Image(painterResource(illustration), contentDescription = null)
+        Text(text, style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center)
+    }
 }

@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.memos
 
+import com.danjolabs.goyo.R
 import com.danjolabs.goyo.ui.components.EmptyListMessage
 import com.danjolabs.goyo.ui.components.EditDeleteSwipe
 import com.danjolabs.goyo.ui.components.NewItemFab
@@ -156,7 +157,7 @@ internal fun MemoList(
         fab = { NewItemFab(visible = !selecting && !adding.editing) },
     ) {
         AddRowList("Add memo", adding, listState, Modifier.fillMaxWidth().weight(1f), showAddRow = !selecting, bottomPadding = FabClearance) {
-            if (memos.isEmpty() && !adding.editing) item(key = "empty") { EmptyListMessage("No memos yet") }
+            if (memos.isEmpty() && !adding.editing) item(key = "empty") { EmptyListMessage("No memos yet", illustration = R.drawable.empty_memos) }
             items(memos, key = { it.id }) { m ->
                 val dragging = drag.key == m.id
                 val key = dragKeys.getValue(m.id)

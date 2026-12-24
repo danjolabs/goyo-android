@@ -2,6 +2,7 @@ package com.danjolabs.goyo.feature.appointments
 
 import com.danjolabs.goyo.data.model.Persona
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.danjolabs.goyo.R
 import com.danjolabs.goyo.ui.components.EmptyListMessage
 import com.danjolabs.goyo.data.model.Id
 import androidx.activity.compose.BackHandler
@@ -203,7 +204,12 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
             bottomPadding = FabClearance,
         ) {
             if (cats.isEmpty() && !showLoose && !catAdding.editing) {
-                item(key = "empty") { EmptyListMessage(if (filter == null) "No appointments yet" else "No appointments for this persona") }
+                item(key = "empty") {
+                    EmptyListMessage(
+                        if (filter == null) "No appointments yet" else "No appointments for this persona",
+                        illustration = R.drawable.empty_appointments,
+                    )
+                }
             }
             cats.forEach { cat ->
                 val groups = appts.groupsIn(cat.id)

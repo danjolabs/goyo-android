@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.tasks
 
+import com.danjolabs.goyo.R
 import com.danjolabs.goyo.ui.components.EmptyListMessage
 import com.danjolabs.goyo.ui.components.NewItemFab
 import com.danjolabs.goyo.ui.components.FabClearance
@@ -266,7 +267,7 @@ private fun TaskTabPage(
             }
         }
         if (groups.all { it.tasks.isEmpty() }) {
-            item(key = "empty") { EmptyListMessage("No tasks in ${tab.label}") }
+            item(key = "empty") { EmptyListMessage("No tasks in ${tab.label}", illustration = R.drawable.empty_tasks) }
         }
     }
 }

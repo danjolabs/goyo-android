@@ -1,0 +1,48 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="216dp"
+    android:viewportWidth="480"
+    android:viewportHeight="360">
+  <path
+      android:pathData="M116 236H364"
+      android:strokeColor="#A1A1A1"
+      android:strokeWidth="6"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"/>
+  <path
+      android:pathData="M210 254H270"
+      android:strokeColor="#A1A1A1"
+      android:strokeWidth="6"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"/>
+  <path
+      android:pathData="M226 271H254"
+      android:strokeColor="#A1A1A1"
+      android:strokeWidth="6"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"/>
+  <path
+      android:pathData="M240 195C278 195 313 201 325 214C335 225 321 233 302 233H178C159 233 145 225 155 214C167 201 202 195 240 195Z"
+      android:fillColor="#262626"
+      android:strokeColor="#A1A1A1"
+      android:strokeWidth="6"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"/>
+  <path
+      android:pathData="M240 166C268 166 290 173 297 183C304 193 292 198 277 198H203C188 198 176 193 183 183C190 173 212 166 240 166Z"
+      android:fillColor="#262626"
+      android:strokeColor="#A1A1A1"
+      android:strokeWidth="6"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"/>
+  <path
+      android:pathData="M240 140C258 140 273 147 277 156C281 165 271 169 260 169H220C209 169 199 165 203 156C207 147 222 140 240 140Z"
+      android:fillColor="#262626"
+      android:strokeColor="#A1A1A1"
+      android:strokeWidth="6"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"/>
+  <path
+      android:pathData="M234,120a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z"
+      android:fillColor="#EF4444"/>
+</vector>
