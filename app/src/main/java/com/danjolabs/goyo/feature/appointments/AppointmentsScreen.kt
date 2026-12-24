@@ -33,10 +33,12 @@ import com.danjolabs.goyo.feature.appointments.components.NO_CATEGORY_NAME
 import com.danjolabs.goyo.feature.appointments.components.RenameCategoryDialog
 import com.danjolabs.goyo.feature.appointments.components.areaColor
 import com.danjolabs.goyo.feature.tasks.components.TaskFilterBar
+import com.danjolabs.goyo.feature.tasks.components.TaskFilterBarHeight
 import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.navigation.OpenRequest
+import com.danjolabs.goyo.ui.components.AddButton
 import com.danjolabs.goyo.ui.components.AddRow
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.DestinationScaffold
@@ -175,15 +177,15 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
             "Add category", catAdding, listState,
             Modifier.fillMaxWidth().weight(1f).finishAddOnTapOutside(groupAdding),
             bottomPadding = FabClearance,
-        ) {
-            if (cats.isEmpty() && !showLoose && !catAdding.editing) {
-                item(key = "empty") {
+            empty = if (cats.isEmpty() && !showLoose && !catAdding.editing) {
+                {
                     EmptyListMessage(
                         if (filter == null) "No appointments yet" else "No appointments for this area",
-                        illustration = R.drawable.empty_appointments,
-                    )
+                        R.drawable.empty_appointments, barsAbove = TaskFilterBarHeight,
+                    ) { AddButton("Add category", catAdding) }
                 }
-            }
+            } else null,
+        ) {
             cats.forEach { cat ->
                 val groups = appts.groupsIn(cat.id)
                 item(key = catKey(cat.id), contentType = "category") {

@@ -174,6 +174,12 @@ private fun ShadedIconButton(icon: ImageVector, label: String, on: Boolean, clic
     }
 }
 
+/** 48 dp chips, 2 dp over and under them, and the rule. */
+internal val TaskFilterBarHeight = GoyoDimens.targetMin + 5.dp
+
+/** The tabs and the rule. */
+internal val TaskTabRowHeight = GoyoDimens.targetMin + 1.dp
+
 /** The sort menu: Sort by · Custom order, a separator, then Recently added and Earliest added. */
 @Composable
 private fun SortMenu(expanded: Boolean, sort: SortMode, onPick: (SortMode) -> Unit, onDismiss: () -> Unit) {

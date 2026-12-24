@@ -28,6 +28,7 @@ import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.navigation.OpenRequest
 import com.danjolabs.goyo.ui.Formats
+import com.danjolabs.goyo.ui.components.AddButton
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.CompactRow
 import com.danjolabs.goyo.ui.components.DestinationScaffold
@@ -199,8 +200,13 @@ internal fun InboxList(
         fab = { NewItemFab(visible = !selecting && !adding.editing) },
     ) {
         val rows = store.inbox.items
-        AddRowList("Add item", adding, listState, Modifier.weight(1f), showAddRow = !selecting, bottomPadding = FabClearance) {
-            if (rows.isEmpty() && !adding.editing) item(key = "empty") { EmptyListMessage("Nothing to triage", illustration = R.drawable.empty_inbox) }
+        AddRowList(
+            "Add item", adding, listState, Modifier.weight(1f),
+            showAddRow = !selecting, bottomPadding = FabClearance,
+            empty = if (rows.isEmpty() && !adding.editing) ({
+                EmptyListMessage("Nothing to triage", R.drawable.empty_inbox) { AddButton("Add item", adding) }
+            }) else null,
+        ) {
             items(rows, key = { it.id }) { item ->
                 InboxRow(
                     item = item,

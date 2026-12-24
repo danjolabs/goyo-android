@@ -36,9 +36,11 @@ import com.danjolabs.goyo.feature.tasks.components.MetaPart
 import com.danjolabs.goyo.feature.tasks.components.PillButton
 import com.danjolabs.goyo.feature.tasks.components.RowEndTime
 import com.danjolabs.goyo.feature.tasks.components.TaskFilterBar
+import com.danjolabs.goyo.feature.tasks.components.TaskFilterBarHeight
 import com.danjolabs.goyo.feature.tasks.components.TaskRow
 import com.danjolabs.goyo.feature.tasks.components.TaskRowKind
 import com.danjolabs.goyo.feature.tasks.components.TaskTabRow
+import com.danjolabs.goyo.feature.tasks.components.TaskTabRowHeight
 import com.danjolabs.goyo.feature.tasks.logic.SortMode
 import com.danjolabs.goyo.feature.tasks.logic.TaskLists
 import com.danjolabs.goyo.feature.tasks.logic.TaskTab
@@ -46,6 +48,7 @@ import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.navigation.OpenRequest
+import com.danjolabs.goyo.ui.components.AddButton
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.DestinationScaffold
 import com.danjolabs.goyo.ui.components.EmptyListMessage
@@ -226,6 +229,14 @@ private fun TaskTabPage(
         addLabel, add, listState, Modifier.fillMaxSize(),
         showAddRow = tab.adds && !selecting, animateAddRow = true,
         bottomPadding = FabClearance,
+        empty = if (groups.all { it.tasks.isEmpty() } && !add.editing) {
+            {
+                EmptyListMessage(
+                    "No tasks in ${tab.label}", R.drawable.empty_tasks, barsAbove = TaskFilterBarHeight + TaskTabRowHeight,
+                    action = if (tab.adds) ({ AddButton(addLabel, add) }) else null,
+                )
+            }
+        } else null,
     ) {
         groups.forEach { group ->
             if (group.label != null) {
@@ -274,9 +285,6 @@ private fun TaskTabPage(
                     },
                 )
             }
-        }
-        if (groups.all { it.tasks.isEmpty() }) {
-            item(key = "empty") { EmptyListMessage("No tasks in ${tab.label}", illustration = R.drawable.empty_tasks) }
         }
     }
 }
