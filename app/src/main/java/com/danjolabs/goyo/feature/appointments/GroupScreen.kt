@@ -27,7 +27,7 @@ import com.danjolabs.goyo.feature.appointments.components.Slot
 import com.danjolabs.goyo.feature.appointments.components.SummaryView
 import com.danjolabs.goyo.feature.appointments.components.TimelineView
 import com.danjolabs.goyo.feature.appointments.components.VisitDialog
-import com.danjolabs.goyo.feature.appointments.logic.AppointmentFormats
+import com.danjolabs.goyo.ui.Formats
 import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.GoyoIconButton
 import com.danjolabs.goyo.ui.components.GoyoMenu
@@ -115,7 +115,7 @@ internal fun GroupScreen(
             },
             onDelete = {
                 val undo = appts.deleteVisit(d.id)
-                toaster.show("Deleted the visit on ${AppointmentFormats.fullDate(d.date)}", undo)
+                toaster.show("Deleted the visit on ${Formats.fullDate(d.date)}", undo)
                 draft = null
             },
             onDismiss = { draft = null },
@@ -146,7 +146,7 @@ private fun GroupMenu(
         GoyoMenuItem("Timeline", { onDismiss(); onView(GroupView.Timeline) }, icon = GoyoIcons.Time, selected = view == GroupView.Timeline)
         GoyoMenuDivider()
         GoyoMenuItem("Edit group", { onDismiss(); onEdit() }, icon = GoyoIcons.Edit)
-        GoyoMenuItem("Delete group", { onDismiss(); onDelete() }, icon = GoyoIcons.Delete, danger = true)
+        GoyoMenuItem("Delete", { onDismiss(); onDelete() }, icon = GoyoIcons.Delete, danger = true)
     }
 }
 

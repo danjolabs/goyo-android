@@ -32,6 +32,7 @@ import com.danjolabs.goyo.feature.appointments.logic.endLabel
 import com.danjolabs.goyo.feature.appointments.logic.movedEnd
 import com.danjolabs.goyo.feature.appointments.logic.pickedEnd
 import com.danjolabs.goyo.lib.VISIT_NOTE_MAX_LENGTH
+import com.danjolabs.goyo.ui.Formats
 import com.danjolabs.goyo.ui.components.ButtonVariant
 import com.danjolabs.goyo.ui.components.GoyoButton
 import com.danjolabs.goyo.ui.components.GoyoIconButton
@@ -112,7 +113,7 @@ internal fun VisitDialog(
         title = { Text(if (isNew) "New visit" else "Visit", style = Goyo.type.backTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FieldRow("Date", date.format(LONG_DATE)) { picking = "date" }
+                FieldRow("Date", Formats.fullWeekdayDate(date)) { picking = "date" }
                 TimeRow(
                     start = time,
                     end = end?.let { endLabel(date, it) },
@@ -255,6 +256,5 @@ internal fun DialogButton(text: String, variant: ButtonVariant, enabled: Boolean
     GoyoButton(text, onClick, Modifier.heightIn(min = GoyoDimens.targetMin), variant = variant, enabled = enabled)
 }
 
-private val LONG_DATE = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH)
 internal val HM = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 internal val WEEKDAY_DAY = DateTimeFormatter.ofPattern("EEE d", Locale.ENGLISH)

@@ -37,6 +37,7 @@ import com.danjolabs.goyo.data.appointments.Appointment
 import com.danjolabs.goyo.data.appointments.AppointmentGroup
 import com.danjolabs.goyo.data.appointments.GroupVisits
 import com.danjolabs.goyo.feature.appointments.logic.AppointmentFormats
+import com.danjolabs.goyo.ui.Formats
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.components.SectionLabel
@@ -85,13 +86,13 @@ internal fun SummaryView(visits: GroupVisits, today: LocalDate, onSlot: (Slot) -
         val last = visits.last
         val next = visits.next
         SummaryCell(
-            "Last", last?.let { AppointmentFormats.day(it.date, today) }, last?.let { AppointmentFormats.relative(it.date, today) },
+            "Last", last?.let { Formats.weekdayDate(it.date, today) }, last?.let { AppointmentFormats.relative(it.date, today) },
             none = "No visits yet", action = "Add past", modifier = Modifier.weight(1f),
             onClick = { if (last != null) onVisit(last) else onSlot(Slot.Past) },
         )
         Box(Modifier.width(1.dp).fillMaxHeight().background(c.border))
         SummaryCell(
-            "Next", next?.let { AppointmentFormats.dayTime(it, today) }, next?.let { AppointmentFormats.relative(it.date, today) },
+            "Next", next?.let { Formats.weekdayDate(it.date, today) }, next?.let { AppointmentFormats.timeAndRelative(it, today) },
             none = "Not scheduled", action = "Schedule", modifier = Modifier.weight(1f),
             onClick = { if (next != null) onVisit(next) else onSlot(Slot.Next) },
         )
@@ -122,7 +123,7 @@ private fun SummaryCell(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(label, style = Goyo.type.section.copy(letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified), color = c.mutedForeground)
+        Text(label, style = Goyo.type.section, color = c.mutedForeground)
         Text(
             date ?: none,
             style = Goyo.type.rowTitle.copy(fontWeight = if (date != null) FontWeight.SemiBold else FontWeight.Medium),
@@ -148,7 +149,7 @@ private fun GoLine(text: String) {
     }
 }
 
-/** `.vhist`: date (92 wide, muted, tabular; bold foreground when upcoming) · note (14), rule under it. */
+/** `.vhist`: date (116 wide, muted, tabular; bold foreground when upcoming) · note (14), rule under it. */
 @Composable
 private fun HistoryRow(a: Appointment, upcoming: Boolean, onClick: () -> Unit) {
     val c = Goyo.colors
@@ -156,7 +157,7 @@ private fun HistoryRow(a: Appointment, upcoming: Boolean, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
             Text(
-                AppointmentFormats.fullDate(a.date), Modifier.width(92.dp),
+                Formats.fullDate(a.date), Modifier.width(116.dp),
                 style = if (upcoming) style.copy(fontWeight = FontWeight.SemiBold) else style,
                 color = if (upcoming) c.foreground else c.mutedForeground,
                 maxLines = 1,
@@ -173,7 +174,7 @@ private fun HistoryRow(a: Appointment, upcoming: Boolean, onClick: () -> Unit) {
 }
 
 /**
- * Timeline (`vtl`): one vertical line; upcoming visits above a red "TODAY · THU 3 DEC" line (the next one with a
+ * Timeline (`vtl`): one vertical line; upcoming visits above a red "Today · Dec 3rd (Thu)" line (the next one with a
  * filled dot), past visits below, newest first. An empty side is a dashed-dot slot that is itself the control.
  */
 @Composable
@@ -196,7 +197,7 @@ internal fun TimelineView(visits: GroupVisits, today: LocalDate, onSlot: (Slot) 
             visits.past.forEachIndexed { i, a ->
                 TimelineItem(Dot.Past, onClick = { onVisit(a) }) {
                     VisitText(
-                        AppointmentFormats.fullDate(a.date), if (i == 0) AppointmentFormats.relative(a.date, today) else null, a.note,
+                        Formats.fullDate(a.date), if (i == 0) AppointmentFormats.relative(a.date, today) else null, a.note,
                         bold = false,
                     )
                 }
@@ -265,7 +266,7 @@ private fun SlotText(title: String, action: String) {
     }
 }
 
-/** `.vtl .today`: "TODAY · THU 3 DEC" in 11 bold `--today`, then a 1.5 px rule in the same red. */
+/** `.vtl .today`: "Today · Dec 3rd (Thu)" in 11 bold `--today`, then a 1.5 px rule in the same red. */
 @Composable
 private fun TodayLine(today: LocalDate) {
     val red = Goyo.colors.today
@@ -274,7 +275,7 @@ private fun TodayLine(today: LocalDate) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(AppointmentFormats.todayLine(today), style = Goyo.type.section.copy(fontWeight = FontWeight.Bold, letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified), color = red)
+        Text(AppointmentFormats.todayLine(today), style = Goyo.type.section.copy(fontWeight = FontWeight.Bold), color = red)
         Box(Modifier.weight(1f).height(1.5.dp).background(red))
     }
 }

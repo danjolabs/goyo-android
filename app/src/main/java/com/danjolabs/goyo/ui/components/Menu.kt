@@ -82,11 +82,11 @@ fun GoyoMenuItem(
     )
 }
 
-/** `.menu .grp`: a small uppercase group title such as "MOVE TO". */
+/** `.menu .grp`: a small group title such as "Move to". */
 @Composable
 fun GoyoMenuGroup(text: String) {
     Text(
-        text.uppercase(),
+        text,
         Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 2.dp),
         style = Goyo.type.section,
         color = Goyo.colors.mutedForeground,

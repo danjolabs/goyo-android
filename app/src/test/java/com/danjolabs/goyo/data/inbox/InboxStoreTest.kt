@@ -21,7 +21,7 @@ class InboxStoreTest {
             inbox.items.map { it.title },
         )
         assertEquals(
-            listOf("28 Nov", "Mon", "Yesterday", "09:41"),
+            listOf("Nov 28th", "Mon", "Yesterday", "09:41"),
             inbox.items.map { Formats.listTime(it.createdAt.toLocalDateTime(), store.now()) },
         )
     }

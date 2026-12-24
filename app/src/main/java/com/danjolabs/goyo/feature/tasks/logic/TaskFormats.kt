@@ -1,20 +1,16 @@
 package com.danjolabs.goyo.feature.tasks.logic
 
+import com.danjolabs.goyo.ui.Formats
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 
 /** The task page's wording for the deadline and the subtask count. */
 internal object TaskFormats {
-    private val dayMonth = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
-    private val dayMonthYear = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH)
-
-    /** "Tue 15 Dec", "Tue 15 Dec · 17:00", or "No deadline". */
+    /** "Dec 15th (Tue)", "Dec 15th (Tue) · 17:00", or "No deadline". */
     fun deadline(day: LocalDate?, time: LocalTime?, today: LocalDate): String {
         if (day == null) return "No deadline"
-        val date = day.format(if (day.year == today.year) dayMonth else dayMonthYear)
+        val date = Formats.weekdayDate(day, today)
         return if (time == null) date else "$date · ${TaskLists.time(time)}"
     }
 

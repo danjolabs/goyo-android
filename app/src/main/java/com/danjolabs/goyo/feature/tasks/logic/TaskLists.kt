@@ -3,6 +3,7 @@ package com.danjolabs.goyo.feature.tasks.logic
 import com.danjolabs.goyo.data.tasks.Task
 import com.danjolabs.goyo.data.tasks.TaskState
 import com.danjolabs.goyo.lib.Id
+import com.danjolabs.goyo.ui.Formats
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -45,10 +46,6 @@ data class TaskGroup(
 
 /** Grouping, sorting and wording for the Tasks lists. Plain Kotlin, so it is unit tested. */
 object TaskLists {
-    private val weekdayDayMonth = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
-    private val weekdayDayMonthYear = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH)
-    private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
-    private val dayMonthYear = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
     private val time = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 
     /** The rows of [tab], filtered to [areaId] (null = All), grouped and sorted. */
@@ -104,25 +101,22 @@ object TaskLists {
         return ids.toMutableList().apply { add(to, removeAt(from)) }
     }
 
-    /** "Today", "Tomorrow", then "Fri 11 Dec · in 8 days" (a year is added outside the current one). */
+    /** "Today", "Tomorrow", then "Dec 11th (Fri) · in 8 days" (a year is added outside the current one). */
     fun dueDayLabel(day: LocalDate, today: LocalDate): String {
         val n = ChronoUnit.DAYS.between(today, day)
         return when (n) {
             0L -> "Today"
             1L -> "Tomorrow"
-            else -> "${weekday(day, today)} · in $n days"
+            else -> "${Formats.weekdayDate(day, today)} · in $n days"
         }
     }
 
-    /** "Today", "Yesterday", then "Mon 30 Nov". */
+    /** "Today", "Yesterday", then "Nov 30th (Mon)". */
     fun doneDayLabel(day: LocalDate, today: LocalDate): String = when (ChronoUnit.DAYS.between(day, today)) {
         0L -> "Today"
         1L -> "Yesterday"
-        else -> weekday(day, today)
+        else -> Formats.weekdayDate(day, today)
     }
-
-    private fun weekday(day: LocalDate, today: LocalDate): String =
-        day.format(if (day.year == today.year) weekdayDayMonth else weekdayDayMonthYear)
 
     /** "1 day late", "3 days late". */
     fun lateText(deadline: LocalDate, today: LocalDate): String {
@@ -130,16 +124,8 @@ object TaskLists {
         return if (n == 1L) "1 day late" else "$n days late"
     }
 
-    /** "archived 21 Nov". */
-    fun archivedText(at: LocalDateTime, today: LocalDate): String =
-        "archived " + at.format(if (at.year == today.year) dayMonth else dayMonthYear)
-
-    /** The tree header's deadline chip: "Due Fri 11 Dec", "Due Fri 11 Dec · 17:00" with a [dueTime], or "No deadline". */
-    fun deadlineChip(deadline: LocalDate?, today: LocalDate, dueTime: LocalTime? = null): String = when {
-        deadline == null -> "No deadline"
-        dueTime == null -> "Due " + weekday(deadline, today)
-        else -> "Due " + weekday(deadline, today) + " · " + time(dueTime)
-    }
+    /** "Archived Nov 21st". */
+    fun archivedText(at: LocalDateTime, today: LocalDate): String = "Archived " + Formats.dateNear(at.toLocalDate(), today)
 
     fun time(at: LocalDateTime): String = at.format(time)
 

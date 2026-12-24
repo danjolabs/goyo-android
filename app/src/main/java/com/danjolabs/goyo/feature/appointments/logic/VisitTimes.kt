@@ -2,8 +2,8 @@ package com.danjolabs.goyo.feature.appointments.logic
 
 import com.danjolabs.goyo.data.appointments.Appointment
 import com.danjolabs.goyo.feature.appointments.components.HM
-import com.danjolabs.goyo.feature.appointments.components.WEEKDAY_DAY
 import com.danjolabs.goyo.feature.appointments.components.toLocalDate
+import com.danjolabs.goyo.feature.appointments.components.WEEKDAY_DAY
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime

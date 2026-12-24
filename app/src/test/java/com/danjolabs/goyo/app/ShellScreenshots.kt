@@ -71,7 +71,7 @@ class ShellScreenshots {
                 BackHeader(onBack = {}, center = "12 of 37", actions = { GoyoIconButton(GoyoIcons.Share, "Share", {}) })
                 GoyoTabs(listOf("Open", "Due", "Done", "Archived"), 1, {})
                 SectionLabel("Overdue · 2", destructive = true)
-                SectionLabel("Fri 11 Dec · in 8 days")
+                SectionLabel("Dec 11th (Fri) · in 8 days")
                 Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     GoyoChip("All", true, {})
                     GoyoChip("Personal", false, {}, leading = { AreaDot(AreaColor.Blue) })

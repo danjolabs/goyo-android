@@ -214,13 +214,13 @@ private fun InboxPage(items: List<InboxItem>, now: LocalDateTime, onOpen: (Id) -
     }
 }
 
-/** `.hs`: a small section label, not uppercased; red for Overdue (`.hs.late`). */
+/** `.hs`: a small section label; red for Overdue (`.hs.late`). */
 @Composable
 private fun SideSection(text: String, late: Boolean = false) {
     Text(
         text,
         Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 2.dp),
-        style = Goyo.type.section.copy(letterSpacing = 0.sp),
+        style = Goyo.type.section,
         color = if (late) Goyo.colors.today else Goyo.colors.mutedForeground,
     )
 }

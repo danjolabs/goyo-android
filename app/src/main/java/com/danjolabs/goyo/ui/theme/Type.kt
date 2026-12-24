@@ -6,7 +6,6 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.R
 
@@ -60,8 +59,8 @@ data class GoyoTypography(
     val navLabel: TextStyle = style(12, FontWeight.Medium),
     /** `.mhint`, `.cap`: hint line and caption (12). */
     val caption: TextStyle = style(12, FontWeight.Normal),
-    /** `.sec`, `.menu .grp`: section label, uppercase, tracked (11, semibold). `--section-label-*` */
-    val section: TextStyle = style(11, FontWeight.SemiBold).copy(letterSpacing = 0.06.em),
+    /** `.sec`, `.menu .grp`: section label (11, semibold). `--section-label-*` */
+    val section: TextStyle = style(11, FontWeight.SemiBold),
     /** `.badge-count` (10, semibold, tabular). `--badge-count-*` */
     val badge: TextStyle = style(10, FontWeight.SemiBold, 1.6f).copy(fontFeatureSettings = "tnum"),
 )

@@ -38,15 +38,15 @@ class AppointmentsBehaviourTest {
         rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
         rule.onNodeWithText("치과 - AAA 치과").performClick()
         rule.onNodeWithText("병원").assertExists() // one past visit: no usual gap yet
-        rule.onNodeWithText("ALL VISITS").assertExists()
+        rule.onNodeWithText("All visits").assertExists()
         rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithText("Timeline").performClick()
         assertEquals(GroupView.Timeline, store.appointments.view)
-        rule.onNodeWithText("TODAY · THU 3 DEC").assertExists()
+        rule.onNodeWithText("Today · Dec 3rd (Thu)").assertExists()
         back()
         // The view is remembered for every group.
         rule.onNodeWithText("머리 - CCC 헤어").performClick()
-        rule.onNodeWithText("TODAY · THU 3 DEC").assertExists()
+        rule.onNodeWithText("Today · Dec 3rd (Thu)").assertExists()
         rule.onNodeWithText("미용 · about every 6 weeks").assertExists()
     }
 
@@ -54,7 +54,7 @@ class AppointmentsBehaviourTest {
         rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
         rule.onNodeWithText("안과 - BBB 안과").performClick()
         rule.onNodeWithContentDescription("More").performClick()
-        rule.onNodeWithText("Delete group").performClick()
+        rule.onNodeWithText("Delete").performClick()
         assertNull(store.appointments.group(sampleId(312)))
         assertEquals("Deleted “안과 - BBB 안과”", toaster.current?.text)
         rule.onNodeWithText("Add category").assertExists() // back on the list
@@ -89,7 +89,7 @@ class AppointmentsBehaviourTest {
         rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
         rule.onNodeWithText("No category").assertDoesNotExist()
         rule.onNodeWithContentDescription("Options for 미용").performClick()
-        rule.onNodeWithText("Delete category").performClick()
+        rule.onNodeWithText("Delete").performClick()
         assertNull(store.appointments.category(sampleId(303)))
         assertEquals("Deleted “미용”; its groups are in No category", toaster.current?.text)
         rule.onNodeWithText("No category").assertExists()
@@ -105,7 +105,7 @@ class AppointmentsBehaviourTest {
         rule.onNodeWithContentDescription("Options for 미용").performClick()
         // Opening its dialog isn't tested: Robolectric can't idle with a text field in a dialog window.
         rule.onNodeWithText("Rename category").assertExists()
-        rule.onNodeWithText("Delete category").assertExists()
+        rule.onNodeWithText("Delete").assertExists()
     }
 
     @Test fun plusOnNoCategoryAddsAGroupInNone() {
@@ -137,7 +137,7 @@ class AppointmentsBehaviourTest {
         rule.onNodeWithText("병원").performTouchInput { longClick() }
         rule.onNodeWithText("Rename category").assertDoesNotExist()
         rule.onNodeWithText("치과 - AAA 치과").performTouchInput { longClick() }
-        rule.onNodeWithText("ALL VISITS").assertDoesNotExist()
+        rule.onNodeWithText("All visits").assertDoesNotExist()
         rule.onNodeWithText("Add category").assertExists()
         assertEquals(listOf(301, 303).map(::sampleId), store.appointments.categories.map { it.id })
     }

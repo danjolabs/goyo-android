@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.trash.TrashEntry
-import com.danjolabs.goyo.feature.appointments.logic.AppointmentFormats
 import com.danjolabs.goyo.ui.Formats
 import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.ButtonVariant
@@ -115,4 +114,4 @@ private sealed interface TrashConfirm {
 
 /** "Task · 1/4", "Appointment · Tue 15 Dec", "Appointment group · 2 appointments". */
 private fun describe(e: TrashEntry, today: java.time.LocalDate): String =
-    listOfNotNull(e.kind.label, e.detail, e.date?.let { AppointmentFormats.day(it, today) }).joinToString(" · ")
+    listOfNotNull(e.kind.label, e.detail, e.date?.let { Formats.weekdayDate(it, today) }).joinToString(" · ")

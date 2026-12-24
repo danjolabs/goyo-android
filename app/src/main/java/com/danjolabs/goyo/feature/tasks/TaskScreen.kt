@@ -146,7 +146,7 @@ private fun SubtasksLabel(done: Int, total: Int) {
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("SUBTASKS", Modifier.weight(1f).semantics { heading() }, style = Goyo.type.section, color = c.mutedForeground)
+        Text("Subtasks", Modifier.weight(1f).semantics { heading() }, style = Goyo.type.section, color = c.mutedForeground)
         if (total > 0) Text(TaskFormats.progress(done, total), style = Goyo.type.rowTime, color = c.mutedForeground)
     }
 }

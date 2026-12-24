@@ -21,6 +21,7 @@ import com.danjolabs.goyo.feature.today.logic.TodayTasks
 import com.danjolabs.goyo.feature.today.logic.WeekDots
 import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.lib.sampleId
+import com.danjolabs.goyo.ui.Formats
 import com.danjolabs.goyo.ui.theme.AreaColor
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -67,12 +68,12 @@ class TodayModelTest {
         assertEquals("11:00–12:00", TodayFormats.timeRange(today.atTime(11, 0), today.atTime(12, 0)))
         assertEquals("22:00–01:30 +1d", TodayFormats.timeRange(today.atTime(22, 0), d(4).atTime(1, 30)))
         assertEquals("11:00", TodayFormats.timeRange(today.atTime(11, 0), null))
-        assertEquals("December 3rd", TodayFormats.title(today, today))
-        assertEquals("December 4th", TodayFormats.title(d(4), today))
-        assertEquals("January 1st 2027", TodayFormats.title(d(1, 1, 2027), today))
+        assertEquals("December 3rd", Formats.dayTitle(today, today))
+        assertEquals("December 4th", Formats.dayTitle(d(4), today))
+        assertEquals("January 1st, 2027", Formats.dayTitle(d(1, 1, 2027), today))
         assertEquals(
             listOf("1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "31st"),
-            listOf(1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31).map(TodayFormats::ordinal),
+            listOf(1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31).map(Formats::ordinal),
         )
         assertEquals("09", TodayFormats.hour(9))
         assertEquals("17:00", TodayFormats.time(LocalTime.of(17, 0)))

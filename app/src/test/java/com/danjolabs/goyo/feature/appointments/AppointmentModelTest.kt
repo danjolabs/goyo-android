@@ -9,6 +9,7 @@ import com.danjolabs.goyo.feature.appointments.logic.movedEnd
 import com.danjolabs.goyo.feature.appointments.logic.pickedEnd
 import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.lib.sampleId
+import com.danjolabs.goyo.ui.Formats
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -26,7 +27,7 @@ class AppointmentModelTest {
     private val today = LocalDate.of(2026, 12, 3)
 
     private fun lastText(id: Id) = appts.visits(id).last?.let {
-        AppointmentFormats.day(it.date, today) to AppointmentFormats.relative(it.date, today)
+        Formats.weekdayDate(it.date, today) to AppointmentFormats.relative(it.date, today)
     }
 
     private fun nextText(id: Id) = appts.visits(id).next?.let {
@@ -36,14 +37,14 @@ class AppointmentModelTest {
     private fun gap(id: Id) = appts.visits(id).usualGapDays?.let(AppointmentFormats::usualGap)
 
     @Test fun canvasRowsReadAsDrawn() {
-        assertEquals("Thu 12 Nov" to "3 weeks ago", lastText(sampleId(311)))
-        assertEquals("Tue 15 Dec · 15:00–16:00" to "in 12 days", nextText(sampleId(311)))
-        assertEquals("Thu 4 Jun" to "6 months ago", lastText(sampleId(312)))
+        assertEquals("Nov 12th (Thu)" to "3 weeks ago", lastText(sampleId(311)))
+        assertEquals("Dec 15th (Tue) · 15:00–16:00" to "in 12 days", nextText(sampleId(311)))
+        assertEquals("Jun 4th (Thu)" to "6 months ago", lastText(sampleId(312)))
         assertNull(nextText(sampleId(312)))
         assertNull(lastText(sampleId(313)))
-        assertEquals("Fri 11 Dec · 10:30–11:15" to "in 8 days", nextText(sampleId(313)))
-        assertEquals("Thu 29 Oct" to "5 weeks ago", lastText(sampleId(315)))
-        assertEquals("Sat 12 Dec · 11:00–12:00" to "in 9 days", nextText(sampleId(315)))
+        assertEquals("Dec 11th (Fri) · 10:30–11:15" to "in 8 days", nextText(sampleId(313)))
+        assertEquals("Oct 29th (Thu)" to "5 weeks ago", lastText(sampleId(315)))
+        assertEquals("Dec 12th (Sat) · 11:00–12:00" to "in 9 days", nextText(sampleId(315)))
         // A group with no visits (the canvas's 네일, not in the samples) has neither.
         val empty = appts.addGroup(sampleId(303), "네일 - EEE 네일").id
         assertNull(lastText(empty))
@@ -51,7 +52,7 @@ class AppointmentModelTest {
         // Over a year ago, the year shows. (The canvas's 건강검진 row says "Wed 9 Dec 2025"; it was a Tuesday.)
         val yearly = appts.addGroup(sampleId(301), "건강검진 - HHH 병원").id
         appts.addVisit(yearly, LocalDate.of(2025, 12, 9), note = "Yearly check-up")
-        assertEquals("Tue 9 Dec 2025" to "1 year ago", lastText(yearly))
+        assertEquals("Dec 9th, 2025 (Tue)" to "1 year ago", lastText(yearly))
     }
 
     @Test fun usualGapNeedsTwoPastVisits() {
@@ -185,11 +186,11 @@ class AppointmentModelTest {
     @Test fun timesShowTheEnd() {
         val a = visitOn(LocalDate.of(2026, 12, 15), LocalTime.of(15, 0), endAt = LocalDateTime.of(2026, 12, 15, 16, 0))
         assertEquals("15:00–16:00", AppointmentFormats.time(a))
-        assertEquals("Tue 15 Dec · 15:00–16:00", AppointmentFormats.dayTime(a, today))
+        assertEquals("Dec 15th (Tue) · 15:00–16:00", AppointmentFormats.dayTime(a, today))
         assertEquals("15:00", AppointmentFormats.time(a.copy(endAt = null)))
-        assertEquals("Tue 15 Dec · 15:00", AppointmentFormats.dayTime(a.copy(endAt = null), today))
+        assertEquals("Dec 15th (Tue) · 15:00", AppointmentFormats.dayTime(a.copy(endAt = null), today))
         assertNull(AppointmentFormats.time(a.copy(time = null)))
-        assertEquals("Tue 15 Dec", AppointmentFormats.dayTime(a.copy(time = null), today))
+        assertEquals("Dec 15th (Tue)", AppointmentFormats.dayTime(a.copy(time = null), today))
         // An end on a later day says how many days later.
         val overnight = a.copy(time = LocalTime.of(23, 0), endAt = LocalDateTime.of(2026, 12, 16, 1, 0))
         assertEquals("23:00–01:00 +1d", AppointmentFormats.time(overnight))
@@ -215,9 +216,9 @@ class AppointmentModelTest {
 
     @Test fun relativeWording() {
         fun r(days: Long) = AppointmentFormats.relative(today.plusDays(days), today)
-        assertEquals("today", r(0))
-        assertEquals("tomorrow", r(1))
-        assertEquals("yesterday", r(-1))
+        assertEquals("Today", r(0))
+        assertEquals("Tomorrow", r(1))
+        assertEquals("Yesterday", r(-1))
         assertEquals("in 13 days", r(13))
         assertEquals("in 2 weeks", r(14))
         assertEquals("2 months ago", r(-60))
@@ -233,8 +234,8 @@ class AppointmentModelTest {
     }
 
     @Test fun todayLine() {
-        assertEquals("TODAY · THU 3 DEC", AppointmentFormats.todayLine(today))
-        assertEquals("12 Nov 2026", AppointmentFormats.fullDate(LocalDate.of(2026, 11, 12)))
+        assertEquals("Today · Dec 3rd (Thu)", AppointmentFormats.todayLine(today))
+        assertEquals("Nov 12th, 2026", Formats.fullDate(LocalDate.of(2026, 11, 12)))
     }
 
     @Test fun deleteGroupTakesItsVisitsAndUndoBringsThemBack() {

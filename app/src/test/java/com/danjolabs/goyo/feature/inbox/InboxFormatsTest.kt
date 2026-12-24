@@ -17,17 +17,17 @@ class InboxFormatsTest {
         assertEquals("Captured today, 09:41", InboxFormats.caption(now.withHour(9).withMinute(41), now))
         assertEquals("Captured yesterday, 21:10", InboxFormats.caption(LocalDateTime.of(2026, 12, 2, 21, 10), now))
         assertEquals("Captured Mon, 14:02", InboxFormats.caption(LocalDateTime.of(2026, 11, 30, 14, 2), now))
-        assertEquals("Captured 28 Nov, 18:30", InboxFormats.caption(LocalDateTime.of(2026, 11, 28, 18, 30), now))
-        assertEquals("Captured 28 Nov 2025, 08:05", InboxFormats.caption(LocalDateTime.of(2025, 11, 28, 8, 5), now))
+        assertEquals("Captured Nov 28th, 18:30", InboxFormats.caption(LocalDateTime.of(2026, 11, 28, 18, 30), now))
+        assertEquals("Captured Nov 28th, 2025, 08:05", InboxFormats.caption(LocalDateTime.of(2025, 11, 28, 8, 5), now))
     }
 
     @Test fun listTimeUsesWeekdaysOnlyThisWeek() {
         assertEquals("Mon", Formats.listTime(LocalDateTime.of(2026, 11, 30, 14, 2), now))
-        assertEquals("28 Nov", Formats.listTime(LocalDateTime.of(2026, 11, 28, 18, 30), now))
+        assertEquals("Nov 28th", Formats.listTime(LocalDateTime.of(2026, 11, 28, 18, 30), now))
         // On a Monday, Sunday is still "Yesterday" and Saturday is a date.
         val monday = LocalDateTime.of(2026, 12, 7, 9, 0)
         assertEquals("Yesterday", Formats.listTime(LocalDateTime.of(2026, 12, 6, 9, 0), monday))
-        assertEquals("5 Dec", Formats.listTime(LocalDateTime.of(2026, 12, 5, 9, 0), monday))
+        assertEquals("Dec 5th", Formats.listTime(LocalDateTime.of(2026, 12, 5, 9, 0), monday))
     }
 
     @Test fun shareTextAndFirstLine() {

@@ -2,30 +2,27 @@ package com.danjolabs.goyo.feature.inbox.logic
 
 import com.danjolabs.goyo.data.inbox.InboxItem
 import com.danjolabs.goyo.data.inbox.MoveTarget
+import com.danjolabs.goyo.ui.Formats
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** Wording for the inbox screens. */
 internal object InboxFormats {
     private val hm = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
-    private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
-    private val dayMonthYear = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 
     /**
      * The item page's `.cap`: "Captured today, 09:41", "Captured yesterday, 21:10", "Captured Mon, 14:02" earlier
-     * this week, then "Captured 28 Nov, 18:30" (and the year when it differs). Same day buckets as the list time.
+     * this week, then "Captured Nov 28th, 18:30" (and the year when it differs). Same day buckets as the list time.
      */
     fun caption(at: LocalDateTime, now: LocalDateTime): String {
         val days = ChronoUnit.DAYS.between(at.toLocalDate(), now.toLocalDate())
         val day = when {
             days <= 0L -> "today"
             days == 1L -> "yesterday"
-            days < now.dayOfWeek.value -> at.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
-            at.year == now.year -> at.format(dayMonth)
-            else -> at.format(dayMonthYear)
+            days < now.dayOfWeek.value -> Formats.weekday(at.toLocalDate())
+            else -> Formats.dateNear(at.toLocalDate(), now.toLocalDate())
         }
         return "Captured $day, ${at.format(hm)}"
     }

@@ -2,6 +2,7 @@ package com.danjolabs.goyo.feature.appointments.logic
 
 import com.danjolabs.goyo.data.appointments.Appointment
 import com.danjolabs.goyo.feature.appointments.components.toLocalDate
+import com.danjolabs.goyo.ui.Formats
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -10,21 +11,13 @@ import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** Appointment wording. English only for now. */
+/** Appointment wording. */
 object AppointmentFormats {
-    private val weekdayDayMonth = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
-    private val weekdayDayMonthYear = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH)
-    private val dayMonthYear = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
     private val hm = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
-    private val todayLine = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
 
-    /** "Thu 12 Nov" this year, "Wed 9 Dec 2025" in another year (the Last and Next slots). */
-    fun day(d: LocalDate, today: LocalDate): String =
-        d.format(if (d.year == today.year) weekdayDayMonth else weekdayDayMonthYear)
-
-    /** "Tue 15 Dec · 15:00–16:00" ("· 15:00" with no end), or just the day when there's no time. */
+    /** "Dec 15th (Tue) · 15:00–16:00" ("· 15:00" with no end), or just the day when there's no time. */
     fun dayTime(a: Appointment, today: LocalDate): String =
-        day(a.date, today) + (time(a)?.let { " · $it" } ?: "")
+        Formats.weekdayDate(a.date, today) + (time(a)?.let { " · $it" } ?: "")
 
     /**
      * "15:00–16:00" with an end, "15:00" without; null for a date-only appointment. An end on a later day gets how
@@ -40,22 +33,23 @@ object AppointmentFormats {
         return "$base–${end.format(hm)}" + if (days > 0) " +${days}d" else ""
     }
 
-    /** "12 Nov 2026": the All visits list and the timeline's past visits (`.vhist`). */
-    fun fullDate(d: LocalDate): String = d.format(dayMonthYear)
+    /** "15:00–16:00 · in 12 days", or just how soon when there's no time. */
+    fun timeAndRelative(a: Appointment, today: LocalDate): String =
+        listOfNotNull(time(a), relative(a.date, today)).joinToString(" · ")
 
-    /** "TODAY · THU 3 DEC": the timeline's red line. */
-    fun todayLine(today: LocalDate): String = "TODAY · " + today.format(todayLine).uppercase(Locale.ENGLISH)
+    /** "Today · Dec 3rd (Thu)": the timeline's red line. */
+    fun todayLine(today: LocalDate): String = "Today · " + Formats.weekdayDate(today, today)
 
     /**
-     * How long ago or how soon, by whole days: "today", "tomorrow", "yesterday"; "in 8 days" up to 13 days;
+     * How long ago or how soon, by whole days: "Today", "Tomorrow", "Yesterday"; "in 8 days" up to 13 days;
      * then weeks ("3 weeks ago") under 60 days; then months ("6 months ago"); from 12 months on, years ("1 year ago").
      */
     fun relative(d: LocalDate, today: LocalDate): String {
         val days = ChronoUnit.DAYS.between(today, d)
         return when (days) {
-            0L -> "today"
-            1L -> "tomorrow"
-            -1L -> "yesterday"
+            0L -> "Today"
+            1L -> "Tomorrow"
+            -1L -> "Yesterday"
             else -> {
                 val span = span(kotlin.math.abs(days).toDouble())
                 if (days > 0) "in $span" else "$span ago"
