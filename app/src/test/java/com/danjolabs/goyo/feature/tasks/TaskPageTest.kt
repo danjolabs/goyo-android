@@ -36,7 +36,9 @@ class TaskPageTest {
     @Test fun thePageShowsMetaRowsDescriptionAndProgress() {
         rule.setGoyo(store) { TasksScreen(initialTaskId = PASSPORT) } // Renew passport: due in 8 days, 2 of 5 done
         rule.onNode(hasText("Area") and hasText("Personal") and hasClickAction()).assertExists()
-        rule.onNode(hasText("Deadline") and hasText("Dec 11th (Fri)") and hasText("in 8 days") and hasClickAction()).assertExists()
+        rule.onNode(
+            hasText("Deadline") and hasText("Dec 11th (Fri)") and hasText("in 8 days") and hasClickAction(),
+        ).assertExists()
         rule.onNodeWithText("The old one runs out in March.", substring = true).assertExists()
         rule.onNodeWithText("2 of 5 done").assertExists()
         rule.onNodeWithText("2/5", substring = true).assertDoesNotExist()

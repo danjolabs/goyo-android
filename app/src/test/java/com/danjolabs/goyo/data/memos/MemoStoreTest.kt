@@ -20,7 +20,9 @@ class MemoStoreTest {
 
     @Test fun canvasListOrderAndLabels() {
         val now = store.now()
-        val rows = (memos.pinned + memos.others).map { Triple(it.title, it.firstLine, MemoFormats.lastUsed(it.lastUsedAt.toLocalDateTime(), now)) }
+        val rows = (memos.pinned + memos.others).map {
+            Triple(it.title, it.firstLine, MemoFormats.lastUsed(it.lastUsedAt.toLocalDateTime(), now))
+        }
         assertEquals(
             listOf(
                 Triple("Bank account", "Bank: Shinhan", "2 days"),

@@ -39,7 +39,11 @@ object WeekDots {
             .groupBy { it.deadline!! }
         return (appts.keys + due.keys).associateWith { day ->
             val dayAppts = appts[day].orEmpty().sortedBy { it.first }
-            val dayTasks = due[day].orEmpty().sortedWith(compareBy<Task>({ it.dueTime == null }, { it.dueTime }, { it.position }))
+            val dayTasks = due[day].orEmpty().sortedWith(
+                compareBy<Task>({
+                    it.dueTime == null
+                }, { it.dueTime }, { it.position }),
+            )
             DayMarks(
                 (dayAppts.map { appointmentColor(it.third) } + dayTasks.map(taskColor)).distinct(),
                 dayAppts.size,

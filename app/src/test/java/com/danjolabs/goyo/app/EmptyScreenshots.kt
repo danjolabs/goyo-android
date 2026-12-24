@@ -36,14 +36,18 @@ class EmptyScreenshots {
     @Test fun `empty-memos`() = shoot(Destination.Memos, "empty-memos")
 
     @Config(qualifiers = PHONE_DARK)
-    @Test fun `empty-inbox-dark`() = shoot(Destination.Inbox, "empty-inbox-dark", dark = true)
+    @Test
+    fun `empty-inbox-dark`() = shoot(Destination.Inbox, "empty-inbox-dark", dark = true)
 
     @Config(qualifiers = PHONE_DARK)
-    @Test fun `empty-tasks-dark`() = shoot(Destination.Tasks, "empty-tasks-dark", dark = true)
+    @Test
+    fun `empty-tasks-dark`() = shoot(Destination.Tasks, "empty-tasks-dark", dark = true)
 
     @Config(qualifiers = PHONE_DARK)
-    @Test fun `empty-appointments-dark`() = shoot(Destination.Appointments, "empty-appointments-dark", dark = true)
+    @Test
+    fun `empty-appointments-dark`() = shoot(Destination.Appointments, "empty-appointments-dark", dark = true)
 
     @Config(qualifiers = PHONE_DARK)
-    @Test fun `empty-memos-dark`() = shoot(Destination.Memos, "empty-memos-dark", dark = true)
+    @Test
+    fun `empty-memos-dark`() = shoot(Destination.Memos, "empty-memos-dark", dark = true)
 }

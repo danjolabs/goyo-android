@@ -105,5 +105,4 @@ class InboxFlowTest {
         rule.onNodeWithText("Cancel").performClick()
         rule.onNodeWithText("Add item").assertExists()
     }
-
 }

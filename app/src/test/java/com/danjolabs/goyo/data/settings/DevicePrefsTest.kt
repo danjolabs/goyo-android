@@ -30,7 +30,9 @@ class DevicePrefsTest {
             var view = GroupView.Summary
             while (view != GroupView.Timeline && System.currentTimeMillis() < deadline) {
                 Thread.sleep(20)
-                view = GoyoStore.empty(GoyoStore.CanvasClock).also { DevicePrefs(dataStore, scope).bind(it) }.appointments.view
+                view = GoyoStore.empty(GoyoStore.CanvasClock).also {
+                    DevicePrefs(dataStore, scope).bind(it)
+                }.appointments.view
             }
             assertEquals(GroupView.Timeline, view)
             prefs.stop()

@@ -34,6 +34,7 @@ import org.robolectric.annotation.Config
 @Config(qualifiers = PHONE)
 class DataFilesTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
     @get:Rule val tmp = TemporaryFolder()
 
     private val store = canvasStore()
@@ -43,7 +44,12 @@ class DataFilesTest {
     /** Picks [file] at once, or nothing when [cancel]. */
     private fun settings(cancel: Boolean = false) {
         val picker = object : ActivityResultRegistry() {
-            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+            override fun <I, O> onLaunch(
+                requestCode: Int,
+                contract: ActivityResultContract<I, O>,
+                input: I,
+                options: ActivityOptionsCompat?,
+            ) {
                 if (contract is ActivityResultContracts.CreateDocument) suggestedName = input as String
                 dispatchResult(requestCode, if (cancel) null else Uri.fromFile(file))
             }

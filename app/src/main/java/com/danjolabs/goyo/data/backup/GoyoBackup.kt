@@ -21,6 +21,7 @@ object GoyoBackup {
 
     sealed interface Import {
         data class Ready(val data: GoyoData) : Import
+
         /** Made by a newer app, which may keep things this one would lose. */
         data object TooNew : Import
         data object NotABackup : Import
@@ -28,16 +29,21 @@ object GoyoBackup {
 
     fun read(text: String): Import {
         // Some editors and file apps put a byte order mark in front, which isn't valid JSON.
-        val json = runCatching { GoyoJson.format.parseToJsonElement(text.removePrefix("\uFEFF")).jsonObject }.getOrNull()
+        val json = runCatching {
+            GoyoJson.format.parseToJsonElement(text.removePrefix("\uFEFF")).jsonObject
+        }.getOrNull()
         // Every field has a default, so any other JSON object would read as empty data and wipe the phone.
         if (json == null || !looksLikeData(json)) return Import.NotABackup
-        val version = runCatching { json.getValue("version").jsonPrimitive.intOrNull }.getOrNull() ?: return Import.NotABackup
+        val version = runCatching {
+            json.getValue("version").jsonPrimitive.intOrNull
+        }.getOrNull() ?: return Import.NotABackup
         if (version > GoyoData.VERSION) return Import.TooNew
         return runCatching { GoyoJson.decode(json) }.fold({ Import.Ready(it) }, { Import.NotABackup })
     }
 
-    private fun looksLikeData(json: JsonObject) =
-        (json["areas"] is JsonArray || json["personas"] is JsonArray) && json["tasks"] is JsonArray && json["inbox"] is JsonArray
+    private fun looksLikeData(json: JsonObject) = (json["areas"] is JsonArray || json["personas"] is JsonArray) &&
+        json["tasks"] is JsonArray &&
+        json["inbox"] is JsonArray
 
     /** "3 tasks, 1 memo, 0 appointments and 2 inbox items", without what is in the trash. */
     fun describe(data: GoyoData): String {

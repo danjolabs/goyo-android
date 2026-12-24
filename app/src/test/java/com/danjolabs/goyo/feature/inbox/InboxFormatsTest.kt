@@ -31,7 +31,12 @@ class InboxFormatsTest {
     }
 
     @Test fun shareTextAndFirstLine() {
-        val item = InboxItem(sampleId(1), "Groceries", "\nEggs, tofu\nrice", now.atZone(java.time.ZoneId.of("Asia/Seoul")))
+        val item = InboxItem(
+            sampleId(1),
+            "Groceries",
+            "\nEggs, tofu\nrice",
+            now.atZone(java.time.ZoneId.of("Asia/Seoul")),
+        )
         assertEquals("Groceries\n\n\nEggs, tofu\nrice", InboxFormats.shareText(item))
         assertEquals("Groceries", InboxFormats.shareText(item.copy(body = " ")))
         assertEquals("Eggs, tofu", InboxFormats.firstLine(item.body))
@@ -41,6 +46,11 @@ class InboxFormatsTest {
         assertEquals("Moved to Tasks", InboxFormats.moved(MoveTarget.Task))
         assertEquals("Moved to Appointments", InboxFormats.moved(MoveTarget.Appointment))
         assertEquals("Moved to Memos", InboxFormats.moved(MoveTarget.Memo))
-        assertEquals("Deleted “Groceries”", InboxFormats.deleted(InboxItem(sampleId(4), "Groceries", "", now.atZone(java.time.ZoneId.of("Asia/Seoul")))))
+        assertEquals(
+            "Deleted “Groceries”",
+            InboxFormats.deleted(
+                InboxItem(sampleId(4), "Groceries", "", now.atZone(java.time.ZoneId.of("Asia/Seoul"))),
+            ),
+        )
     }
 }

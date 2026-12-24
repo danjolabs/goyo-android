@@ -27,7 +27,17 @@ value class AreaColor(val rgb: Int) {
     internal fun shade(dark: Boolean): Color {
         val lab = color.convert(ColorSpaces.Oklab)
         val lightness = if (dark) maxOf(lab.red, DARK_MIN) else minOf(lab.red, LIGHT_MAX)
-        return if (lightness == lab.red) color else Color(lightness, lab.green, lab.blue, 1f, ColorSpaces.Oklab).convert(ColorSpaces.Srgb)
+        return if (lightness == lab.red) {
+            color
+        } else {
+            Color(
+                lightness,
+                lab.green,
+                lab.blue,
+                1f,
+                ColorSpaces.Oklab,
+            ).convert(ColorSpaces.Srgb)
+        }
     }
 
     companion object {
@@ -65,6 +75,7 @@ value class AreaColor(val rgb: Int) {
 internal object AreaColorSerializer : KSerializer<AreaColor> {
     override val descriptor = PrimitiveSerialDescriptor("goyo.AreaColor", PrimitiveKind.STRING)
     override fun serialize(encoder: Encoder, value: AreaColor) = encoder.encodeString(value.toString())
+
     /** An unreadable colour isn't worth losing the whole file over. */
     override fun deserialize(decoder: Decoder): AreaColor = AreaColor.parse(decoder.decodeString()) ?: AreaColor.Gray
 }

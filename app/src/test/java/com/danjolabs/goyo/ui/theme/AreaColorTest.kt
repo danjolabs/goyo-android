@@ -16,16 +16,23 @@ class AreaColorTest {
     }
 
     @Test fun turnsDownAnythingElse() {
-        listOf("", "#", "#12345", "blue", "256, 0, 0", "rgb(1, 2)", "#2563ebff").forEach { assertNull(it, AreaColor.parse(it)) }
+        listOf("", "#", "#12345", "blue", "256, 0, 0", "rgb(1, 2)", "#2563ebff").forEach {
+            assertNull(it, AreaColor.parse(it))
+        }
     }
 
     @Test fun anyColourStaysVisibleOnBothThemes() {
-        fun contrast(a: Color, b: Color) = (maxOf(a.luminance(), b.luminance()) + .05f) / (minOf(a.luminance(), b.luminance()) + .05f)
-        for (r in 0..255 step 51) for (g in 0..255 step 51) for (b in 0..255 step 51) {
-            val color = AreaColor(Color(r, g, b))
-            for (theme in listOf(LightGoyoColors, DarkGoyoColors)) {
-                val ratio = contrast(theme.area(color), theme.background)
-                assertTrue("$color on ${if (theme.isDark) "dark" else "light"} is $ratio:1", ratio >= 3f)
+        fun contrast(a: Color, b: Color) =
+            (maxOf(a.luminance(), b.luminance()) + .05f) / (minOf(a.luminance(), b.luminance()) + .05f)
+        for (r in 0..255 step 51) {
+            for (g in 0..255 step 51) {
+                for (b in 0..255 step 51) {
+                    val color = AreaColor(Color(r, g, b))
+                    for (theme in listOf(LightGoyoColors, DarkGoyoColors)) {
+                        val ratio = contrast(theme.area(color), theme.background)
+                        assertTrue("$color on ${if (theme.isDark) "dark" else "light"} is $ratio:1", ratio >= 3f)
+                    }
+                }
             }
         }
     }

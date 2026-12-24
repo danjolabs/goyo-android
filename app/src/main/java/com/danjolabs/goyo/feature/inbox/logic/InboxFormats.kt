@@ -37,8 +37,7 @@ internal object InboxFormats {
     fun deleted(item: InboxItem): String = "Deleted “${item.title}”"
 
     /** What Share sends: the title, then the body after a blank line. */
-    fun shareText(item: InboxItem): String =
-        if (item.body.isBlank()) item.title else "${item.title}\n\n${item.body}"
+    fun shareText(item: InboxItem): String = if (item.body.isBlank()) item.title else "${item.title}\n\n${item.body}"
 
     /** A list row's second line: the first non-blank line of the body. */
     fun firstLine(body: String): String = body.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().trim()

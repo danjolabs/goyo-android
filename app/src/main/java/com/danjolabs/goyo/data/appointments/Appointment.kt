@@ -1,4 +1,9 @@
-@file:UseSerializers(LocalDateSerializer::class, LocalTimeSerializer::class, LocalDateTimeSerializer::class, ZonedDateTimeSerializer::class)
+@file:UseSerializers(
+    LocalDateSerializer::class,
+    LocalTimeSerializer::class,
+    LocalDateTimeSerializer::class,
+    ZonedDateTimeSerializer::class,
+)
 
 package com.danjolabs.goyo.data.appointments
 
@@ -109,7 +114,9 @@ data class Appointment(
      * (the end's day only when it ends after midnight, so one ending at 00:00 doesn't reach into that day).
      */
     fun days(): List<LocalDate> {
-        val last = validEnd?.let { e -> if (e.toLocalTime() == LocalTime.MIDNIGHT) e.toLocalDate().minusDays(1) else e.toLocalDate() }
+        val last = validEnd?.let { e ->
+            if (e.toLocalTime() == LocalTime.MIDNIGHT) e.toLocalDate().minusDays(1) else e.toLocalDate()
+        }
             ?.takeIf { it > date } ?: return listOf(date)
         return generateSequence(date) { it.plusDays(1) }.takeWhile { it <= last }.toList()
     }
@@ -124,7 +131,8 @@ data class Appointment(
 
     companion object {
         /** An end is valid only with a start, and only after it (on the same day or a later one). */
-        fun isValidEnd(start: LocalDateTime?, end: LocalDateTime?): Boolean = end == null || (start != null && end.isAfter(start))
+        fun isValidEnd(start: LocalDateTime?, end: LocalDateTime?): Boolean =
+            end == null || (start != null && end.isAfter(start))
 
         /** The end a newly set start gets by default: an hour later, which may be on the next day. */
         fun defaultEnd(start: LocalDateTime): LocalDateTime = start.plusHours(1)

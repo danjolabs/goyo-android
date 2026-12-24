@@ -1,11 +1,11 @@
 package com.danjolabs.goyo.data.memos
 
-import com.danjolabs.goyo.data.samples.KO_INBOX
 import com.danjolabs.goyo.data.memos.MemoField.Group
 import com.danjolabs.goyo.data.memos.MemoField.Pair
 import com.danjolabs.goyo.data.memos.MemoLine.Check
 import com.danjolabs.goyo.data.memos.MemoLine.Gap
 import com.danjolabs.goyo.data.memos.MemoLine.Text
+import com.danjolabs.goyo.data.samples.KO_INBOX
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -65,7 +65,10 @@ class MemoParserTest {
     }
 
     @Test fun bulletedPairIsAField() {
-        assertEquals(listOf(Pair("Minji", "tea set"), Pair("Dad", "hiking socks")), fields("- Minji: tea set\n* Dad: hiking socks"))
+        assertEquals(
+            listOf(Pair("Minji", "tea set"), Pair("Dad", "hiking socks")),
+            fields("- Minji: tea set\n* Dad: hiking socks"),
+        )
     }
 
     @Test fun checkboxes() {

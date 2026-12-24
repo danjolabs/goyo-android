@@ -32,13 +32,23 @@ class MemoStore(internal val store: GoyoStore) {
     /** A memo made from [title] and [body] that isn't in the list yet: Move to's editor. */
     fun draft(title: String, body: String): Memo {
         val parsed = MemoParser.parse(body)
-        return Memo(store.nextId(), title, parsed.fields, parsed.description, lastUsedAt = store.moment(), createdAt = store.moment())
+        return Memo(
+            store.nextId(),
+            title,
+            parsed.fields,
+            parsed.description,
+            lastUsedAt = store.moment(),
+            createdAt = store.moment(),
+        )
     }
 
     /** Adds [memo] at the end of its part (pinned or not). */
     fun add(memo: Memo): Memo {
         val part = if (memo.pinned) pinned else others
-        return memo.copy(position = Positions.after(part.lastOrNull()?.position)).also { items.add(it); sort() }
+        return memo.copy(position = Positions.after(part.lastOrNull()?.position)).also {
+            items.add(it)
+            sort()
+        }
     }
 
     fun remove(id: Id) {

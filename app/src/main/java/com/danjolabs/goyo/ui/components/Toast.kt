@@ -102,7 +102,10 @@ fun BoxScope.ToastHost(toaster: Toaster, bottomOffset: Dp, modifier: Modifier = 
     LaunchedEffect(msg) {
         if (msg != null) {
             val timeout = a11y?.calculateRecommendedTimeoutMillis(
-                msg.durationMillis, containsIcons = false, containsText = true, containsControls = msg.onAction != null,
+                msg.durationMillis,
+                containsIcons = false,
+                containsText = true,
+                containsControls = msg.onAction != null,
             ) ?: msg.durationMillis
             delay(timeout)
             snapshotFlow { held }.first { !it } // not while a finger is on it
@@ -128,7 +131,10 @@ fun BoxScope.ToastHost(toaster: Toaster, bottomOffset: Dp, modifier: Modifier = 
         val dismiss = { if (toaster.current == shown) toaster.dismiss() }
         Toast(
             shown,
-            onAction = { shown.onAction?.invoke(); toaster.dismiss() },
+            onAction = {
+                shown.onAction?.invoke()
+                toaster.dismiss()
+            },
             onDismiss = dismiss,
             modifier = Modifier
                 .graphicsLayer {
@@ -176,21 +182,38 @@ fun Toast(msg: ToastMessage, onAction: () -> Unit, modifier: Modifier = Modifier
             .semantics {
                 liveRegion = LiveRegionMode.Polite
                 // The swipe, for a screen reader.
-                if (onDismiss != null) customActions = listOf(CustomAccessibilityAction("Dismiss") { onDismiss(); true })
+                if (onDismiss != null) {
+                    customActions = listOf(
+                        CustomAccessibilityAction("Dismiss") {
+                            onDismiss()
+                            true
+                        },
+                    )
+                }
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            msg.text, Modifier.weight(1f).padding(vertical = 12.dp), style = Goyo.type.label, color = c.toastFg,
-            maxLines = 2, overflow = TextOverflow.Ellipsis,
+            msg.text,
+            Modifier.weight(1f).padding(vertical = 12.dp),
+            style = Goyo.type.label,
+            color = c.toastFg,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
         if (msg.actionLabel != null) {
             Box(
-                Modifier.defaultMinSize(minHeight = GoyoDimens.targetMin).clickable(role = Role.Button, onClick = onAction)
+                Modifier.defaultMinSize(
+                    minHeight = GoyoDimens.targetMin,
+                ).clickable(role = Role.Button, onClick = onAction)
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(msg.actionLabel, style = Goyo.type.button.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = c.toastFg)
+                Text(
+                    msg.actionLabel,
+                    style = Goyo.type.button.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                    color = c.toastFg,
+                )
             }
         }
     }

@@ -32,8 +32,7 @@ object TodayCalendar {
     }
 
     /** Which row of [day]'s month grid holds [day]. */
-    fun rowOf(day: LocalDate): Int =
-        (ChronoUnit.DAYS.between(weekStart(YearMonth.from(day).atDay(1)), day) / 7).toInt()
+    fun rowOf(day: LocalDate): Int = (ChronoUnit.DAYS.between(weekStart(YearMonth.from(day).atDay(1)), day) / 7).toInt()
 
     /**
      * The day a sideways swipe on the strip lands on: a week ([month] false) or a month away, on the same weekday

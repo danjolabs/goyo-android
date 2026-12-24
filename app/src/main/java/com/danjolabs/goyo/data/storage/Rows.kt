@@ -26,7 +26,9 @@ internal data class Rows(
     fun toData(): GoyoData {
         val byTask = subtasks.groupBy { it.taskId }
         return GoyoData(
-            settings = settings.firstOrNull { it.key == DEFAULT_AREA }?.let { UserSettings(it.value) } ?: UserSettings(),
+            settings = settings.firstOrNull {
+                it.key == DEFAULT_AREA
+            }?.let { UserSettings(it.value) } ?: UserSettings(),
             areas = areas,
             // By capture time, as the list is shown: an item put back by Undo is a newer row than its neighbours.
             inbox = inbox.sortedBy { it.createdAt.toInstant() },
@@ -40,7 +42,15 @@ internal data class Rows(
 
     companion object {
         val Empty = Rows(
-            emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(),
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            emptyList(),
         )
 
         const val DEFAULT_AREA = "defaultAreaId"
@@ -52,7 +62,16 @@ internal data class Rows(
             tasks = data.tasks.map { it.toRow() },
             subtasks = data.tasks.flatMap { t ->
                 t.subtaskById.values.map {
-                    SubtaskRow(it.id, t.id, it.title, it.createdAt, it.doneAt, it.durationMinutes, it.deletedAt, it.conflictOf)
+                    SubtaskRow(
+                        it.id,
+                        t.id,
+                        it.title,
+                        it.createdAt,
+                        it.doneAt,
+                        it.durationMinutes,
+                        it.deletedAt,
+                        it.conflictOf,
+                    )
                 }
             },
             memos = data.memos,
@@ -64,7 +83,20 @@ internal data class Rows(
 }
 
 private fun Task.toRow() = TaskRow(
-    id, title, note, areaId, deadline, dueTime, deadlineZone, completedAt, archivedAt, createdAt, position, layout, deletedAt, conflictOf,
+    id,
+    title,
+    note,
+    areaId,
+    deadline,
+    dueTime,
+    deadlineZone,
+    completedAt,
+    archivedAt,
+    createdAt,
+    position,
+    layout,
+    deletedAt,
+    conflictOf,
 )
 
 private fun TaskRow.toTask(subtasks: List<SubtaskRow>) = Task(

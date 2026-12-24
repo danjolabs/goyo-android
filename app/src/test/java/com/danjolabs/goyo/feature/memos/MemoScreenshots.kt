@@ -44,13 +44,16 @@ class MemoScreenshots {
         rule.shoot("04-mobile-list-a")
     }
 
-    @Test @Config(qualifiers = PHONE_DARK) fun listADark() {
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun listADark() {
         rule.setGoyo(store, dark = true) { MemosScreen() }
         rule.shoot("04-mobile-list-a-dark")
     }
 
     @OptIn(ExperimentalRoborazziApi::class)
-    @Test fun listB() {
+    @Test
+    fun listB() {
         rule.setGoyo(store) { MemoList(onOpen = {}, onEdit = {}, initialMenuFor = sampleId(201)) }
         rule.waitForIdle()
         captureScreenRoboImage("build/screenshots/04-mobile-list-b.png")
@@ -58,7 +61,9 @@ class MemoScreenshots {
 
     @Test fun memoPageA() {
         rule.mainClock.autoAdvance = false
-        rule.setGoyo(store) { MemoScreen(bank, onBack = {}, onEdit = {}, onDeleted = {}, initialCopied = "110-123-456789") }
+        rule.setGoyo(store) {
+            MemoScreen(bank, onBack = {}, onEdit = {}, onDeleted = {}, initialCopied = "110-123-456789")
+        }
         rule.mainClock.advanceTimeBy(100)
         rule.shoot("04-mobile-memo-page-a")
     }
@@ -78,7 +83,9 @@ class MemoScreenshots {
         rule.setGoyo(store) { MemoEditScreen(bank, onCancel = {}, onSave = {}, state = state) }
         rule.onNode(hasSetTextAction() and hasText("Before transfers", substring = true)).requestFocus()
         // The caret at the end of the third line, "- [ ] OTP card in the drawer", so ☑ is on.
-        rule.runOnIdle { state.description = state.description.copy(selection = TextRange(state.description.text.length)) }
+        rule.runOnIdle {
+            state.description = state.description.copy(selection = TextRange(state.description.text.length))
+        }
         rule.shoot("04-mobile-memo-page-d")
     }
 

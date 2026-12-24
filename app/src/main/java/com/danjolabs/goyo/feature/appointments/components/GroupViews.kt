@@ -62,7 +62,10 @@ internal fun CategoryLine(group: AppointmentGroup, visits: GroupVisits) {
         CategoryDot(areaColor(store, cat))
         Text(
             listOfNotNull(cat?.name ?: NO_CATEGORY_NAME, gap).joinToString(" · "),
-            style = Goyo.type.rowMeta, color = Goyo.colors.mutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = Goyo.type.rowMeta,
+            color = Goyo.colors.mutedForeground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -72,7 +75,12 @@ internal fun CategoryLine(group: AppointmentGroup, visits: GroupVisits) {
  * "· upcoming") and past ones, newest first (`.vhist`: 92 px date column, note).
  */
 @Composable
-internal fun SummaryView(visits: GroupVisits, today: LocalDate, onSlot: (Slot) -> Unit, onVisit: (Appointment) -> Unit) {
+internal fun SummaryView(
+    visits: GroupVisits,
+    today: LocalDate,
+    onSlot: (Slot) -> Unit,
+    onVisit: (Appointment) -> Unit,
+) {
     val c = Goyo.colors
     val shape = RoundedCornerShape(14.dp)
     Row(
@@ -86,14 +94,26 @@ internal fun SummaryView(visits: GroupVisits, today: LocalDate, onSlot: (Slot) -
         val last = visits.last
         val next = visits.next
         SummaryCell(
-            "Last", last?.let { Formats.weekdayDate(it.date, today) }, last?.let { AppointmentFormats.relative(it.date, today) },
-            none = "No visits yet", action = "Add past", modifier = Modifier.weight(1f),
+            "Last",
+            last?.let {
+                Formats.weekdayDate(it.date, today)
+            },
+            last?.let { AppointmentFormats.relative(it.date, today) },
+            none = "No visits yet",
+            action = "Add past",
+            modifier = Modifier.weight(1f),
             onClick = { if (last != null) onVisit(last) else onSlot(Slot.Past) },
         )
         Box(Modifier.width(1.dp).fillMaxHeight().background(c.border))
         SummaryCell(
-            "Next", next?.let { Formats.weekdayDate(it.date, today) }, next?.let { AppointmentFormats.timeAndRelative(it, today) },
-            none = "Not scheduled", action = "Schedule", modifier = Modifier.weight(1f),
+            "Next",
+            next?.let {
+                Formats.weekdayDate(it.date, today)
+            },
+            next?.let { AppointmentFormats.timeAndRelative(it, today) },
+            none = "Not scheduled",
+            action = "Schedule",
+            modifier = Modifier.weight(1f),
             onClick = { if (next != null) onVisit(next) else onSlot(Slot.Next) },
         )
     }
@@ -128,7 +148,8 @@ private fun SummaryCell(
             date ?: none,
             style = Goyo.type.rowTitle.copy(fontWeight = if (date != null) FontWeight.SemiBold else FontWeight.Medium),
             color = if (date != null) c.foreground else c.mutedForeground,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Box(Modifier.height(17.dp), contentAlignment = Alignment.CenterStart) {
             if (date != null) {
@@ -145,7 +166,12 @@ private fun SummaryCell(
 private fun GoLine(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         GoyoIcon(GoyoIcons.Add, null, size = 14.dp, tint = Goyo.colors.foreground)
-        Text(text, style = Goyo.type.rowMeta.copy(fontWeight = FontWeight.Medium), color = Goyo.colors.foreground, maxLines = 1)
+        Text(
+            text,
+            style = Goyo.type.rowMeta.copy(fontWeight = FontWeight.Medium),
+            color = Goyo.colors.foreground,
+            maxLines = 1,
+        )
     }
 }
 
@@ -157,7 +183,8 @@ private fun HistoryRow(a: Appointment, upcoming: Boolean, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
             Text(
-                Formats.fullDate(a.date), Modifier.width(116.dp),
+                Formats.fullDate(a.date),
+                Modifier.width(116.dp),
                 style = if (upcoming) style.copy(fontWeight = FontWeight.SemiBold) else style,
                 color = if (upcoming) c.foreground else c.mutedForeground,
                 maxLines = 1,
@@ -165,7 +192,11 @@ private fun HistoryRow(a: Appointment, upcoming: Boolean, onClick: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             val text = buildAnnotatedString {
                 append(a.note)
-                if (upcoming) withStyle(SpanStyle(color = c.mutedForeground)) { append(if (a.note.isBlank()) "upcoming" else " · upcoming") }
+                if (upcoming) {
+                    withStyle(SpanStyle(color = c.mutedForeground)) {
+                        append(if (a.note.isBlank()) "upcoming" else " · upcoming")
+                    }
+                }
             }
             Text(text, Modifier.weight(1f), style = Goyo.type.label, color = c.foreground)
         }
@@ -178,15 +209,27 @@ private fun HistoryRow(a: Appointment, upcoming: Boolean, onClick: () -> Unit) {
  * filled dot), past visits below, newest first. An empty side is a dashed-dot slot that is itself the control.
  */
 @Composable
-internal fun TimelineView(visits: GroupVisits, today: LocalDate, onSlot: (Slot) -> Unit, onVisit: (Appointment) -> Unit) {
+internal fun TimelineView(
+    visits: GroupVisits,
+    today: LocalDate,
+    onSlot: (Slot) -> Unit,
+    onVisit: (Appointment) -> Unit,
+) {
     // `.vtl` pads 16; tappable items reach 8 further out (`.it.tap`), so every item gets 8 of its own.
     Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp)) {
         if (visits.upcoming.isEmpty()) {
-            TimelineItem(Dot.Ghost, onClick = { onSlot(Slot.Next) }) { SlotText("Not scheduled", "Schedule next visit") }
+            TimelineItem(Dot.Ghost, onClick = {
+                onSlot(Slot.Next)
+            }) { SlotText("Not scheduled", "Schedule next visit") }
         } else {
             visits.upcoming.asReversed().forEach { a ->
                 TimelineItem(Dot.Up, onClick = { onVisit(a) }) {
-                    VisitText(AppointmentFormats.dayTime(a, today), AppointmentFormats.relative(a.date, today), a.note, bold = true)
+                    VisitText(
+                        AppointmentFormats.dayTime(a, today),
+                        AppointmentFormats.relative(a.date, today),
+                        a.note,
+                        bold = true,
+                    )
                 }
             }
         }
@@ -197,7 +240,9 @@ internal fun TimelineView(visits: GroupVisits, today: LocalDate, onSlot: (Slot) 
             visits.past.forEachIndexed { i, a ->
                 TimelineItem(Dot.Past, onClick = { onVisit(a) }) {
                     VisitText(
-                        Formats.fullDate(a.date), if (i == 0) AppointmentFormats.relative(a.date, today) else null, a.note,
+                        Formats.fullDate(a.date),
+                        if (i == 0) AppointmentFormats.relative(a.date, today) else null,
+                        a.note,
                         bold = false,
                     )
                 }
@@ -229,15 +274,21 @@ private fun TimelineItem(dot: Dot, onClick: () -> Unit, content: @Composable () 
                 val r = (size.minDimension - stroke) / 2
                 when (dot) {
                     Dot.Up -> drawCircle(c.foreground, radius = size.minDimension / 2)
+
                     Dot.Past -> {
                         drawCircle(c.background, radius = size.minDimension / 2)
                         drawCircle(c.mutedForeground, radius = r, style = Stroke(stroke))
                     }
+
                     Dot.Ghost -> {
                         drawCircle(c.background, radius = size.minDimension / 2)
                         drawCircle(
-                            c.mutedForeground, radius = r,
-                            style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 2.dp.toPx()))),
+                            c.mutedForeground,
+                            radius = r,
+                            style = Stroke(
+                                stroke,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 2.dp.toPx())),
+                            ),
                         )
                     }
                 }
@@ -252,7 +303,11 @@ private fun TimelineItem(dot: Dot, onClick: () -> Unit, content: @Composable () 
 @Composable
 private fun VisitText(title: String, sub: String?, note: String, bold: Boolean) {
     val c = Goyo.colors
-    Text(title, style = Goyo.type.rowTitle.copy(fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Medium), color = c.foreground)
+    Text(
+        title,
+        style = Goyo.type.rowTitle.copy(fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Medium),
+        color = c.foreground,
+    )
     if (sub != null) Text(sub, style = Goyo.type.rowMeta, color = c.mutedForeground)
     if (note.isNotBlank()) Text(note, Modifier.padding(top = 2.dp), style = Goyo.type.label, color = c.foreground)
 }
@@ -275,7 +330,11 @@ private fun TodayLine(today: LocalDate) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(AppointmentFormats.todayLine(today), style = Goyo.type.section.copy(fontWeight = FontWeight.Bold), color = red)
+        Text(
+            AppointmentFormats.todayLine(today),
+            style = Goyo.type.section.copy(fontWeight = FontWeight.Bold),
+            color = red,
+        )
         Box(Modifier.weight(1f).height(1.5.dp).background(red))
     }
 }

@@ -30,7 +30,9 @@ class TaskDueEditTest {
     private fun deadline(value: String) = rule.onNode(hasText("Deadline") and hasText(value) and hasClickAction())
 
     @Test fun setDateAndTimeThenClearTheDate() {
-        rule.setGoyo(store, toaster = toaster) { TasksScreen(initialTaskId = sampleId(101)) } // Fix the bike's back brake: no deadline
+        rule.setGoyo(store, toaster = toaster) {
+            TasksScreen(initialTaskId = sampleId(101))
+        } // Fix the bike's back brake: no deadline
         deadline("No deadline").performClick()
         rule.onNodeWithText("Pick a date…").performClick()
         rule.onNodeWithText("December 15", substring = true).performClick()
@@ -54,7 +56,9 @@ class TaskDueEditTest {
     }
 
     @Test fun noTimeClearsOnlyTheTime() {
-        rule.setGoyo(store, toaster = toaster) { TasksScreen(initialTaskId = sampleId(113)) } // Send invoice to Acme: today 17:00
+        rule.setGoyo(store, toaster = toaster) {
+            TasksScreen(initialTaskId = sampleId(113))
+        } // Send invoice to Acme: today 17:00
         deadline("Dec 3rd (Thu) · 17:00").performClick()
         rule.onNodeWithText("Due time…").performClick()
         rule.onNodeWithText("No time").performClick()

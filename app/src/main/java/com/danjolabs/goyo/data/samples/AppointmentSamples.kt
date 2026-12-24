@@ -20,7 +20,9 @@ internal fun AppointmentStore.seed() {
     val now = store.moment()
     val areas = store.areas.items
     val health = areas.firstOrNull { it.name == "Health" }
-        ?: Area(sampleId(4), "Health", AreaColor.Green, now, Positions.after(areas.lastOrNull()?.position)).also { areas.add(it) }
+        ?: Area(sampleId(4), "Health", AreaColor.Green, now, Positions.after(areas.lastOrNull()?.position)).also {
+            areas.add(it)
+        }
     val personal = areas.firstOrNull { it.name == "Personal" } ?: store.areas.default
     val shift = ChronoUnit.DAYS.between(SAMPLES_TODAY, store.today())
     fun d(y: Int, m: Int, day: Int): LocalDate = LocalDate.of(y, m, day).plusDays(shift)
@@ -41,16 +43,26 @@ internal fun AppointmentStore.seed() {
     )
     sort()
     var id = 330L
-    fun a(group: Int, date: LocalDate, note: String, time: LocalTime? = null, end: LocalTime? = null) =
-        Appointment(sampleId(++id), sampleId(group), date, time, note, end?.let(date::atTime), createdAt = now).checked()
+    fun a(group: Int, date: LocalDate, note: String, time: LocalTime? = null, end: LocalTime? = null) = Appointment(
+        sampleId(++id),
+        sampleId(group),
+        date,
+        time,
+        note,
+        end?.let(date::atTime),
+        createdAt = now,
+    ).checked()
     items.addAll(
         listOf(
             a(311, d(2026, 11, 12), "Filling, lower left"),
             a(311, d(2026, 12, 15), "Scaling. Bring the insurance card.", LocalTime.of(15, 0), LocalTime.of(16, 0)),
             a(312, d(2026, 6, 4), "New glasses prescription"),
             a(
-                313, d(2026, 12, 11), "First visit. Ask about the rash on the arm.",
-                LocalTime.of(10, 30), LocalTime.of(11, 15),
+                313,
+                d(2026, 12, 11),
+                "First visit. Ask about the rash on the arm.",
+                LocalTime.of(10, 30),
+                LocalTime.of(11, 15),
             ),
             a(315, d(2026, 9, 17), "Cut and perm"),
             a(315, d(2026, 10, 29), "Cut, a bit shorter at the back"),

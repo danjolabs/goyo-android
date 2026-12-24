@@ -13,7 +13,11 @@ fun GoyoStore.addSamples() {
     val s = GoyoStore.withSamples(clock)
     val areaIds = s.areas.items.associate { p ->
         val existing = areas.items.firstOrNull { it.name == p.name }
-        p.id to (existing?.id ?: nextId().also { id -> areas.items.add(p.copy(id = id, position = Positions.after(areas.items.lastOrNull()?.position))) })
+        p.id to (
+            existing?.id ?: nextId().also { id ->
+                areas.items.add(p.copy(id = id, position = Positions.after(areas.items.lastOrNull()?.position)))
+            }
+            )
     }
     areas.ensureDefault()
     val categoryIds = s.appointments.categories.associate { c ->
@@ -22,7 +26,9 @@ fun GoyoStore.addSamples() {
     val groupIds = s.appointments.groups.associate { g ->
         g.id to appointments.addGroup(g.categoryId?.let(categoryIds::getValue), g.title).id
     }
-    s.appointments.items.forEach { a -> appointments.items.add(a.copy(id = nextId(), groupId = groupIds.getValue(a.groupId))) }
+    s.appointments.items.forEach { a ->
+        appointments.items.add(a.copy(id = nextId(), groupId = groupIds.getValue(a.groupId)))
+    }
     var position = (tasks.items + tasks.trash).maxOfOrNull { it.position }
     s.tasks.items.sortedBy { it.position }.forEach { t ->
         position = Positions.after(position)

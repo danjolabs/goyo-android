@@ -36,7 +36,9 @@ class AppointmentScreenshots {
 
     private fun page(id: Id, view: GroupView, dark: Boolean = false, menu: Boolean = false) {
         store.appointments.view = view
-        rule.setGoyo(store, dark = dark) { GroupScreen(store.appointments.group(id)!!, onBack = {}, onDeleted = {}, initialMenu = menu) }
+        rule.setGoyo(store, dark = dark) {
+            GroupScreen(store.appointments.group(id)!!, onBack = {}, onDeleted = {}, initialMenu = menu)
+        }
     }
 
     @Test fun listA() {
@@ -44,7 +46,9 @@ class AppointmentScreenshots {
         rule.shoot("05-mobile-list-a")
     }
 
-    @Test @Config(qualifiers = PHONE_DARK) fun listADark() {
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun listADark() {
         rule.setGoyo(store, dark = true) { AppointmentsScreen() }
         rule.shoot("05-mobile-list-a-dark")
     }
@@ -56,34 +60,46 @@ class AppointmentScreenshots {
     }
 
     @Test fun summaryA() = summary("a")
+
     @Test fun summaryB() = summary("b")
+
     @Test fun summaryC() = summary("c")
+
     @Test fun summaryD() = summary("d")
 
     @Test fun timelineA() = timeline("a")
+
     @Test fun timelineB() = timeline("b")
+
     @Test fun timelineC() = timeline("c")
+
     @Test fun timelineD() = timeline("d")
 
-    @Test @Config(qualifiers = PHONE_DARK) fun summaryADark() {
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun summaryADark() {
         page(sampleId(311), GroupView.Summary, dark = true)
         rule.shoot("05-mobile-summary-a-dark")
     }
 
-    @Test @Config(qualifiers = PHONE_DARK) fun timelineADark() {
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun timelineADark() {
         page(sampleId(311), GroupView.Timeline, dark = true)
         rule.shoot("05-mobile-timeline-a-dark")
     }
 
     @OptIn(ExperimentalRoborazziApi::class)
-    @Test fun menuA() {
+    @Test
+    fun menuA() {
         page(sampleId(311), GroupView.Summary, menu = true)
         rule.waitForIdle()
         captureScreenRoboImage("build/screenshots/05-mobile-menu-a.png")
     }
 
     @OptIn(ExperimentalRoborazziApi::class)
-    @Test fun menuB() {
+    @Test
+    fun menuB() {
         page(sampleId(311), GroupView.Timeline, menu = true)
         rule.waitForIdle()
         captureScreenRoboImage("build/screenshots/05-mobile-menu-b.png")

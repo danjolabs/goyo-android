@@ -30,7 +30,12 @@ internal fun TaskEditScreen(task: Task, onCancel: () -> Unit, onSave: (title: St
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     val leave = { if (changed) confirmDiscard = true else onCancel() }
     BackHandler(onBack = leave)
-    if (confirmDiscard) DiscardChangesDialog(onDiscard = { confirmDiscard = false; onCancel() }, onKeepEditing = { confirmDiscard = false })
+    if (confirmDiscard) {
+        DiscardChangesDialog(onDiscard = {
+            confirmDiscard = false
+            onCancel()
+        }, onKeepEditing = { confirmDiscard = false })
+    }
     PageScaffold(
         header = { BackHeader(leave, title = "Edit") },
         bottomBar = {
@@ -44,8 +49,11 @@ internal fun TaskEditScreen(task: Task, onCancel: () -> Unit, onSave: (title: St
         toastOffset = 88.dp,
     ) {
         TitleBodyEditor(
-            title = title, onTitleChange = { title = it },
-            body = description, onBodyChange = { description = it }, bodyMaxLength = TASK_DESCRIPTION_MAX_LENGTH,
+            title = title,
+            onTitleChange = { title = it },
+            body = description,
+            onBodyChange = { description = it },
+            bodyMaxLength = TASK_DESCRIPTION_MAX_LENGTH,
             modifier = Modifier.weight(1f),
             bodyPlaceholder = "Description",
         )

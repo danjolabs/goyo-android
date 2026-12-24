@@ -31,7 +31,9 @@ import java.time.ZoneOffset
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DeadlineDialog(initial: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
-    val state = rememberDatePickerState(initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+    )
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -59,7 +61,9 @@ internal fun DueTimeDialog(initial: LocalTime?, onPick: (LocalTime?) -> Unit, on
         onDismissRequest = onDismiss,
         title = { Text("Due time", style = Goyo.type.backTitle) },
         text = { TimePicker(state) },
-        confirmButton = { DialogButton("OK", ButtonVariant.Primary) { onPick(LocalTime.of(state.hour, state.minute)) } },
+        confirmButton = {
+            DialogButton("OK", ButtonVariant.Primary) { onPick(LocalTime.of(state.hour, state.minute)) }
+        },
         dismissButton = { DialogButton("No time", ButtonVariant.Ghost) { onPick(null) } },
         containerColor = Goyo.colors.card,
         shape = RoundedCornerShape(GoyoDimens.radiusXl),

@@ -90,8 +90,14 @@ fun TasksScreen(
     var openId by rememberSaveable { mutableStateOf(initialTaskId) }
     LaunchedEffect(nav.request) {
         when (val r = nav.request) {
-            is OpenRequest.Task -> { openId = r.id; nav.request = null }
-            OpenRequest.ArchivedTasks -> openId = null // the list below switches tabs and clears the request
+            is OpenRequest.Task -> {
+                openId = r.id
+                nav.request = null
+            }
+
+            OpenRequest.ArchivedTasks -> openId = null
+
+            // the list below switches tabs and clears the request
             else -> Unit
         }
     }
@@ -140,7 +146,10 @@ private fun TaskListScreen(
         // Into the area the list is filtered to, so the new task stays in view; All adds to the default.
         store.tasks.add(title, deadline = if (tab == TaskTab.Due) today else null, areaId = areaId)
     }
-    LaunchedEffect(tab) { add.cancel(); selection.clear() }
+    LaunchedEffect(tab) {
+        add.cancel()
+        selection.clear()
+    }
     val selecting = selection.active
     BackHandler(selecting) { selection.clear() }
     LaunchedEffect(selecting) { if (selecting) add.cancel() }
@@ -160,7 +169,9 @@ private fun TaskListScreen(
         header = {
             if (selecting) {
                 val groups = TaskLists.groups(store.tasks.items, tab, sort, areaId, today)
-                SelectionHeader(selection.count, selection::clear, { selection.selectAll(groups.flatMap { g -> g.tasks.map { it.id } }) })
+                SelectionHeader(selection.count, selection::clear, {
+                    selection.selectAll(groups.flatMap { g -> g.tasks.map { it.id } })
+                })
             } else {
                 PageHeader("Tasks")
             }
@@ -221,22 +232,34 @@ private fun TaskTabPage(
     val drag = remember(listState) { ListDrag(listState) }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val dragKeys by rememberUpdatedState(groups.flatMap { g -> g.tasks.map { it.id to TaskLists.dragKey(tab, sort) } }.toMap())
+    val dragKeys by rememberUpdatedState(
+        groups.flatMap { g ->
+            g.tasks.map { it.id to TaskLists.dragKey(tab, sort) }
+        }.toMap(),
+    )
 
     val addLabel = if (tab == TaskTab.Due) "Add task due today" else "Add task"
 
     AddRowList(
-        addLabel, add, listState, Modifier.fillMaxSize(),
-        showAddRow = tab.adds && !selecting, animateAddRow = true,
+        addLabel,
+        add,
+        listState,
+        Modifier.fillMaxSize(),
+        showAddRow = tab.adds && !selecting,
+        animateAddRow = true,
         bottomPadding = FabClearance,
         empty = if (groups.all { it.tasks.isEmpty() } && !add.editing) {
             {
                 EmptyListMessage(
-                    "No tasks in ${tab.label}", R.drawable.empty_tasks, barsAbove = TaskFilterBarHeight + TaskTabRowHeight,
+                    "No tasks in ${tab.label}",
+                    R.drawable.empty_tasks,
+                    barsAbove = TaskFilterBarHeight + TaskTabRowHeight,
                     action = if (tab.adds) ({ AddButton(addLabel, add) }) else null,
                 )
             }
-        } else null,
+        } else {
+            null
+        },
     ) {
         groups.forEach { group ->
             if (group.label != null) {
@@ -261,27 +284,37 @@ private fun TaskTabPage(
                     } else {
                         Modifier.animateItem()
                     },
-                    gesture = if (key == null) Modifier else Modifier.moveActions(
-                        up = neighbours(group.tasks.map { it.id }, task.id) { dragKeys[it] }.first?.let { prev -> { store.tasks.reorder(task.id, prev) } },
-                        down = neighbours(group.tasks.map { it.id }, task.id) { dragKeys[it] }.second?.let { next -> { store.tasks.reorder(task.id, next) } },
-                    ).pointerInput(task.id, key) {
-                        detectLongPressDrag(
-                            onStart = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                drag.start(task.id, key)
-                            },
-                            onDrag = { _, d ->
-                                drag.drag(d.y, { dragKeys[it] }) { from, to ->
-                                    val first = listState.firstVisibleItemIndex
-                                    val firstOffset = listState.firstVisibleItemScrollOffset
-                                    store.tasks.reorder(from, to)
-                                    // Keep the list still when the first visible row is the one that moved.
-                                    scope.launch { listState.scrollToItem(first, firstOffset) }
-                                }
-                            },
-                            onEnd = { drag.end() },
-                            onRelease = { selection.toggle(task.id) },
-                        )
+                    gesture = if (key == null) {
+                        Modifier
+                    } else {
+                        Modifier.moveActions(
+                            up = neighbours(
+                                group.tasks.map { it.id },
+                                task.id,
+                            ) { dragKeys[it] }.first?.let { prev -> { store.tasks.reorder(task.id, prev) } },
+                            down = neighbours(
+                                group.tasks.map { it.id },
+                                task.id,
+                            ) { dragKeys[it] }.second?.let { next -> { store.tasks.reorder(task.id, next) } },
+                        ).pointerInput(task.id, key) {
+                            detectLongPressDrag(
+                                onStart = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    drag.start(task.id, key)
+                                },
+                                onDrag = { _, d ->
+                                    drag.drag(d.y, { dragKeys[it] }) { from, to ->
+                                        val first = listState.firstVisibleItemIndex
+                                        val firstOffset = listState.firstVisibleItemScrollOffset
+                                        store.tasks.reorder(from, to)
+                                        // Keep the list still when the first visible row is the one that moved.
+                                        scope.launch { listState.scrollToItem(first, firstOffset) }
+                                    }
+                                },
+                                onEnd = { drag.end() },
+                                onRelease = { selection.toggle(task.id) },
+                            )
+                        }
                     },
                 )
             }
@@ -307,8 +340,16 @@ private fun TaskListRow(
     val meta = buildList {
         task.progress?.let { add(MetaPart(it)) }
         val deadline = task.deadline
-        if (tab == TaskTab.Due && deadline != null && deadline < today) add(MetaPart(TaskLists.lateText(deadline, today), late = true))
-        if (tab == TaskTab.Archived) task.archivedAt?.let { add(MetaPart(TaskLists.archivedText(it.toLocalDateTime(), today))) }
+        if (tab == TaskTab.Due && deadline != null && deadline < today) {
+            add(
+                MetaPart(TaskLists.lateText(deadline, today), late = true),
+            )
+        }
+        if (tab == TaskTab.Archived) {
+            task.archivedAt?.let {
+                add(MetaPart(TaskLists.archivedText(it.toLocalDateTime(), today)))
+            }
+        }
     }
     val kind = when (tab) {
         TaskTab.Done -> TaskRowKind.Done
@@ -323,14 +364,17 @@ private fun TaskListRow(
         onClick = onOpen,
         onCheck = when {
             picked != null -> onOpen
+
             else -> when (tab) {
-            TaskTab.Archived -> null
-            TaskTab.Done -> {
-                { toaster.show("Reopened “${task.title}”", store.tasks.setCompleted(task.id, false)) }
-            }
-            else -> {
-                { toaster.show("Completed “${task.title}”", store.tasks.setCompleted(task.id, true)) }
-            }
+                TaskTab.Archived -> null
+
+                TaskTab.Done -> {
+                    { toaster.show("Reopened “${task.title}”", store.tasks.setCompleted(task.id, false)) }
+                }
+
+                else -> {
+                    { toaster.show("Completed “${task.title}”", store.tasks.setCompleted(task.id, true)) }
+                }
             }
         },
         picked = picked,
@@ -340,9 +384,15 @@ private fun TaskListRow(
         lifted = lifted,
         end = when (tab) {
             TaskTab.Done -> task.completedAt?.let { at -> { RowEndTime(TaskLists.time(at.toLocalDateTime())) } }
+
             TaskTab.Archived -> {
-                { PillButton("Restore", GoyoIcons.Restore) { toaster.show("Restored “${task.title}”", store.tasks.restore(task.id)) } }
+                {
+                    PillButton("Restore", GoyoIcons.Restore) {
+                        toaster.show("Restored “${task.title}”", store.tasks.restore(task.id))
+                    }
+                }
             }
+
             else -> null
         },
     )

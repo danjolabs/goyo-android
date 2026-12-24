@@ -194,7 +194,10 @@ class AppointmentModelTest {
         // An end on a later day says how many days later.
         val overnight = a.copy(time = LocalTime.of(23, 0), endAt = LocalDateTime.of(2026, 12, 16, 1, 0))
         assertEquals("23:00–01:00 +1d", AppointmentFormats.time(overnight))
-        assertEquals("23:00–09:00 +2d", AppointmentFormats.time(overnight.copy(endAt = LocalDateTime.of(2026, 12, 17, 9, 0))))
+        assertEquals(
+            "23:00–09:00 +2d",
+            AppointmentFormats.time(overnight.copy(endAt = LocalDateTime.of(2026, 12, 17, 9, 0))),
+        )
     }
 
     @Test fun visitMovesFromNextToLastByItself() {
@@ -333,6 +336,12 @@ class AppointmentModelTest {
         assertEquals(3, appts.categories.map { it.position }.toSet().size)
     }
 
-    private fun visitOn(date: LocalDate, time: LocalTime? = null, endAt: LocalDateTime? = null) =
-        Appointment(sampleId(1), sampleId(1), date, time, endAt = endAt, createdAt = java.time.ZonedDateTime.parse("2026-12-01T09:00+09:00[Asia/Seoul]"))
+    private fun visitOn(date: LocalDate, time: LocalTime? = null, endAt: LocalDateTime? = null) = Appointment(
+        sampleId(1),
+        sampleId(1),
+        date,
+        time,
+        endAt = endAt,
+        createdAt = java.time.ZonedDateTime.parse("2026-12-01T09:00+09:00[Asia/Seoul]"),
+    )
 }

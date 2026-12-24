@@ -48,7 +48,10 @@ internal fun InboxWidgetContent(store: GoyoStore) {
                 items(rows, itemId = { it.id.hashCode().toLong() }) { item ->
                     WidgetRow(
                         title = item.title,
-                        detail = listOf(Formats.listTime(item.createdAt.toLocalDateTime(), store.now()), InboxFormats.firstLine(item.body))
+                        detail = listOf(
+                            Formats.listTime(item.createdAt.toLocalDateTime(), store.now()),
+                            InboxFormats.firstLine(item.body),
+                        )
                             .filter { it.isNotEmpty() }.joinToString(" · "),
                         onClick = context.open(DeepLink(Destination.Inbox, OpenRequest.InboxItem(item.id))),
                     )

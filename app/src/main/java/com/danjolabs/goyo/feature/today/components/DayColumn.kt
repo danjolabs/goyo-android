@@ -197,11 +197,7 @@ private fun stripLabelStyle() = Goyo.type.caption.copy(fontSize = 10.sp, lineHei
  * ("All-da / y").
  */
 @Composable
-private fun Strip(
-    label: String,
-    gutter: Dp,
-    content: @Composable RowScope.() -> Unit,
-) {
+private fun Strip(label: String, gutter: Dp, content: @Composable RowScope.() -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -228,7 +224,12 @@ private fun Strip(
  * [GoyoDimens.targetMin] square, reaching above and below its 24 dp row so the strip keeps its height.
  */
 @Composable
-private fun DueLine(untimed: List<Task>, onOpenTask: (Id) -> Unit, onShowAll: () -> Unit, modifier: Modifier = Modifier) {
+private fun DueLine(
+    untimed: List<Task>,
+    onOpenTask: (Id) -> Unit,
+    onShowAll: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val first = untimed.firstOrNull() ?: return
     val more = untimed.size - 1
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -342,7 +343,9 @@ private fun HourGrid(
                 grid.blocks.forEach { (s, inHalf) ->
                     // Between the full width (tasks hidden) and the left half (shown), as far as the tasks are shown.
                     TimedAppointment(
-                        s, hourDp, BLOCK_START,
+                        s,
+                        hourDp,
+                        BLOCK_START,
                         areaWidth = blockWidth(maxWidth, if (inHalf) tasksShown else 0f),
                         // The text is laid out for where the block comes to rest, so it doesn't change from frame to
                         // frame while the carousel moves.
@@ -356,7 +359,9 @@ private fun HourGrid(
                     val half = lerp(maxWidth, maxWidth / 2, tasksShown)
                     grid.tasks.forEach { (t, inHalf, drop) ->
                         if (inHalf) {
-                            TimedTask(t, hourDp, half, maxWidth - half, drop.dp, tasksShown, onClick = { onOpenTask(t.id) })
+                            TimedTask(t, hourDp, half, maxWidth - half, drop.dp, tasksShown, onClick = {
+                                onOpenTask(t.id)
+                            })
                         } else {
                             TimedTask(t, hourDp, 0.dp, maxWidth, drop.dp, tasksShown, onClick = { onOpenTask(t.id) })
                         }

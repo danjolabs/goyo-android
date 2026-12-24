@@ -43,9 +43,14 @@ class AppointmentStore(internal val store: GoyoStore) {
     /** The group's visits split into upcoming and past at the store's now. */
     fun visits(groupId: Id): GroupVisits = GroupVisits.of(items.filter { it.groupId == groupId }, store.now())
 
-    fun addCategory(name: String, areaId: Id): AppointmentCategory =
-        AppointmentCategory(store.nextId(), name, areaId, Positions.after(categories.lastOrNull()?.position), store.moment())
-            .also { categories.add(it) }
+    fun addCategory(name: String, areaId: Id): AppointmentCategory = AppointmentCategory(
+        store.nextId(),
+        name,
+        areaId,
+        Positions.after(categories.lastOrNull()?.position),
+        store.moment(),
+    )
+        .also { categories.add(it) }
 
     /** The position after every group in [categoryId]. */
     private fun lastIn(categoryId: Id?): String = Positions.after(groupsIn(categoryId).maxOfOrNull { it.position })
@@ -75,12 +80,19 @@ class AppointmentStore(internal val store: GoyoStore) {
         val moved = groups.filter { it.categoryId == id }
         moved.forEach { g -> groups[groups.indexOf(g)] = g.copy(categoryId = null, position = lastIn(null)) }
         sort()
-        val undoCategory = categories.trashWithUndo(trashedCategories, store.deleteMoment(), ::markCategory) { it.id == id }
+        val undoCategory = categories.trashWithUndo(trashedCategories, store.deleteMoment(), ::markCategory) {
+            it.id == id
+        }
         return {
             undoCategory()
             moved.forEach { g ->
                 val i = groups.indexOfFirst { it.id == g.id }
-                if (i >= 0 && groups[i].categoryId == null) groups[i] = groups[i].copy(categoryId = id, position = g.position)
+                if (i >= 0 && groups[i].categoryId == null) {
+                    groups[i] = groups[i].copy(
+                        categoryId = id,
+                        position = g.position,
+                    )
+                }
             }
             sort()
         }
@@ -95,13 +107,21 @@ class AppointmentStore(internal val store: GoyoStore) {
         val i = groups.indexOfFirst { it.id == id }
         if (i < 0) return
         val g = groups[i]
-        groups[i] = if (g.categoryId == categoryId) g.copy(title = title) else g.copy(title = title, categoryId = categoryId, position = lastIn(categoryId))
+        groups[i] = if (g.categoryId == categoryId) {
+            g.copy(
+                title = title,
+            )
+        } else {
+            g.copy(title = title, categoryId = categoryId, position = lastIn(categoryId))
+        }
         sort()
     }
 
     /** Moves the category to [targetId]'s place: above it when moving up, below it when moving down. */
     fun reorderCategory(id: Id, targetId: Id) {
-        categories.moveTo(categories.toList(), id, targetId, { it.id }, { it.position }) { c, p -> c.copy(position = p) }
+        categories.moveTo(categories.toList(), id, targetId, {
+            it.id
+        }, { it.position }) { c, p -> c.copy(position = p) }
         sort()
     }
 
@@ -119,9 +139,15 @@ class AppointmentStore(internal val store: GoyoStore) {
     /** Keeps [categories] and [groups] in position order (groups by category, then position). */
     internal fun sort() {
         val cats = categories.sortedBy { it.position }
-        if (cats != categories.toList()) { categories.clear(); categories.addAll(cats) }
+        if (cats != categories.toList()) {
+            categories.clear()
+            categories.addAll(cats)
+        }
         val gs = groups.sortedBy { it.position }
-        if (gs != groups.toList()) { groups.clear(); groups.addAll(gs) }
+        if (gs != groups.toList()) {
+            groups.clear()
+            groups.addAll(gs)
+        }
     }
 
     /**
@@ -132,7 +158,10 @@ class AppointmentStore(internal val store: GoyoStore) {
         val at = store.deleteMoment()
         val undoGroup = groups.trashWithUndo(trashedGroups, at, ::markGroup) { it.id == id }
         val undoItems = items.trashWithUndo(trashedItems, at, ::markVisit) { it.groupId == id }
-        return { undoGroup(); undoItems() }
+        return {
+            undoGroup()
+            undoItems()
+        }
     }
 
     /** A new visit. An [end] that isn't after the start (or comes without a [time]) is dropped. */
@@ -142,10 +171,14 @@ class AppointmentStore(internal val store: GoyoStore) {
         time: LocalTime? = null,
         note: String = "",
         end: LocalDateTime? = null,
-    ): Appointment = Appointment(store.nextId(), groupId, date, time, note, end, createdAt = store.moment()).checked().also { items.add(it) }
+    ): Appointment =
+        Appointment(store.nextId(), groupId, date, time, note, end, createdAt = store.moment()).checked().also {
+            items.add(it)
+        }
 
     /** Without an invalid end, and with a zone only when there is a time for it. */
-    internal fun Appointment.checked() = withValidEnd().copy(zone = if (time == null) null else zone ?: store.clock.zone.id)
+    internal fun Appointment.checked() =
+        withValidEnd().copy(zone = if (time == null) null else zone ?: store.clock.zone.id)
 
     /** Saves [a] over the visit with its id; an invalid end is dropped, as in [addVisit]. */
     fun updateVisit(a: Appointment) {
@@ -154,7 +187,8 @@ class AppointmentStore(internal val store: GoyoStore) {
     }
 
     /** Moves the appointment to the trash and returns the undo. */
-    fun deleteVisit(id: Id): () -> Unit = items.trashWithUndo(trashedItems, store.deleteMoment(), ::markVisit) { it.id == id }
+    fun deleteVisit(id: Id): () -> Unit =
+        items.trashWithUndo(trashedItems, store.deleteMoment(), ::markVisit) { it.id == id }
 
     /** Trash → Restore a category. Groups it had when deleted stay in no category, unless its undo ran. */
     fun restoreCategory(id: Id?) {
@@ -190,7 +224,12 @@ class AppointmentStore(internal val store: GoyoStore) {
         val i = groups.indexOfFirst { it.id == groupId }
         if (i < 0) return
         val g = groups[i]
-        if (g.categoryId != null && category(g.categoryId) == null) groups[i] = g.copy(categoryId = null, position = lastIn(null))
+        if (g.categoryId != null && category(
+                g.categoryId,
+            ) == null
+        ) {
+            groups[i] = g.copy(categoryId = null, position = lastIn(null))
+        }
     }
 
     /** Trash → Delete forever: a category. */

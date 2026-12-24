@@ -55,8 +55,9 @@ internal data class Hsv(val hue: Float, val saturation: Float, val value: Float)
     val color: AreaColor get() = AreaColor(Color.hsv(hue, saturation, value))
 
     companion object {
-        fun of(color: AreaColor): Hsv =
-            FloatArray(3).also { android.graphics.Color.colorToHSV(0xFF000000.toInt() or color.rgb, it) }.let { Hsv(it[0], it[1], it[2]) }
+        fun of(color: AreaColor): Hsv = FloatArray(3).also {
+            android.graphics.Color.colorToHSV(0xFF000000.toInt() or color.rgb, it)
+        }.let { Hsv(it[0], it[1], it[2]) }
     }
 }
 
@@ -97,7 +98,10 @@ internal fun ColorPicker(code: String, onCode: (String) -> Unit, modifier: Modif
                 },
         ) {
             val corner = CornerRadius(GoyoDimens.radius.toPx())
-            drawRoundRect(Brush.horizontalGradient(listOf(Color.White, Color.hsv(hsv.hue, 1f, 1f))), cornerRadius = corner)
+            drawRoundRect(
+                Brush.horizontalGradient(listOf(Color.White, Color.hsv(hsv.hue, 1f, 1f))),
+                cornerRadius = corner,
+            )
             drawRoundRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)), cornerRadius = corner)
             thumb(Offset(hsv.saturation * size.width, (1 - hsv.value) * size.height), hsv.color.color)
         }
@@ -106,32 +110,52 @@ internal fun ColorPicker(code: String, onCode: (String) -> Unit, modifier: Modif
                 .semantics {
                     contentDescription = "Hue"
                     progressBarRangeInfo = ProgressBarRangeInfo(hsv.hue, 0f..360f)
-                    setProgress { onPick(current.copy(hue = it.coerceIn(0f, 360f))); true }
+                    setProgress {
+                        onPick(current.copy(hue = it.coerceIn(0f, 360f)))
+                        true
+                    }
                 }
                 .pointerInput(Unit) { trackFinger { p -> onPick(current.copy(hue = p.x * 360)) } },
         ) {
             val bar = 16.dp.toPx()
             drawRoundRect(
                 Brush.horizontalGradient((0..6).map { Color.hsv(it * 60f, 1f, 1f) }),
-                topLeft = Offset(0f, (size.height - bar) / 2), size = Size(size.width, bar), cornerRadius = CornerRadius(bar / 2),
+                topLeft = Offset(0f, (size.height - bar) / 2),
+                size = Size(size.width, bar),
+                cornerRadius = CornerRadius(bar / 2),
             )
             thumb(Offset(hsv.hue / 360 * size.width, size.height / 2), Color.hsv(hsv.hue, 1f, 1f))
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(GoyoDimens.radius)).background(hsv.color.color).border(1.dp, c.border, RoundedCornerShape(GoyoDimens.radius)))
+            Box(
+                Modifier.size(
+                    40.dp,
+                ).clip(
+                    RoundedCornerShape(GoyoDimens.radius),
+                ).background(hsv.color.color).border(1.dp, c.border, RoundedCornerShape(GoyoDimens.radius)),
+            )
             GoyoTextField(
-                code, onCode,
+                code,
+                onCode,
                 Modifier.weight(1f).semantics {
                     contentDescription = "Colour code"
                     if (color == null) error(BAD_CODE)
                 },
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                ),
                 maxLength = 32,
             )
         }
         Text(
-            if (color != null) "Hex or RGB. Drawn a little darker or lighter where it would be hard to see." else BAD_CODE,
-            style = Goyo.type.caption, color = if (color != null) c.mutedForeground else c.destructive,
+            if (color != null) {
+                "Hex or RGB. Drawn a little darker or lighter where it would be hard to see."
+            } else {
+                BAD_CODE
+            },
+            style = Goyo.type.caption,
+            color = if (color != null) c.mutedForeground else c.destructive,
         )
     }
 }
@@ -164,15 +188,17 @@ private fun DrawScope.thumb(at: Offset, color: Color) {
  * Reports the finger from the first touch until it lifts, as a fraction of the size held to 0–1. The events are
  * consumed, so the dialog doesn't scroll under the finger.
  */
-private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.trackFinger(onMove: (Offset) -> Unit) = awaitEachGesture {
-    fun report(p: Offset) = onMove(Offset((p.x / size.width).coerceIn(0f, 1f), (p.y / size.height).coerceIn(0f, 1f)))
-    val down = awaitFirstDown()
-    down.consume()
-    report(down.position)
-    while (true) {
-        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-        change.consume()
-        if (!change.pressed) break
-        report(change.position)
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.trackFinger(onMove: (Offset) -> Unit) =
+    awaitEachGesture {
+        fun report(p: Offset) =
+            onMove(Offset((p.x / size.width).coerceIn(0f, 1f), (p.y / size.height).coerceIn(0f, 1f)))
+        val down = awaitFirstDown()
+        down.consume()
+        report(down.position)
+        while (true) {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+            change.consume()
+            if (!change.pressed) break
+            report(change.position)
+        }
     }
-}

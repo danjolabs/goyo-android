@@ -60,36 +60,54 @@ internal fun TaskMeta(task: Task, menu: String?, onMenu: (String?) -> Unit) {
     }
     fun pick(day: LocalDate?) {
         val undo = store.tasks.setDeadline(task.id, day)
-        toaster.show(if (day == null) "Deadline cleared" else "Due ${TaskLists.dueDayLabel(day, today).substringBefore(" · ")}", undo)
+        toaster.show(
+            if (day == null) "Deadline cleared" else "Due ${TaskLists.dueDayLabel(day, today).substringBefore(" · ")}",
+            undo,
+        )
     }
     Box {
         MetaRow(
-            "Deadline", TaskFormats.deadline(task.deadline, task.dueTime, today), { onMenu("deadline") },
+            "Deadline",
+            TaskFormats.deadline(task.deadline, task.dueTime, today),
+            { onMenu("deadline") },
             trailing = task.deadline?.takeIf { task.completedAt == null }?.let { TaskFormats.relative(it, today) },
             late = task.deadline != null && task.deadline < today && task.completedAt == null,
         )
         GoyoMenu(menu == "deadline", { onMenu(null) }, offset = DpOffset(META_VALUE_START, (-4).dp)) {
             val options = listOf("Today" to today, "Tomorrow" to today.plusDays(1), "In a week" to today.plusDays(7))
             options.forEach { (label, day) ->
-                GoyoMenuItem(label, { onMenu(null); pick(day) }, selected = task.deadline == day)
+                GoyoMenuItem(label, {
+                    onMenu(null)
+                    pick(day)
+                }, selected = task.deadline == day)
             }
             GoyoMenuItem(
-                "Pick a date…", { onMenu("deadline-date") },
+                "Pick a date…",
+                { onMenu("deadline-date") },
                 selected = task.deadline != null && options.none { it.second == task.deadline },
             )
             // The due time is only meaningful on a deadline day, so it is offered only with one.
             if (task.deadline != null) {
                 GoyoMenuDivider()
                 GoyoMenuItem(
-                    "Due time…", { onMenu("deadline-time") }, icon = GoyoIcons.Time,
+                    "Due time…",
+                    { onMenu("deadline-time") },
+                    icon = GoyoIcons.Time,
                     trailing = task.dueTime?.let(TaskLists::time) ?: "Any time",
                 )
             }
             GoyoMenuDivider()
-            GoyoMenuItem("No deadline", { onMenu(null); pick(null) }, selected = task.deadline == null)
+            GoyoMenuItem("No deadline", {
+                onMenu(null)
+                pick(null)
+            }, selected = task.deadline == null)
         }
         when (menu) {
-            "deadline-date" -> DeadlineDialog(task.deadline ?: today, onPick = { onMenu(null); pick(it) }, onDismiss = { onMenu(null) })
+            "deadline-date" -> DeadlineDialog(task.deadline ?: today, onPick = {
+                onMenu(null)
+                pick(it)
+            }, onDismiss = { onMenu(null) })
+
             "deadline-time" -> DueTimeDialog(
                 task.dueTime,
                 onPick = { time ->
@@ -137,9 +155,21 @@ private fun MetaRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 leading?.invoke()
-                Text(value, Modifier.weight(1f, fill = false), style = Goyo.type.label, color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    value,
+                    Modifier.weight(1f, fill = false),
+                    style = Goyo.type.label,
+                    color = c.foreground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (trailing != null) {
-                    Text(trailing, style = Goyo.type.rowMeta, color = if (late) c.destructive else c.mutedForeground, maxLines = 1)
+                    Text(
+                        trailing,
+                        style = Goyo.type.rowMeta,
+                        color = if (late) c.destructive else c.mutedForeground,
+                        maxLines = 1,
+                    )
                 }
             }
             GoyoIcon(GoyoIcons.Expand, null, size = 18.dp, tint = c.mutedForeground)

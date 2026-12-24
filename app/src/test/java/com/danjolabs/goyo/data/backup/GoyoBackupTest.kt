@@ -40,10 +40,19 @@ class GoyoBackupTest {
     }
 
     @Test fun otherFilesAreTurnedDownInsteadOfReadAsEmpty() {
-        listOf("", "not json", "[]", "{}", """{"version": 9}""", """{"version": "x", "areas": [], "tasks": [], "inbox": []}""",
-            """{"version": 9, "areas": [{"id": 1}], "tasks": [], "inbox": []}""")
+        listOf(
+            "",
+            "not json",
+            "[]",
+            "{}",
+            """{"version": 9}""",
+            """{"version": "x", "areas": [], "tasks": [], "inbox": []}""",
+            """{"version": 9, "areas": [{"id": 1}], "tasks": [], "inbox": []}""",
+        )
             .forEach { assertEquals(it, GoyoBackup.Import.NotABackup, GoyoBackup.read(it)) }
-        val newer = GoyoBackup.export(GoyoStore.empty().toData()).replace("\"version\": ${GoyoData.VERSION}", "\"version\": ${GoyoData.VERSION + 1}")
+        val newer = GoyoBackup.export(
+            GoyoStore.empty().toData(),
+        ).replace("\"version\": ${GoyoData.VERSION}", "\"version\": ${GoyoData.VERSION + 1}")
         assertEquals(GoyoBackup.Import.TooNew, GoyoBackup.read(newer))
     }
 

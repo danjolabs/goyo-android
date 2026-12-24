@@ -32,15 +32,20 @@ object TodayTasks {
 
     /** The carousel's Tasks page for [day]. Overdue is today's only: most late first, then the custom order. */
     fun page(tasks: List<Task>, day: LocalDate, today: LocalDate): TodayTaskPage {
-        val overdue = if (day != today) emptyList() else tasks
-            .filter { it.state(today) == TaskState.Backlog }
-            .sortedWith(compareBy<Task> { it.deadline }.thenBy { it.position })
+        val overdue = if (day != today) {
+            emptyList()
+        } else {
+            tasks
+                .filter { it.state(today) == TaskState.Backlog }
+                .sortedWith(compareBy<Task> { it.deadline }.thenBy { it.position })
+        }
         return TodayTaskPage(overdue, dueOn(tasks, day).sortedWith(dueOrder))
     }
 
     /** Tasks due at a time on [day], for the hour grid, by time. */
-    fun timed(tasks: List<Task>, day: LocalDate): List<Task> =
-        dueOn(tasks, day).filter { it.dueTime != null }.sortedWith(compareBy<Task> { it.dueTime }.thenBy { it.position })
+    fun timed(tasks: List<Task>, day: LocalDate): List<Task> = dueOn(tasks, day).filter {
+        it.dueTime != null
+    }.sortedWith(compareBy<Task> { it.dueTime }.thenBy { it.position })
 
     /** Tasks due on [day] with no time, for the Due strip at the foot of the day column. */
     fun untimed(tasks: List<Task>, day: LocalDate): List<Task> =

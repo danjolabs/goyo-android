@@ -88,8 +88,19 @@ internal fun CategoryHeader(
         ) {
             CategoryDot(color)
             // Name and count take the room left; a long name ellipsizes rather than pushing ⋮ and + off the row.
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(name, Modifier.weight(1f, fill = false), style = style, color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(
+                Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    name,
+                    Modifier.weight(1f, fill = false),
+                    style = style,
+                    color = c.foreground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text("$count", style = style.copy(fontWeight = FontWeight.Medium), color = c.mutedForeground)
             }
             // + then ⋮, side by side with no gap: ⋮ sits at the row's edge, as an overflow menu does elsewhere.
@@ -130,11 +141,20 @@ internal fun CategoryMenu(
     GoyoMenu(expanded, onDismiss) {
         GoyoMenuGroup("Area")
         store.areas.items.forEach { p ->
-            GoyoMenuItem(p.name, { onDismiss(); store.appointments.setCategoryArea(cat.id, p.id) }, selected = p.id == cat.areaId)
+            GoyoMenuItem(p.name, {
+                onDismiss()
+                store.appointments.setCategoryArea(cat.id, p.id)
+            }, selected = p.id == cat.areaId)
         }
         GoyoMenuDivider()
-        GoyoMenuItem("Rename category", { onDismiss(); onRename() }, icon = GoyoIcons.Edit)
-        GoyoMenuItem("Delete", { onDismiss(); onDelete() }, icon = GoyoIcons.Delete, danger = true)
+        GoyoMenuItem("Rename category", {
+            onDismiss()
+            onRename()
+        }, icon = GoyoIcons.Edit)
+        GoyoMenuItem("Delete", {
+            onDismiss()
+            onDelete()
+        }, icon = GoyoIcons.Delete, danger = true)
     }
 }
 
@@ -164,13 +184,42 @@ internal fun GroupRow(
     ) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(group.title, Modifier.weight(1f), style = Goyo.type.rowTitle, color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    group.title,
+                    Modifier.weight(1f),
+                    style = Goyo.type.rowTitle,
+                    color = c.foreground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 GoyoIcon(GoyoIcons.Next, null, size = 16.dp, tint = c.mutedForeground)
             }
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                VisitColumn("Last", last?.let { Formats.weekdayDate(it.date, today) }, last?.let { AppointmentFormats.relative(it.date, today) }, "No visits yet", false, Modifier.weight(1f))
-                VisitColumn("Next", next?.let { Formats.weekdayDate(it.date, today) }, next?.let { AppointmentFormats.timeAndRelative(it, today) }, "Not scheduled", true, Modifier.weight(1f))
+                VisitColumn(
+                    "Last",
+                    last?.let {
+                        Formats.weekdayDate(it.date, today)
+                    },
+                    last?.let {
+                        AppointmentFormats.relative(it.date, today)
+                    },
+                    "No visits yet",
+                    false,
+                    Modifier.weight(1f),
+                )
+                VisitColumn(
+                    "Next",
+                    next?.let {
+                        Formats.weekdayDate(it.date, today)
+                    },
+                    next?.let {
+                        AppointmentFormats.timeAndRelative(it, today)
+                    },
+                    "Not scheduled",
+                    true,
+                    Modifier.weight(1f),
+                )
             }
         }
         Hairline()
@@ -179,19 +228,35 @@ internal fun GroupRow(
 
 /** `.vv`: small label (11 semibold), the date (13 medium; semibold for Next), how long ago or how soon (12 muted). */
 @Composable
-private fun VisitColumn(label: String, date: String?, relative: String?, none: String, next: Boolean, modifier: Modifier) {
+private fun VisitColumn(
+    label: String,
+    date: String?,
+    relative: String?,
+    none: String,
+    next: Boolean,
+    modifier: Modifier,
+) {
     val c = Goyo.colors
     Column(modifier, verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Text(label, style = Goyo.type.section.copy(letterSpacing = 0.02.em), color = c.mutedForeground)
         if (date != null) {
             Text(
-                date, style = Goyo.type.rowMeta.copy(fontWeight = if (next) FontWeight.SemiBold else FontWeight.Medium),
-                color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                date,
+                style = Goyo.type.rowMeta.copy(fontWeight = if (next) FontWeight.SemiBold else FontWeight.Medium),
+                color = c.foreground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         } else {
             Text(none, style = Goyo.type.rowMeta, color = c.mutedForeground, maxLines = 1)
         }
-        Text(relative ?: " ", style = Goyo.type.caption, color = c.mutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            relative ?: " ",
+            style = Goyo.type.caption,
+            color = c.mutedForeground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

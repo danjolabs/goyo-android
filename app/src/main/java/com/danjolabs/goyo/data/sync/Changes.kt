@@ -31,7 +31,9 @@ internal object Changes {
         /** The rows of [these] that aren't the same in [others], by id. */
         fun different(these: Rows, others: Rows): Map<String, JsonObject> {
             val same = others.rows().toHashSet()
-            return these.rows().filterNot(same::contains).map(::toFields).associateBy { it.getValue("id").jsonPrimitive.content }
+            return these.rows().filterNot(same::contains).map(::toFields).associateBy {
+                it.getValue("id").jsonPrimitive.content
+            }
         }
 
         private fun toFields(row: T): JsonObject {
@@ -76,13 +78,27 @@ internal object Changes {
                 (if (deletes) deleted else changed) += mutation(table.entity, id, set, base)
             }
             for ((id, row) in old - new.keys) {
-                deleted += mutation(table.entity, id, emptyMap(), row.filter { (name, value) -> name == "deletedAt" && value != JsonNull }, purge = true)
+                deleted += mutation(
+                    table.entity,
+                    id,
+                    emptyMap(),
+                    row.filter { (name, value) ->
+                        name == "deletedAt" && value != JsonNull
+                    },
+                    purge = true,
+                )
             }
         }
         val settings = (after.settings - before.settings.toSet()).map {
             buildJsonObject {
                 put("entity", SETTING)
-                put("set", buildJsonObject { put("key", it.key); put("value", it.value) })
+                put(
+                    "set",
+                    buildJsonObject {
+                        put("key", it.key)
+                        put("value", it.value)
+                    },
+                )
             }
         }
         // What is in an area or a group leaves it before the area or group goes, and an area stops being the default first.
@@ -95,14 +111,19 @@ internal object Changes {
         return new.filterKeys(names::contains)
     }
 
-    private fun mutation(entity: String, id: String, set: Map<String, JsonElement>, base: Map<String, JsonElement>, purge: Boolean = false) =
-        buildJsonObject {
-            put("entity", entity)
-            put("id", id)
-            put("set", JsonObject(set))
-            put("base", JsonObject(base))
-            if (purge) put("purge", true)
-        }
+    private fun mutation(
+        entity: String,
+        id: String,
+        set: Map<String, JsonElement>,
+        base: Map<String, JsonElement>,
+        purge: Boolean = false,
+    ) = buildJsonObject {
+        put("entity", entity)
+        put("id", id)
+        put("set", JsonObject(set))
+        put("base", JsonObject(base))
+        if (purge) put("purge", true)
+    }
 
     const val SETTING = "setting"
 
@@ -112,13 +133,18 @@ internal object Changes {
     /** The server knows the zones of the IANA database only, and a device can be set to a bare offset. */
     private fun forServer(name: String, value: JsonElement): JsonElement = when {
         value == JsonNull -> value
+
         name in momentFields -> {
             val moment = ZonedDateTime.parse(value.jsonPrimitive.content)
             val zone = namedZone(moment.zone)
             // A moment in an offset that has no name is still the same moment in UTC.
             JsonPrimitive(moment.withZoneSameInstant(zone ?: UTC).toString())
         }
-        name in zoneFields -> ZoneId.of(value.jsonPrimitive.content).let { JsonPrimitive((namedZone(it) ?: it.normalized()).id) }
+
+        name in zoneFields -> ZoneId.of(value.jsonPrimitive.content).let {
+            JsonPrimitive((namedZone(it) ?: it.normalized()).id)
+        }
+
         else -> value
     }
 
@@ -131,7 +157,9 @@ internal object Changes {
         val hours = offset.totalSeconds / 3600
         return when {
             offset.totalSeconds == 0 -> UTC
+
             offset.totalSeconds % 3600 != 0 || hours !in -12..14 -> null
+
             // These names count the other way: Etc/GMT-9 is nine hours ahead.
             else -> ZoneId.of("Etc/GMT%+d".format(-hours))
         }

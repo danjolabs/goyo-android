@@ -75,14 +75,20 @@ fun TaskScreen(taskId: Id, onBack: () -> Unit) {
     PageScaffold(
         header = {
             BackHeader(onBack = onBack, title = task.title) {
-                GoyoIconButton(GoyoIcons.Edit, "Edit", { menu = null; editing = true })
+                GoyoIconButton(GoyoIcons.Edit, "Edit", {
+                    menu = null
+                    editing = true
+                })
                 Box {
                     GoyoIconButton(GoyoIcons.More, "More", { menu = "more" }, selected = menu == "more")
                     GoyoMenu(menu == "more", { menu = null }) {
                         val done = task.state(today) == TaskState.Done
                         GoyoMenuItem(if (done) "Reopen" else "Complete", {
                             menu = null
-                            toaster.show(if (done) "Reopened “${task.title}”" else "Completed “${task.title}”", store.tasks.setCompleted(taskId, !done))
+                            toaster.show(
+                                if (done) "Reopened “${task.title}”" else "Completed “${task.title}”",
+                                store.tasks.setCompleted(taskId, !done),
+                            )
                         }, icon = if (done) GoyoIcons.Reopen else GoyoIcons.Done)
                         if (task.archived) {
                             GoyoMenuItem("Restore", {
@@ -112,7 +118,9 @@ fun TaskScreen(taskId: Id, onBack: () -> Unit) {
         // A tap anywhere below the header, outside the subtask add row, finishes adding.
         Column(Modifier.weight(1f).fillMaxWidth().finishAddOnTapOutside(add)) {
             TreeBody(
-                task, selected, { selected = it },
+                task,
+                selected,
+                { selected = it },
                 top = {
                     TaskMeta(task, menu, { menu = it })
                     TaskDescription(task.note)
@@ -146,7 +154,14 @@ private fun SubtasksLabel(done: Int, total: Int) {
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Subtasks", Modifier.weight(1f).semantics { heading() }, style = Goyo.type.section, color = c.mutedForeground)
+        Text(
+            "Subtasks",
+            Modifier.weight(1f).semantics {
+                heading()
+            },
+            style = Goyo.type.section,
+            color = c.mutedForeground,
+        )
         if (total > 0) Text(TaskFormats.progress(done, total), style = Goyo.type.rowTime, color = c.mutedForeground)
     }
 }
