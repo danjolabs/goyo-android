@@ -26,7 +26,12 @@ import java.time.ZoneOffset
 /** A Material 3 date picker in a dialog. [selectable] limits the days that can be picked. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DateDialog(initial: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit, selectable: (LocalDate) -> Boolean = { true }) {
+internal fun DateDialog(
+    initial: LocalDate,
+    onPick: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+    selectable: (LocalDate) -> Boolean = { true },
+) {
     val state = rememberDatePickerState(
         initialSelectedDateMillis = initial.toUtcMillis(),
         selectableDates = object : SelectableDates {
@@ -69,7 +74,9 @@ internal fun TimeDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = Goyo.type.backTitle) },
         text = { TimePicker(state) },
-        confirmButton = { DialogButton("OK", ButtonVariant.Primary) { onPick(LocalTime.of(state.hour, state.minute)) } },
+        confirmButton = {
+            DialogButton("OK", ButtonVariant.Primary) { onPick(LocalTime.of(state.hour, state.minute)) }
+        },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 extra?.let { (label, onClick) -> DialogButton(label, ButtonVariant.Ghost, onClick = onClick) }

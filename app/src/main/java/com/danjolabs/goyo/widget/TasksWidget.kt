@@ -66,7 +66,11 @@ internal fun TasksWidgetContent(store: GoyoStore) {
         } else {
             LazyColumn(GlanceModifier.defaultWeight()) {
                 groups.forEach { group ->
-                    if (group.label != null) item(itemId = group.key.hashCode().toLong()) { SectionLabel(group.label, group.late) }
+                    if (group.label != null) {
+                        item(itemId = group.key.hashCode().toLong()) {
+                            SectionLabel(group.label, group.late)
+                        }
+                    }
                     items(group.tasks.take(WidgetLists.MAX_ROWS), itemId = { it.id.hashCode().toLong() }) { task ->
                         TaskRow(task)
                     }
@@ -81,7 +85,12 @@ private fun TaskRow(task: Task) {
     val context = LocalContext.current
     WidgetRow(
         title = task.title,
-        detail = listOfNotNull(task.dueTime?.let { Formats.time(task.deadline!!.atTime(it)) }, task.progress).joinToString(" · "),
+        detail = listOfNotNull(
+            task.dueTime?.let {
+                Formats.time(task.deadline!!.atTime(it))
+            },
+            task.progress,
+        ).joinToString(" · "),
         onClick = context.open(DeepLink(Destination.Tasks, OpenRequest.Task(task.id))),
         leading = {
             IconButton(

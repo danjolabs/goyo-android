@@ -59,9 +59,12 @@ internal object GoyoMigrations {
         fun JsonObject.made(): JsonObject {
             if (has("createdAt")) return this
             val at = (this["id"] as? JsonPrimitive)?.content?.let(Ids::madeAt) ?: now
-            return JsonObject(this + ("createdAt" to JsonPrimitive(at.truncatedTo(ChronoUnit.MILLIS).atZone(zone).toString())))
+            return JsonObject(
+                this + ("createdAt" to JsonPrimitive(at.truncatedTo(ChronoUnit.MILLIS).atZone(zone).toString())),
+            )
         }
-        fun JsonObject.without(key: String, unless: String) = if (has(unless)) this else JsonObject(this + (key to JsonNull))
+        fun JsonObject.without(key: String, unless: String) =
+            if (has(unless)) this else JsonObject(this + (key to JsonNull))
         fun subtask(s: JsonObject, task: JsonObject): JsonObject {
             val own = s.made()
             val done = (s["done"] as? JsonPrimitive)?.booleanOrNull == true
@@ -74,8 +77,13 @@ internal object GoyoMigrations {
             return JsonObject(own - "done" + ("doneAt" to doneAt))
         }
         fun task(t: JsonObject): JsonObject {
-            val renamed = t.renamed("description" to "note", "zone" to "deadlineZone").made().without("deadlineZone", unless = "deadline")
-            val subtasks = (t["subtaskById"] as? JsonObject)?.mapValues { (_, s) -> subtask(s.jsonObject, renamed) } ?: return renamed
+            val renamed = t.renamed(
+                "description" to "note",
+                "zone" to "deadlineZone",
+            ).made().without("deadlineZone", unless = "deadline")
+            val subtasks = (t["subtaskById"] as? JsonObject)?.mapValues { (_, s) ->
+                subtask(s.jsonObject, renamed)
+            } ?: return renamed
             return JsonObject(renamed + ("subtaskById" to JsonObject(subtasks)))
         }
         fun list(key: String, f: (JsonObject) -> JsonObject): Pair<String, JsonElement>? =
@@ -95,7 +103,13 @@ internal object GoyoMigrations {
 
     /** Version 9 → 10: the five colour names become the codes they were drawn in. */
     private fun colorsToCodes(root: JsonObject): JsonObject {
-        val codes = mapOf("Blue" to "#2563eb", "Gray" to "#737373", "Brown" to "#92400e", "Green" to "#16a34a", "Purple" to "#9333ea")
+        val codes = mapOf(
+            "Blue" to "#2563eb",
+            "Gray" to "#737373",
+            "Brown" to "#92400e",
+            "Green" to "#16a34a",
+            "Purple" to "#9333ea",
+        )
         val areas = (root["areas"] as? JsonArray)?.map { a ->
             val code = ((a as? JsonObject)?.get("color") as? JsonPrimitive)?.let { codes[it.content] }
             if (code == null) a else JsonObject((a as JsonObject) + ("color" to JsonPrimitive(code)))
@@ -110,7 +124,9 @@ internal object GoyoMigrations {
         fun list(key: String): Pair<String, JsonElement>? = (root[key] as? JsonArray)?.let { a ->
             key to JsonArray(a.map { (it as? JsonObject)?.let { o -> renamed(o, "personaId", "areaId") } ?: it })
         }
-        val settings = (root["settings"] as? JsonObject)?.let { "settings" to renamed(it, "defaultPersonaId", "defaultAreaId") }
+        val settings = (root["settings"] as? JsonObject)?.let {
+            "settings" to renamed(it, "defaultPersonaId", "defaultAreaId")
+        }
         val changed = listOfNotNull(list("tasks"), list("appointmentCategories"), settings)
         return withVersion(renamed(JsonObject(root + changed), "personas", "areas"), 9)
     }
@@ -118,7 +134,9 @@ internal object GoyoMigrations {
     /** Version 7 → 8: the persona marked `isDefault` (else the first) becomes `settings.defaultPersonaId`. */
     private fun defaultPersonaToSettings(root: JsonObject): JsonObject {
         val personas = (root["personas"] as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty()
-        val default = personas.firstOrNull { it["isDefault"]?.jsonPrimitive?.booleanOrNull == true } ?: personas.firstOrNull()
+        val default = personas.firstOrNull {
+            it["isDefault"]?.jsonPrimitive?.booleanOrNull == true
+        } ?: personas.firstOrNull()
         val changed = buildMap<String, JsonElement> {
             if (root["personas"] is JsonArray) put("personas", JsonArray(personas.map { JsonObject(it - "isDefault") }))
             default?.get("id")?.let { put("settings", JsonObject(mapOf("defaultPersonaId" to it))) }
@@ -150,7 +168,11 @@ internal object GoyoMigrations {
             val list = (root[key] as? JsonArray)?.filterIsInstance<JsonObject>() ?: return null
             val ranked = list.withIndex().sortedBy { (i, o) -> sortKey(o).toLong() * 100_000 + i }.map { it.value }
             val position = ranked.zip(Positions.sequence(ranked.size)).toMap()
-            return key to JsonArray(list.map { o -> JsonObject(o - "order" + ("position" to JsonPrimitive(position.getValue(o)))) })
+            return key to JsonArray(
+                list.map { o ->
+                    JsonObject(o - "order" + ("position" to JsonPrimitive(position.getValue(o))))
+                },
+            )
         }
         val changed = listOfNotNull(
             placed("tasks") { it["order"]?.jsonPrimitive?.intOrNull ?: 0 },
@@ -212,7 +234,9 @@ internal object GoyoMigrations {
                     }
                 },
             )
+
             is JsonArray -> JsonArray(e.map(::remap))
+
             else -> e
         }
         return withVersion(JsonObject(remap(root).jsonObject - "lastId"), 3)

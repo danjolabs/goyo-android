@@ -29,11 +29,20 @@ fun ConfirmDialog(
         text = { Text(text, style = Goyo.type.control, color = c.mutedForeground) },
         confirmButton = {
             GoyoButton(
-                action, onConfirm, Modifier.heightIn(min = GoyoDimens.targetMin),
+                action,
+                onConfirm,
+                Modifier.heightIn(min = GoyoDimens.targetMin),
                 variant = if (destructive) ButtonVariant.Danger else ButtonVariant.Primary,
             )
         },
-        dismissButton = { GoyoButton("Cancel", onDismiss, Modifier.heightIn(min = GoyoDimens.targetMin), variant = ButtonVariant.Ghost) },
+        dismissButton = {
+            GoyoButton(
+                "Cancel",
+                onDismiss,
+                Modifier.heightIn(min = GoyoDimens.targetMin),
+                variant = ButtonVariant.Ghost,
+            )
+        },
         containerColor = c.card,
         shape = RoundedCornerShape(GoyoDimens.radiusXl),
     )

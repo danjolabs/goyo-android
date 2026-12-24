@@ -10,6 +10,7 @@ import com.danjolabs.goyo.data.areas.AreaStore
 import com.danjolabs.goyo.data.inbox.InboxStore
 import com.danjolabs.goyo.data.memos.Memo
 import com.danjolabs.goyo.data.memos.MemoStore
+import com.danjolabs.goyo.data.samples.seed
 import com.danjolabs.goyo.data.settings.UserSettings
 import com.danjolabs.goyo.data.storage.GoyoStorage
 import com.danjolabs.goyo.data.tasks.Task
@@ -17,7 +18,6 @@ import com.danjolabs.goyo.data.tasks.TaskStore
 import com.danjolabs.goyo.data.trash.TrashEntry
 import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.lib.Ids
-import com.danjolabs.goyo.data.samples.seed
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -83,7 +83,6 @@ class GoyoStore(val clock: Clock = DeviceClock) {
     /** The drawer's area filter (null = All). The Tasks chips show and set the same filter. */
     var areaFilter by mutableStateOf<Id?>(null)
 
-
     /** What is saved between launches (see [GoyoData]). Reads every list, so a snapshotFlow over it sees each change. */
     fun toData(): GoyoData = GoyoData(
         settings = settings,
@@ -145,15 +144,23 @@ class GoyoStore(val clock: Clock = DeviceClock) {
             val groupsById = (appointments.groups + appointments.trashedGroups).associateBy { it.id }
             val trashedGroups = appointments.trashedGroups.associateBy { it.id }
             return buildList {
-                inbox.trash.filter { it.movedTo == null }.forEach { add(TrashEntry(TrashEntry.Kind.Inbox, it.id, it.title, null, it.deletedAt!!)) }
-                tasks.trash.forEach { add(TrashEntry(TrashEntry.Kind.Task, it.id, it.title, it.progress, it.deletedAt!!)) }
+                inbox.trash.filter {
+                    it.movedTo == null
+                }.forEach { add(TrashEntry(TrashEntry.Kind.Inbox, it.id, it.title, null, it.deletedAt!!)) }
+                tasks.trash.forEach {
+                    add(TrashEntry(TrashEntry.Kind.Task, it.id, it.title, it.progress, it.deletedAt!!))
+                }
                 memos.trash.forEach { add(TrashEntry(TrashEntry.Kind.Memo, it.id, it.title, null, it.deletedAt!!)) }
                 appointments.trashedCategories.forEach {
                     add(TrashEntry(TrashEntry.Kind.Category, it.id, it.name, null, it.deletedAt!!))
                 }
                 appointments.trashedGroups.forEach { g ->
                     val visits = appointments.trashedItems.count { it.groupId == g.id && it.deletedAt == g.deletedAt }
-                    val detail = when (visits) { 0 -> null; 1 -> "1 appointment"; else -> "$visits appointments" }
+                    val detail = when (visits) {
+                        0 -> null
+                        1 -> "1 appointment"
+                        else -> "$visits appointments"
+                    }
                     add(TrashEntry(TrashEntry.Kind.Group, g.id, g.title, detail, g.deletedAt!!))
                 }
                 appointments.trashedItems
@@ -197,9 +204,11 @@ class GoyoStore(val clock: Clock = DeviceClock) {
         fun old(at: ZonedDateTime?) = at != null && at.toInstant().isBefore(cutoff)
         areas.trash.removeAll { old(it.deletedAt) }
         inbox.trash.removeAll { old(it.deletedAt) }
-        for (list in listOf(tasks.items, tasks.trash)) for (i in list.indices) {
-            val kept = list[i].subtaskById.filterValues { !old(it.deletedAt) }
-            if (kept.size < list[i].subtaskById.size) list[i] = list[i].copy(subtaskById = kept)
+        for (list in listOf(tasks.items, tasks.trash)) {
+            for (i in list.indices) {
+                val kept = list[i].subtaskById.filterValues { !old(it.deletedAt) }
+                if (kept.size < list[i].subtaskById.size) list[i] = list[i].copy(subtaskById = kept)
+            }
         }
         return expired.size
     }
@@ -208,8 +217,11 @@ class GoyoStore(val clock: Clock = DeviceClock) {
     fun emptyTrash() {
         inbox.trash.removeAll { it.movedTo == null }
         listOf(
-            tasks.trash, memos.trash,
-            appointments.trashedCategories, appointments.trashedGroups, appointments.trashedItems,
+            tasks.trash,
+            memos.trash,
+            appointments.trashedCategories,
+            appointments.trashedGroups,
+            appointments.trashedItems,
         ).forEach { it.clear() }
     }
 
@@ -227,13 +239,12 @@ class GoyoStore(val clock: Clock = DeviceClock) {
         fun empty(clock: Clock = DeviceClock): GoyoStore = GoyoStore(clock).apply { areas.ensureDefault() }
 
         /** A store filled with the sample data. */
-        fun withSamples(clock: Clock = DeviceClock): GoyoStore =
-            GoyoStore(clock).apply {
-                inbox.seed()
-                tasks.seed()
-                memos.seed()
-                appointments.seed()
-            }
+        fun withSamples(clock: Clock = DeviceClock): GoyoStore = GoyoStore(clock).apply {
+            inbox.seed()
+            tasks.seed()
+            memos.seed()
+            appointments.seed()
+        }
     }
 }
 

@@ -98,7 +98,15 @@ class MemosBehaviourTest {
 
     @Test fun theDraftSurvivesRecreation() {
         val restoration = androidx.compose.ui.test.junit4.StateRestorationTester(rule)
-        restoration.setContent { com.danjolabs.goyo.ui.theme.GoyoTheme { androidx.compose.runtime.CompositionLocalProvider(com.danjolabs.goyo.data.LocalGoyoStore provides store) { MemosScreen() } } }
+        restoration.setContent {
+            com.danjolabs.goyo.ui.theme.GoyoTheme {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.danjolabs.goyo.data.LocalGoyoStore provides store,
+                ) {
+                    MemosScreen()
+                }
+            }
+        }
         rule.onNodeWithText("Gift ideas").performClick()
         rule.onNodeWithContentDescriptionCompat("Edit").performClick()
         rule.onNodeWithText("Gift ideas").performTextInput("New ")
@@ -109,12 +117,20 @@ class MemosBehaviourTest {
 
     @Test fun moveDownIsATalkBackAction() {
         rule.setGoyo(store, toaster = toaster) { MemosScreen() }
-        val row = androidx.compose.ui.test.hasText("Wi-Fi passwords") or androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasText("Wi-Fi passwords"))
+        val row = androidx.compose.ui.test.hasText(
+            "Wi-Fi passwords",
+        ) or androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasText("Wi-Fi passwords"))
         val withMove = androidx.compose.ui.test.SemanticsMatcher("has Move down") { n ->
-            n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.CustomActions) { null }?.any { it.label == "Move down" } == true
+            n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.CustomActions) {
+                null
+            }?.any { it.label == "Move down" } == true
         }
         val node = rule.onNode(row and withMove).fetchSemanticsNode()
-        rule.runOnIdle { node.config[androidx.compose.ui.semantics.SemanticsActions.CustomActions].first { it.label == "Move down" }.action() }
+        rule.runOnIdle {
+            node.config[androidx.compose.ui.semantics.SemanticsActions.CustomActions].first {
+                it.label == "Move down"
+            }.action()
+        }
         assertEquals(listOf(204, 203, 205, 206).map(::sampleId), store.memos.others.map { it.id })
     }
 
@@ -158,7 +174,9 @@ class MemosBehaviourTest {
         assertEquals(MemoLine.Check("OTP card in the drawer", true), store.memos.get(sampleId(201))!!.description[2])
         rule.onNodeWithContentDescriptionCompat("Edit").performClick()
         rule.onNodeWithText("Add field").performClick()
-        rule.onNode(androidx.compose.ui.test.hasSetTextAction() and androidx.compose.ui.test.isFocused()).performTextInput("PIN")
+        rule.onNode(
+            androidx.compose.ui.test.hasSetTextAction() and androidx.compose.ui.test.isFocused(),
+        ).performTextInput("PIN")
         rule.onNodeWithText("Save").performClick()
         assertOnPage()
         assertEquals(4, store.memos.get(sampleId(201))!!.fields.size)

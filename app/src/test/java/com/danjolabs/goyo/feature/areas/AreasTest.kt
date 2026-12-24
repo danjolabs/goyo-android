@@ -71,18 +71,28 @@ class AreasTest {
     @Test fun theSquareAndTheBarSetTheCode() {
         showPicker(AreaColor.Green)
         // The top right corner is the hue at its strongest; the bottom is black.
-        rule.onNodeWithContentDescription("Shade").performTouchInput { down(topRight); up() }
+        rule.onNodeWithContentDescription("Shade").performTouchInput {
+            down(topRight)
+            up()
+        }
         val strongest = Hsv.of(AreaColor.parse(code)!!)
         assertEquals(Hsv.of(AreaColor.Green).hue, strongest.hue, 2f)
         assertTrue(strongest.saturation > .97f && strongest.value > .97f)
-        rule.onNodeWithContentDescription("Hue").performTouchInput { down(centerLeft); moveTo(center); up() }
+        rule.onNodeWithContentDescription("Hue").performTouchInput {
+            down(centerLeft)
+            moveTo(center)
+            up()
+        }
         assertEquals(180f, Hsv.of(AreaColor.parse(code)!!).hue, 2f)
     }
 
     @Test fun aGrayKeepsTheHueForTheWayBack() {
         showPicker(AreaColor.Blue)
         rule.onNodeWithContentDescription("Shade").performTouchInput {
-            down(center); moveTo(bottomLeft); moveTo(topRight); up()
+            down(center)
+            moveTo(bottomLeft)
+            moveTo(topRight)
+            up()
         }
         assertEquals(Hsv.of(AreaColor.Blue).hue, Hsv.of(AreaColor.parse(code)!!).hue, 2f)
     }
@@ -106,7 +116,8 @@ class AreasTest {
     }
 
     @Config(qualifiers = PHONE_DARK)
-    @Test fun pickerScreenshotDark() {
+    @Test
+    fun pickerScreenshotDark() {
         code = "#1a1a60"
         rule.setGoyo(store, dark = true) { ColorPicker(code, { code = it }) }
         rule.shoot("area-picker-dark")

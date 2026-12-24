@@ -22,13 +22,15 @@ private fun InboxStore.samples(now: LocalDateTime): List<InboxItem> {
     fun item(id: Id, title: String, body: String, at: LocalDateTime) = InboxItem(id, title, body, store.moment(at))
     return listOf(
         item(
-            sampleId(1), "Call the dentist about Friday",
+            sampleId(1),
+            "Call the dentist about Friday",
             "Ask whether the 3pm slot is still open. Bring the insurance card.\n\n" +
                 "If Friday is full, Monday after 6 works too. Clinic: 02-332-1234.",
             today.atTime(9, 41),
         ),
         item(
-            sampleId(2), "Busan trip in spring? Check the cherry blossom forecast first",
+            sampleId(2),
+            "Busan trip in spring? Check the cherry blossom forecast first",
             "Check KTX prices, ask Minji\nMaybe the weekend of 14 March.",
             today.minusDays(1).atTime(21, 10),
         ),

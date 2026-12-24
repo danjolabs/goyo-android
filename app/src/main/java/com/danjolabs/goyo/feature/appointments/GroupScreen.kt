@@ -62,7 +62,9 @@ internal fun GroupScreen(
     var editGroup by rememberSaveable { mutableStateOf(false) }
     var quick by remember { mutableStateOf<Slot?>(null) }
     // A visit being edited, or a new one (id 0) from "+ Add visit".
-    var draft by rememberSaveable(stateSaver = jsonSaver(Appointment.serializer().nullable)) { mutableStateOf<Appointment?>(null) }
+    var draft by rememberSaveable(stateSaver = jsonSaver(Appointment.serializer().nullable)) {
+        mutableStateOf<Appointment?>(null)
+    }
 
     PageScaffold(
         header = {
@@ -93,15 +95,21 @@ internal fun GroupScreen(
                 GroupView.Summary -> SummaryView(visits, today, onSlot, onVisit)
                 GroupView.Timeline -> TimelineView(visits, today, onSlot, onVisit)
             }
-            AddButtonRow("Add visit", { draft = Appointment(NEW_VISIT_ID, group.id, today, createdAt = store.moment()) })
+            AddButtonRow("Add visit", {
+                draft = Appointment(NEW_VISIT_ID, group.id, today, createdAt = store.moment())
+            })
             Spacer(Modifier.height(16.dp))
         }
     }
 
     quick?.let { slot ->
         QuickVisitFlow(
-            slot, today,
-            onDone = { date, time, end -> appts.addVisit(group.id, date, time, end = end); quick = null },
+            slot,
+            today,
+            onDone = { date, time, end ->
+                appts.addVisit(group.id, date, time, end = end)
+                quick = null
+            },
             onCancel = { quick = null },
         )
     }
@@ -110,7 +118,17 @@ internal fun GroupScreen(
             initial = d,
             isNew = d.id == NEW_VISIT_ID,
             onSave = { a ->
-                if (a.id == NEW_VISIT_ID) appts.addVisit(group.id, a.date, a.time, a.note, a.endAt) else appts.updateVisit(a)
+                if (a.id == NEW_VISIT_ID) {
+                    appts.addVisit(
+                        group.id,
+                        a.date,
+                        a.time,
+                        a.note,
+                        a.endAt,
+                    )
+                } else {
+                    appts.updateVisit(a)
+                }
                 draft = null
             },
             onDelete = {
@@ -124,7 +142,10 @@ internal fun GroupScreen(
     if (editGroup) {
         EditGroupDialog(
             group,
-            onSave = { title, categoryId -> appts.updateGroup(group.id, title, categoryId); editGroup = false },
+            onSave = { title, categoryId ->
+                appts.updateGroup(group.id, title, categoryId)
+                editGroup = false
+            },
             onDismiss = { editGroup = false },
         )
     }
@@ -142,11 +163,23 @@ private fun GroupMenu(
 ) {
     GoyoMenu(expanded, onDismiss) {
         GoyoMenuGroup("View")
-        GoyoMenuItem("Summary", { onDismiss(); onView(GroupView.Summary) }, icon = GoyoIcons.SummaryView, selected = view == GroupView.Summary)
-        GoyoMenuItem("Timeline", { onDismiss(); onView(GroupView.Timeline) }, icon = GoyoIcons.Time, selected = view == GroupView.Timeline)
+        GoyoMenuItem("Summary", {
+            onDismiss()
+            onView(GroupView.Summary)
+        }, icon = GoyoIcons.SummaryView, selected = view == GroupView.Summary)
+        GoyoMenuItem("Timeline", {
+            onDismiss()
+            onView(GroupView.Timeline)
+        }, icon = GoyoIcons.Time, selected = view == GroupView.Timeline)
         GoyoMenuDivider()
-        GoyoMenuItem("Edit group", { onDismiss(); onEdit() }, icon = GoyoIcons.Edit)
-        GoyoMenuItem("Delete", { onDismiss(); onDelete() }, icon = GoyoIcons.Delete, danger = true)
+        GoyoMenuItem("Edit group", {
+            onDismiss()
+            onEdit()
+        }, icon = GoyoIcons.Edit)
+        GoyoMenuItem("Delete", {
+            onDismiss()
+            onDelete()
+        }, icon = GoyoIcons.Delete, danger = true)
     }
 }
 

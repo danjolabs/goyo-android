@@ -76,7 +76,9 @@ internal fun QuickVisitFlow(
             onDismiss = onCancel,
         )
     } else {
-        TimeDialog(initial = null, onPick = { onDone(picked, it, it?.let { t -> Appointment.defaultEnd(picked.atTime(t)) }) }, onDismiss = onCancel)
+        TimeDialog(initial = null, onPick = {
+            onDone(picked, it, it?.let { t -> Appointment.defaultEnd(picked.atTime(t)) })
+        }, onDismiss = onCancel)
     }
 }
 
@@ -120,15 +122,22 @@ internal fun VisitDialog(
                     error = !endValid,
                     onPickStart = { picking = "time" },
                     onPickEnd = { picking = "end" },
-                    onClear = { time = null; end = null },
+                    onClear = {
+                        time = null
+                        end = null
+                    },
                 )
                 if (!endValid) {
                     Text("The end must be after the start.", style = Goyo.type.caption, color = c.destructive)
                 }
                 Spacer(Modifier.padding(top = 4.dp))
                 GoyoTextField(
-                    note, { note = it }, Modifier.fillMaxWidth().heightIn(min = 88.dp),
-                    placeholder = "Note", singleLine = false, maxLength = VISIT_NOTE_MAX_LENGTH,
+                    note,
+                    { note = it },
+                    Modifier.fillMaxWidth().heightIn(min = 88.dp),
+                    placeholder = "Note",
+                    singleLine = false,
+                    maxLength = VISIT_NOTE_MAX_LENGTH,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )
                 LimitNote(note.length, VISIT_NOTE_MAX_LENGTH)
@@ -158,6 +167,7 @@ internal fun VisitDialog(
             },
             onDismiss = { picking = null },
         )
+
         "time" -> TimeDialog(
             time,
             onPick = { picked ->
@@ -167,10 +177,19 @@ internal fun VisitDialog(
             },
             onDismiss = { picking = null },
         )
+
         "end" -> TimeDialog(
             end?.toLocalTime(),
             onPick = { picked ->
-                end = if (picked == null || start == null) null else pickedEnd(start, end?.toLocalDate() ?: date, picked)
+                end = if (picked == null || start == null) {
+                    null
+                } else {
+                    pickedEnd(
+                        start,
+                        end?.toLocalDate() ?: date,
+                        picked,
+                    )
+                }
                 picking = null
             },
             onDismiss = { picking = null },
@@ -179,6 +198,7 @@ internal fun VisitDialog(
             fallback = start?.let(Appointment::defaultEnd)?.toLocalTime() ?: LocalTime.of(11, 0),
             extra = "Change day" to { picking = "endDay" },
         )
+
         "endDay" -> DateDialog(
             end?.toLocalDate() ?: date,
             onPick = { picked ->
@@ -212,7 +232,10 @@ private fun TimeRow(
         if (start != null) {
             Text("–", Modifier.padding(horizontal = 4.dp), style = Goyo.type.control, color = c.mutedForeground)
             TimeValue(
-                end ?: "No end", muted = end == null, label = "End", onClick = onPickEnd,
+                end ?: "No end",
+                muted = end == null,
+                label = "End",
+                onClick = onPickEnd,
                 color = if (error) c.destructive else null,
             )
         }
@@ -239,14 +262,25 @@ private fun TimeValue(text: String, muted: Boolean, label: String, onClick: () -
 
 /** A label · value row that opens a picker; [onClear] adds an ✕. */
 @Composable
-internal fun FieldRow(label: String, value: String, muted: Boolean = false, onClear: (() -> Unit)? = null, onClick: () -> Unit) {
+internal fun FieldRow(
+    label: String,
+    value: String,
+    muted: Boolean = false,
+    onClear: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
     val c = Goyo.colors
     Row(
         Modifier.fillMaxWidth().heightIn(min = GoyoDimens.targetMin).clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, Modifier.width(56.dp), style = Goyo.type.label, color = c.mutedForeground)
-        Text(value, Modifier.weight(1f), style = Goyo.type.control, color = if (muted) c.mutedForeground else c.foreground)
+        Text(
+            value,
+            Modifier.weight(1f),
+            style = Goyo.type.control,
+            color = if (muted) c.mutedForeground else c.foreground,
+        )
         if (onClear != null) GoyoIconButton(GoyoIcons.Close, "Clear $label", onClear, emphasis = false)
     }
 }

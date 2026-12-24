@@ -82,7 +82,12 @@ class TodayModelTest {
     @Test fun todayHasOverdueThenDueWithTimedFirstAndDoneLast() {
         val page = TodayTasks.page(tasks, today, today)
         assertEquals(listOf("Return the library books", "Submit the expense report"), page.overdue.map { it.title })
-        assertEquals(listOf("Send invoice to Acme", "Quarterly report draft", "Buy bus card"), page.due.map { it.title })
+        assertEquals(
+            listOf("Send invoice to Acme", "Quarterly report draft", "Buy bus card"),
+            page.due.map {
+                it.title
+            },
+        )
         assertEquals(4, page.openCount) // the done Buy bus card is listed, not counted
     }
 
@@ -95,7 +100,12 @@ class TodayModelTest {
 
     @Test fun timedTasksGoOnTheGridTheRestInTheDueStrip() {
         assertEquals(listOf("Send invoice to Acme"), TodayTasks.timed(tasks, today).map { it.title })
-        assertEquals(listOf("Quarterly report draft", "Buy bus card"), TodayTasks.untimed(tasks, today).map { it.title })
+        assertEquals(
+            listOf("Quarterly report draft", "Buy bus card"),
+            TodayTasks.untimed(tasks, today).map {
+                it.title
+            },
+        )
         assertEquals(listOf("Call the bank"), TodayTasks.timed(tasks, d(4)).map { it.title })
     }
 
@@ -158,9 +168,12 @@ class TodayModelTest {
             slots.map { Triple(it.item.title, it.lane, it.lanes) },
         )
         // 피부과 runs 10:30–11:15 (its end); the others have none and are a nominal hour.
-        assertEquals(listOf(10 * 60 to 11 * 60, 10 * 60 + 30 to 11 * 60 + 15), slots.take(2).map {
-            TodayAppointments.startMinute(it.item) to TodayAppointments.endMinute(it.item)
-        })
+        assertEquals(
+            listOf(10 * 60 to 11 * 60, 10 * 60 + 30 to 11 * 60 + 15),
+            slots.take(2).map {
+                TodayAppointments.startMinute(it.item) to TodayAppointments.endMinute(it.item)
+            },
+        )
         // A block late in the evening is cut at midnight.
         appts.addVisit(sampleId(313), d(20), LocalTime.of(23, 30))
         assertEquals(24 * 60, TodayAppointments.endMinute(on(d(20)).timed.single()))
@@ -279,7 +292,12 @@ class TodayModelTest {
         val atStart = timedTask("At 치과's start", d(11), LocalTime.of(14, 0))
         val g = grid(d(11), listOf(inBlock, after, inNominal, atStart), DayTaskLayout.SplitOnOverlap)
         assertEquals(listOf(true, false, true, true), g.tasks.map { it.half })
-        assertEquals(listOf("피부과 - DDD 피부과" to true, "치과 - AAA 치과" to true), g.blocks.map { it.slot.item.title to it.half })
+        assertEquals(
+            listOf("피부과 - DDD 피부과" to true, "치과 - AAA 치과" to true),
+            g.blocks.map {
+                it.slot.item.title to it.half
+            },
+        )
         // Without the tasks in 치과, it takes the full width.
         val g2 = grid(d(11), listOf(inBlock, after), DayTaskLayout.SplitOnOverlap)
         assertEquals(listOf(true, false), g2.blocks.map { it.half })
@@ -343,12 +361,20 @@ class TodayModelTest {
         val task = timedTask("Both", d(11), LocalTime.of(11, 5)) // in both blocks
         val g = grid(d(11), listOf(task), DayTaskLayout.SplitOnOverlap)
         assertEquals(listOf(true), g.tasks.map { it.half })
-        assertEquals(listOf(Triple(0, 2, true), Triple(1, 2, true), Triple(0, 1, false)), g.blocks.map {
-            Triple(it.slot.lane, it.slot.lanes, it.half)
-        })
+        assertEquals(
+            listOf(Triple(0, 2, true), Triple(1, 2, true), Triple(0, 1, false)),
+            g.blocks.map {
+                Triple(it.slot.lane, it.slot.lanes, it.half)
+            },
+        )
         // A task in only one of two overlapping blocks still moves the whole run to the left half.
         val early = timedTask("Early", d(11), LocalTime.of(10, 40))
-        assertEquals(listOf(true, true, false), grid(d(11), listOf(early), DayTaskLayout.SplitOnOverlap).blocks.map { it.half })
+        assertEquals(
+            listOf(true, true, false),
+            grid(d(11), listOf(early), DayTaskLayout.SplitOnOverlap).blocks.map {
+                it.half
+            },
+        )
     }
 
     @Test fun anOvernightBlockSplitsForATaskAfterMidnight() {
@@ -419,11 +445,17 @@ class TodayModelTest {
         val after = timedTask("After 피부과", d(11), LocalTime.of(11, 30))
         assertFalse(grid(d(11), listOf(after), DayTaskLayout.SplitOnOverlap).tasks.single().half)
         val zoomedOut = DayGridLayout.of(
-            TodayAppointments.lanes(on(d(11)).timed), listOf(after), DayTaskLayout.SplitOnOverlap, hourDp = 26f,
+            TodayAppointments.lanes(on(d(11)).timed),
+            listOf(after),
+            DayTaskLayout.SplitOnOverlap,
+            hourDp = 26f,
         )
         assertTrue(zoomedOut.tasks.single().half && zoomedOut.blocks.single().half)
         val zoomedIn = DayGridLayout.of(
-            TodayAppointments.lanes(on(d(11)).timed), listOf(after), DayTaskLayout.SplitOnOverlap, hourDp = 104f,
+            TodayAppointments.lanes(on(d(11)).timed),
+            listOf(after),
+            DayTaskLayout.SplitOnOverlap,
+            hourDp = 104f,
         )
         assertFalse(zoomedIn.tasks.single().half)
     }

@@ -86,7 +86,9 @@ fun TaskFilterBar(
             ) {
                 areas.forEach { p ->
                     GoyoChip(
-                        p.name, p.id == areaId, { onArea(if (p.id == areaId) null else p.id) },
+                        p.name,
+                        p.id == areaId,
+                        { onArea(if (p.id == areaId) null else p.id) },
                         leading = { AreaDot(p.color) },
                     )
                 }
@@ -128,26 +130,39 @@ fun TaskTabRow(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        t.label, Modifier.padding(horizontal = 4.dp),
+                        t.label,
+                        Modifier.padding(horizontal = 4.dp),
                         style = Goyo.type.button.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
-                        color = if (on) c.foreground else c.mutedForeground, maxLines = 1,
+                        color = if (on) c.foreground else c.mutedForeground,
+                        maxLines = 1,
                     )
-                    if (on) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(c.foreground))
+                    if (on) {
+                        Box(
+                            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(c.foreground),
+                        )
+                    }
                 }
             }
             TabSeparator(Modifier.padding(horizontal = 4.dp))
             val archived = tab == TaskTab.Archived
             ShadedIconButton(
-                GoyoIcons.Archive, TaskTab.Archived.label, archived,
+                GoyoIcons.Archive,
+                TaskTab.Archived.label,
+                archived,
                 Modifier.clickable(role = Role.Tab) { onTab(TaskTab.Archived) }.semantics { selected = archived },
             )
             TabSeparator(Modifier.padding(horizontal = 4.dp))
             Box {
                 ShadedIconButton(
-                    GoyoIcons.Sort, "Sort", sortMenuOpen || sort != SortMode.Custom,
+                    GoyoIcons.Sort,
+                    "Sort",
+                    sortMenuOpen || sort != SortMode.Custom,
                     Modifier.clickable(role = Role.Button, onClickLabel = "Sort") { onSortMenu(true) },
                 )
-                SortMenu(sortMenuOpen, sort, { onSort(it); onSortMenu(false) }, { onSortMenu(false) })
+                SortMenu(sortMenuOpen, sort, {
+                    onSort(it)
+                    onSortMenu(false)
+                }, { onSortMenu(false) })
             }
         }
         Hairline()
@@ -210,13 +225,21 @@ private fun Modifier.edgeFade(state: ScrollState, width: Dp): Modifier = this
         if (state.canScrollBackward) {
             drawRect(
                 Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.Black, startX = 0f, endX = w),
-                size = Size(w, size.height), blendMode = BlendMode.DstIn,
+                size = Size(w, size.height),
+                blendMode = BlendMode.DstIn,
             )
         }
         if (state.canScrollForward) {
             drawRect(
-                Brush.horizontalGradient(0f to Color.Black, 1f to Color.Transparent, startX = size.width - w, endX = size.width),
-                topLeft = Offset(size.width - w, 0f), size = Size(w, size.height), blendMode = BlendMode.DstIn,
+                Brush.horizontalGradient(
+                    0f to Color.Black,
+                    1f to Color.Transparent,
+                    startX = size.width - w,
+                    endX = size.width,
+                ),
+                topLeft = Offset(size.width - w, 0f),
+                size = Size(w, size.height),
+                blendMode = BlendMode.DstIn,
             )
         }
     }

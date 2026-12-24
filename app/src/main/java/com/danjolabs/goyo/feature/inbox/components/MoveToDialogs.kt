@@ -63,26 +63,34 @@ internal fun MoveToTaskDialog(item: InboxItem, onMove: (undo: () -> Unit) -> Uni
         onMove = { onMove(store.inbox.moveToTask(item.id, title.trim(), areaId, deadline)) },
         onDismiss = onDismiss,
     ) {
-        GoyoTextField(title, { title = it }, Modifier.fillMaxWidth(), placeholder = "Title", maxLength = TITLE_MAX_LENGTH)
+        GoyoTextField(title, {
+            title = it
+        }, Modifier.fillMaxWidth(), placeholder = "Title", maxLength = TITLE_MAX_LENGTH)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             store.areas.items.forEach { p ->
                 GoyoChip(p.name, p.id == areaId, { areaId = p.id }, leading = { AreaDot(p.color) })
             }
         }
         FieldRow(
-            "Due", deadline?.let { Formats.weekdayDate(it, today) } ?: "No deadline", muted = deadline == null,
+            "Due",
+            deadline?.let { Formats.weekdayDate(it, today) } ?: "No deadline",
+            muted = deadline == null,
             onClear = deadline?.let { { deadline = null } },
         ) { picking = true }
         if (item.body.length > TASK_DESCRIPTION_MAX_LENGTH) {
             Text(
                 "The text is %,d characters, and a task holds %,d. Shorten it first, or move it to Memos."
                     .format(item.body.length, TASK_DESCRIPTION_MAX_LENGTH),
-                style = Goyo.type.caption, color = Goyo.colors.destructive,
+                style = Goyo.type.caption,
+                color = Goyo.colors.destructive,
             )
         }
     }
     if (picking) {
-        DeadlineDialog(deadline ?: today, { deadline = it; picking = false }, { picking = false })
+        DeadlineDialog(deadline ?: today, {
+            deadline = it
+            picking = false
+        }, { picking = false })
     }
 }
 
@@ -98,7 +106,11 @@ internal fun MoveToAppointmentDialog(item: InboxItem, onMove: (undo: () -> Unit)
     val today = store.today()
     var title by rememberSaveable(item.id) { mutableStateOf(item.title) }
     var categoryId by rememberSaveable(item.id) {
-        mutableStateOf<Id?>(appts.categories.firstOrNull { c -> store.areaFilter == null || c.areaId == store.areaFilter }?.id)
+        mutableStateOf<Id?>(
+            appts.categories.firstOrNull { c ->
+                store.areaFilter == null || c.areaId == store.areaFilter
+            }?.id,
+        )
     }
     var newCategory by rememberSaveable(item.id) { mutableStateOf("") }
     var date by rememberSaveable(item.id) { mutableStateOf<LocalDate?>(null) }
@@ -112,36 +124,62 @@ internal fun MoveToAppointmentDialog(item: InboxItem, onMove: (undo: () -> Unit)
         onMove = {
             onMove(
                 store.inbox.moveToAppointment(
-                    item.id, title.trim(), categoryId.takeUnless { needsCategory }, newCategory.takeIf { needsCategory },
-                    date, note.trim(),
+                    item.id,
+                    title.trim(),
+                    categoryId.takeUnless {
+                        needsCategory
+                    },
+                    newCategory.takeIf { needsCategory },
+                    date,
+                    note.trim(),
                 ),
             )
         },
         onDismiss = onDismiss,
     ) {
-        GoyoTextField(title, { title = it }, Modifier.fillMaxWidth(), placeholder = "Group title", maxLength = TITLE_MAX_LENGTH)
+        GoyoTextField(title, {
+            title = it
+        }, Modifier.fillMaxWidth(), placeholder = "Group title", maxLength = TITLE_MAX_LENGTH)
         if (needsCategory) {
-            GoyoTextField(newCategory, { newCategory = it }, Modifier.fillMaxWidth(), placeholder = "New category", maxLength = TITLE_MAX_LENGTH)
+            GoyoTextField(newCategory, {
+                newCategory = it
+            }, Modifier.fillMaxWidth(), placeholder = "New category", maxLength = TITLE_MAX_LENGTH)
         } else {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 appts.categories.forEach { cat ->
-                    GoyoChip(cat.name, cat.id == categoryId, { categoryId = cat.id }, leading = { CategoryDot(areaColor(store, cat)) })
+                    GoyoChip(cat.name, cat.id == categoryId, {
+                        categoryId = cat.id
+                    }, leading = { CategoryDot(areaColor(store, cat)) })
                 }
             }
         }
         FieldRow(
-            "Visit", date?.let { Formats.weekdayDate(it, today) } ?: "Not scheduled", muted = date == null,
+            "Visit",
+            date?.let { Formats.weekdayDate(it, today) } ?: "Not scheduled",
+            muted = date == null,
             onClear = date?.let { { date = null } },
         ) { picking = true }
         if (date != null) {
-            GoyoTextField(note, { note = it }, Modifier.fillMaxWidth(), placeholder = "Note", singleLine = false, maxLength = VISIT_NOTE_MAX_LENGTH)
+            GoyoTextField(note, {
+                note = it
+            }, Modifier.fillMaxWidth(), placeholder = "Note", singleLine = false, maxLength = VISIT_NOTE_MAX_LENGTH)
             LimitNote(note.length, VISIT_NOTE_MAX_LENGTH)
         } else if (item.body.isNotBlank()) {
-            Text("Pick a visit date to keep the note with it.", style = Goyo.type.rowMeta, color = Goyo.colors.mutedForeground)
+            Text(
+                "Pick a visit date to keep the note with it.",
+                style = Goyo.type.rowMeta,
+                color = Goyo.colors.mutedForeground,
+            )
         }
     }
     if (picking) {
-        DateDialog(date ?: today, { date = it; picking = false }, { picking = false })
+        DateDialog(date ?: today, {
+            date = it
+            picking = false
+        }, { picking = false })
     }
 }
 
@@ -159,10 +197,21 @@ private fun MoveDialog(
         title = { Text(title, style = Goyo.type.backTitle) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content() } },
         confirmButton = {
-            GoyoButton("Move", onMove, Modifier.heightIn(min = GoyoDimens.targetMin), variant = ButtonVariant.Primary, enabled = canMove)
+            GoyoButton(
+                "Move",
+                onMove,
+                Modifier.heightIn(min = GoyoDimens.targetMin),
+                variant = ButtonVariant.Primary,
+                enabled = canMove,
+            )
         },
         dismissButton = {
-            GoyoButton("Cancel", onDismiss, Modifier.heightIn(min = GoyoDimens.targetMin), variant = ButtonVariant.Ghost)
+            GoyoButton(
+                "Cancel",
+                onDismiss,
+                Modifier.heightIn(min = GoyoDimens.targetMin),
+                variant = ButtonVariant.Ghost,
+            )
         },
         containerColor = Goyo.colors.card,
         shape = RoundedCornerShape(GoyoDimens.radiusXl),

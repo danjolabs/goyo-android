@@ -86,8 +86,12 @@ fun MemosScreen() {
         editing != null -> MemoEditScreen(
             memo = editing,
             onCancel = { editId = null },
-            onSave = { store.memos.update(it); editId = null },
+            onSave = {
+                store.memos.update(it)
+                editId = null
+            },
         )
+
         open != null -> {
             BackHandler { openId = null }
             MemoScreen(
@@ -97,8 +101,12 @@ fun MemosScreen() {
                 onDeleted = { openId = null },
             )
         }
+
         else -> MemoList(
-            onOpen = { store.memos.touch(it); openId = it },
+            onOpen = {
+                store.memos.touch(it)
+                openId = it
+            },
             onEdit = { editId = it },
         )
     }
@@ -131,7 +139,12 @@ internal fun MemoList(
     val now = store.now()
     val selecting = selection.active
     BackHandler(selecting) { selection.clear() }
-    LaunchedEffect(selecting) { if (selecting) { adding.cancel(); menuFor = null } }
+    LaunchedEffect(selecting) {
+        if (selecting) {
+            adding.cancel()
+            menuFor = null
+        }
+    }
     val memos = store.memos.pinned + store.memos.others
     val drag = remember(listState) { ListDrag(listState) }
     val haptics = LocalHapticFeedback.current
@@ -160,11 +173,21 @@ internal fun MemoList(
         fab = { NewItemFab(visible = !selecting && !adding.editing) },
     ) {
         AddRowList(
-            "Add memo", adding, listState, Modifier.fillMaxWidth().weight(1f),
-            showAddRow = !selecting, bottomPadding = FabClearance,
-            empty = if (memos.isEmpty() && !adding.editing) ({
-                EmptyListMessage("No memos yet", R.drawable.empty_memos) { AddButton("Add memo", adding) }
-            }) else null,
+            "Add memo",
+            adding,
+            listState,
+            Modifier.fillMaxWidth().weight(1f),
+            showAddRow = !selecting,
+            bottomPadding = FabClearance,
+            empty = if (memos.isEmpty() && !adding.editing) {
+                (
+                    {
+                        EmptyListMessage("No memos yet", R.drawable.empty_memos) { AddButton("Add memo", adding) }
+                    }
+                    )
+            } else {
+                null
+            },
         ) {
             items(memos, key = { it.id }) { m ->
                 val dragging = drag.key == m.id
@@ -189,8 +212,14 @@ internal fun MemoList(
                         picked = selection.picked(m.id),
                         lifted = dragging,
                         gesture = Modifier.moveActions(
-                            up = neighbours(memos.map { it.id }, m.id) { dragKeys[it] }.first?.let { prev -> { store.memos.reorder(m.id, prev) } },
-                            down = neighbours(memos.map { it.id }, m.id) { dragKeys[it] }.second?.let { next -> { store.memos.reorder(m.id, next) } },
+                            up = neighbours(
+                                memos.map { it.id },
+                                m.id,
+                            ) { dragKeys[it] }.first?.let { prev -> { store.memos.reorder(m.id, prev) } },
+                            down = neighbours(
+                                memos.map { it.id },
+                                m.id,
+                            ) { dragKeys[it] }.second?.let { next -> { store.memos.reorder(m.id, next) } },
                         ).pointerInput(m.id, key) {
                             detectLongPressDrag(
                                 onStart = {
@@ -211,10 +240,16 @@ internal fun MemoList(
                                 onRelease = { selection.toggle(m.id) },
                             )
                         },
-                        leading = if (m.pinned) ({
-                            GoyoIcon(GoyoIcons.Pin, "Pinned", size = 13.dp, tint = Goyo.colors.mutedForeground)
-                            HGap(4.dp)
-                        }) else null,
+                        leading = if (m.pinned) {
+                            (
+                                {
+                                    GoyoIcon(GoyoIcons.Pin, "Pinned", size = 13.dp, tint = Goyo.colors.mutedForeground)
+                                    HGap(4.dp)
+                                }
+                                )
+                        } else {
+                            null
+                        },
                         menu = {
                             MemoMenu(
                                 memo = m,
@@ -243,10 +278,19 @@ internal fun MemoMenu(
     onPin: () -> Unit,
 ) {
     GoyoMenu(expanded, onDismiss) {
-        GoyoMenuItem(if (memo.pinned) "Unpin" else "Pin", { onDismiss(); onPin() }, icon = GoyoIcons.Pin)
+        GoyoMenuItem(if (memo.pinned) "Unpin" else "Pin", {
+            onDismiss()
+            onPin()
+        }, icon = GoyoIcons.Pin)
         GoyoMenuDivider()
-        GoyoMenuItem("Edit", { onDismiss(); onEdit() }, icon = GoyoIcons.Edit)
-        GoyoMenuItem("Delete", { onDismiss(); onDelete() }, icon = GoyoIcons.Delete, danger = true)
+        GoyoMenuItem("Edit", {
+            onDismiss()
+            onEdit()
+        }, icon = GoyoIcons.Edit)
+        GoyoMenuItem("Delete", {
+            onDismiss()
+            onDelete()
+        }, icon = GoyoIcons.Delete, danger = true)
     }
 }
 

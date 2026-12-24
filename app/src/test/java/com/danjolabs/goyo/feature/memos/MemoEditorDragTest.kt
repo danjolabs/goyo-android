@@ -13,7 +13,8 @@ import org.junit.Test
 class MemoEditorDragTest {
     // A, then group G (x, y), then B.
     private val memo = Memo(
-        sampleId(1), "Test",
+        sampleId(1),
+        "Test",
         fields = listOf(
             MemoField.Pair("A", "1"),
             MemoField.Group("G", listOf(MemoField.Pair("x", "2"), MemoField.Pair("y", "3"))),
@@ -25,7 +26,8 @@ class MemoEditorDragTest {
     )
     private val state = MemoEditorState(memo)
     private val group get() = state.entries.filterIsInstance<EditEntry.Group>().single()
-    private fun single(label: String) = state.entries.filterIsInstance<EditEntry.Single>().first { it.field.label == label }.field
+    private fun single(label: String) =
+        state.entries.filterIsInstance<EditEntry.Single>().first { it.field.label == label }.field
     private fun inGroup(label: String) = group.fields.first { it.label == label }
 
     /** The layout as text: "A [G: x y] B". */
@@ -99,5 +101,4 @@ class MemoEditorDragTest {
         assertEquals(DropAt.Top(2), at(130f, forGroup = true))
         assertEquals(DropAt.Top(3), at(260f, forGroup = true))
     }
-
 }

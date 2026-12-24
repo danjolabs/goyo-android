@@ -37,12 +37,7 @@ enum class SortMode(val label: String) { Custom("Custom order"), Recent("Recentl
  * A run of rows under one section label. [label] is null for an unlabelled list. [late] draws the label in
  * `--destructive` (`.sec.late`).
  */
-data class TaskGroup(
-    val key: String,
-    val label: String?,
-    val tasks: List<Task>,
-    val late: Boolean = false,
-)
+data class TaskGroup(val key: String, val label: String?, val tasks: List<Task>, val late: Boolean = false)
 
 /** Grouping, sorting and wording for the Tasks lists. Plain Kotlin, so it is unit tested. */
 object TaskLists {
@@ -53,15 +48,28 @@ object TaskLists {
         val shown = tasks.filter { tab.holds(it.state(today)) && (areaId == null || it.areaId == areaId) }
         return when (tab) {
             TaskTab.Open -> listOf(TaskGroup("open", null, shown.sortedWith(comparator(sort))))
+
             TaskTab.Due -> dueGroups(shown, sort, today)
+
             TaskTab.Done -> shown.groupBy { it.completedAt!!.toLocalDate() }.toSortedMap(reverseOrder())
                 .map { (day, ts) ->
                     val byTime = compareByDescending<Task> { it.completedAt }
-                    TaskGroup("done:$day", doneDayLabel(day, today), ts.sortedWith(if (sort == SortMode.Custom) byTime else comparator(sort)))
+                    TaskGroup(
+                        "done:$day",
+                        doneDayLabel(day, today),
+                        ts.sortedWith(if (sort == SortMode.Custom) byTime else comparator(sort)),
+                    )
                 }
+
             TaskTab.Archived -> {
                 val byArchived = compareByDescending<Task> { it.archivedAt }
-                listOf(TaskGroup("archived", null, shown.sortedWith(if (sort == SortMode.Custom) byArchived else comparator(sort))))
+                listOf(
+                    TaskGroup(
+                        "archived",
+                        null,
+                        shown.sortedWith(if (sort == SortMode.Custom) byArchived else comparator(sort)),
+                    ),
+                )
             }
         }
     }
@@ -125,7 +133,8 @@ object TaskLists {
     }
 
     /** "Archived Nov 21st". */
-    fun archivedText(at: LocalDateTime, today: LocalDate): String = "Archived " + Formats.dateNear(at.toLocalDate(), today)
+    fun archivedText(at: LocalDateTime, today: LocalDate): String =
+        "Archived " + Formats.dateNear(at.toLocalDate(), today)
 
     fun time(at: LocalDateTime): String = at.format(time)
 

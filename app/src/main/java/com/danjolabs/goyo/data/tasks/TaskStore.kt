@@ -29,17 +29,16 @@ class TaskStore(internal val store: GoyoStore) {
      * A new task with [deadline] (Due's "Add task due today" passes today) in [areaId] (the area the list is
      * filtered to), or the default area when that is null or no longer exists.
      */
-    fun add(title: String, note: String = "", deadline: LocalDate?, areaId: Id? = null): Task =
-        Task(
-            id = store.nextId(),
-            title = title,
-            note = note,
-            areaId = areaId?.let(store.areas::get)?.id ?: store.areas.default.id,
-            deadline = deadline,
-            deadlineZone = deadline?.let { store.clock.zone.id },
-            createdAt = store.moment(),
-            position = nextPosition(),
-        ).also { items.add(it) }
+    fun add(title: String, note: String = "", deadline: LocalDate?, areaId: Id? = null): Task = Task(
+        id = store.nextId(),
+        title = title,
+        note = note,
+        areaId = areaId?.let(store.areas::get)?.id ?: store.areas.default.id,
+        deadline = deadline,
+        deadlineZone = deadline?.let { store.clock.zone.id },
+        createdAt = store.moment(),
+        position = nextPosition(),
+    ).also { items.add(it) }
 
     fun remove(id: Id) {
         items.removeAll { it.id == id }
@@ -85,11 +84,13 @@ class TaskStore(internal val store: GoyoStore) {
     fun restore(id: Id): () -> Unit = update(id) { it.copy(archivedAt = null) }
 
     /** Clearing the deadline clears the due time and the zone with it. */
-    fun setDeadline(id: Id, deadline: LocalDate?): () -> Unit =
-        update(id) {
-            if (deadline == null) it.copy(deadline = null, dueTime = null, deadlineZone = null)
-            else it.copy(deadline = deadline, deadlineZone = it.deadlineZone ?: store.clock.zone.id)
+    fun setDeadline(id: Id, deadline: LocalDate?): () -> Unit = update(id) {
+        if (deadline == null) {
+            it.copy(deadline = null, dueTime = null, deadlineZone = null)
+        } else {
+            it.copy(deadline = deadline, deadlineZone = it.deadlineZone ?: store.clock.zone.id)
         }
+    }
 
     /** Sets the time on the deadline day the task is due by; null clears it. A task with no deadline keeps none. */
     fun setDueTime(id: Id, time: LocalTime?): () -> Unit =

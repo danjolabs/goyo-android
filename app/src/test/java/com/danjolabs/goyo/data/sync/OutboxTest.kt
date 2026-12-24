@@ -81,7 +81,9 @@ class OutboxTest {
         val data = store.toData()
         val rows = sent.flatMap { it.mutations }.filter { "id" in it }
         val ids = data.run {
-            areas.map { it.id } + tasks.flatMap { t -> t.subtaskById.keys + t.id } + memos.map { it.id } + inbox.map { it.id } +
+            areas.map {
+                it.id
+            } + tasks.flatMap { t -> t.subtaskById.keys + t.id } + memos.map { it.id } + inbox.map { it.id } +
                 appointmentCategories.map { it.id } + appointmentGroups.map { it.id } + appointments.map { it.id }
         }
         assertEquals(ids.sorted(), rows.map { it.text("id") }.sorted())
@@ -148,11 +150,18 @@ class OutboxTest {
 
     @Test fun aLostAnswerLeavesTheSameTransactionsForTheNextTime() = runBlocking {
         connect()
-        store.inbox.add("One"); save()
-        store.inbox.add("Two"); save()
+        store.inbox.add("One")
+        save()
+        store.inbox.add("Two")
+        save()
         val tried = mutableListOf<Transaction>()
         assertThrows(IOException::class.java) {
-            runBlocking { outbox.send { tried += it; throw IOException("no network") } }
+            runBlocking {
+                outbox.send {
+                    tried += it
+                    throw IOException("no network")
+                }
+            }
         }
         assertEquals(2, outbox.count.first())
 
@@ -165,26 +174,44 @@ class OutboxTest {
     @Test fun twoChangesToOneRowAreNotSentTogether() = runBlocking {
         val item = store.inbox.add("Milk")
         connect()
-        store.inbox.update(item.copy(title = "Oat milk")); save()
-        store.inbox.update(item.copy(title = "Soy milk")); save()
+        store.inbox.update(item.copy(title = "Oat milk"))
+        save()
+        store.inbox.update(item.copy(title = "Soy milk"))
+        save()
         val sizes = mutableListOf<Int>()
-        outbox.send { sizes += it.size; accept(it) }
+        outbox.send {
+            sizes += it.size
+            accept(it)
+        }
         assertEquals(listOf(1, 1), sizes)
-        assertEquals(listOf(1L, 2L), sent.takeLast(2).map { it.mutations.single().getValue("baseSeq").jsonPrimitive.long })
+        assertEquals(
+            listOf(1L, 2L),
+            sent.takeLast(2).map {
+                it.mutations.single().getValue("baseSeq").jsonPrimitive.long
+            },
+        )
     }
 
     @Test fun aRefusedChangeStaysAndLetsTheOthersThrough() = runBlocking {
         connect()
-        store.inbox.add("Refused"); save()
-        store.inbox.add("Fine"); save()
-        outbox.send { batch -> batch.mapIndexed { i, _ -> if (i == 0) Outcome.Refused("title: too long") else Outcome.Applied(9, emptySet()) } }
+        store.inbox.add("Refused")
+        save()
+        store.inbox.add("Fine")
+        save()
+        outbox.send { batch ->
+            batch.mapIndexed { i, _ ->
+                if (i == 0) Outcome.Refused("title: too long") else Outcome.Applied(9, emptySet())
+            }
+        }
         assertEquals(1, outbox.count.first())
         outbox.send { error("it was sent again") }
     }
 
     @Test fun aFailedSaveQueuesNothing() = runBlocking {
         connect()
-        db.openHelper.writableDatabase.execSQL("CREATE TRIGGER full BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'full'); END")
+        db.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER full BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'full'); END",
+        )
         store.inbox.add("Captured")
         assertThrows(Exception::class.java) { runBlocking { save() } }
         assertTrue(GoyoStorage(db).load()!!.inbox.isEmpty())
@@ -200,7 +227,8 @@ class OutboxTest {
             val task = store.tasks.add("Rent", deadline = LocalDate.of(2026, 12, 4))
             store.tasks.setDueTime(task.id, LocalTime.of(9, 0))
             val row = Changes.between(
-                Rows.Empty, Rows.of(store.toData()),
+                Rows.Empty,
+                Rows.of(store.toData()),
             ).single { it.text("entity") == "task" }.set
             row.text("deadlineZone") to row.text("createdAt")
         }

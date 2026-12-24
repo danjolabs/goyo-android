@@ -107,7 +107,16 @@ internal fun TreeBody(
     val byId = task.subtasks.associateBy { it.id }
     val dragId = drag.id
     val target = drag.target
-    val preview = if (dragId != null && target != null) Sequences.move(before, dragId, target.first, target.second) else before
+    val preview = if (dragId != null && target != null) {
+        Sequences.move(
+            before,
+            dragId,
+            target.first,
+            target.second,
+        )
+    } else {
+        before
+    }
     val beforeLinks = Sequences.links(before)
 
     fun rectOf(c: LayoutCoordinates) = body?.takeIf { it.isAttached && c.isAttached }?.localBoundingBoxOf(c)
@@ -146,7 +155,9 @@ internal fun TreeBody(
                     .pointerInput(Unit) {
                         detectLongPressDrag(
                             onStart = { pos ->
-                                val hit = rows.entries.firstOrNull { (_, c) -> rectOf(c)?.let { pos.y in it.top..it.bottom } == true }
+                                val hit = rows.entries.firstOrNull { (_, c) ->
+                                    rectOf(c)?.let { pos.y in it.top..it.bottom } == true
+                                }
                                     ?: return@detectLongPressDrag false
                                 val r = rectOf(hit.value)!!
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -162,7 +173,9 @@ internal fun TreeBody(
                                 val s = slot?.let { rectOf(it) }
                                 if (s != null && pos.y in s.top..s.bottom) return@detectLongPressDrag
                                 val id = drag.id ?: return@detectLongPressDrag
-                                val hit = rows.entries.firstOrNull { (k, c) -> k != id && rectOf(c)?.let { pos.y in it.top..it.bottom } == true }
+                                val hit = rows.entries.firstOrNull { (k, c) ->
+                                    k != id && rectOf(c)?.let { pos.y in it.top..it.bottom } == true
+                                }
                                     ?: return@detectLongPressDrag
                                 val r = rectOf(hit.value)!!
                                 val middle = pos.x in (r.left + r.width / 3)..(r.left + r.width * 2 / 3)
@@ -212,7 +225,8 @@ internal fun TreeBody(
                                 NodeRow(
                                     sub,
                                     selected = dragId == null && sid == selected,
-                                    target = target?.first == sid && (target.second == Drop.Then || target.second == Drop.Before),
+                                    target = target?.first == sid &&
+                                        (target.second == Drop.Then || target.second == Drop.Before),
                                     onToggle = { store.tasks.toggleSubtask(task.id, sid) },
                                     onSelect = { onSelect(if (selected == sid) null else sid) },
                                     modifier = Modifier.onGloballyPositioned { rows[sid] = it }.treeActions(
@@ -241,7 +255,15 @@ internal fun TreeBody(
                 }
                 // The card floats over the slot (where the subtask would land), as on the canvas.
                 val lift by animateFloatAsState(slotTop, label = "lift")
-                if (sub != null) LiftedCard(sub.title, tag, Modifier.offset { IntOffset(0, lift.roundToInt() + 4.dp.roundToPx()) })
+                if (sub != null) {
+                    LiftedCard(
+                        sub.title,
+                        tag,
+                        Modifier.offset {
+                            IntOffset(0, lift.roundToInt() + 4.dp.roundToPx())
+                        },
+                    )
+                }
             }
         }
     }
@@ -267,24 +289,40 @@ private fun NodeRow(
             .clickable(onClick = onSelect),
     ) {
         Row(
-            Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(start = 42.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+            Modifier.align(
+                Alignment.CenterStart,
+            ).fillMaxWidth().padding(start = 42.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                sub.title, Modifier.weight(1f), style = Goyo.type.control.copy(
+                sub.title,
+                Modifier.weight(1f),
+                style = Goyo.type.control.copy(
                     textDecoration = if (sub.done) TextDecoration.LineThrough else TextDecoration.None,
                 ),
-                color = if (sub.done) c.mutedForeground else c.foreground, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                color = if (sub.done) c.mutedForeground else c.foreground,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             val minutes = sub.durationMinutes
-            if (selected && minutes != null) Text(TaskLists.duration(minutes), style = Goyo.type.caption, color = c.mutedForeground)
+            if (selected && minutes != null) {
+                Text(
+                    TaskLists.duration(minutes),
+                    style = Goyo.type.caption,
+                    color = c.mutedForeground,
+                )
+            }
         }
         // A 48 dp wide check target, as tall as the row, whose 16 dp icon lines up with the 16 dp gutter.
         Box(
             Modifier
                 .align(Alignment.CenterStart)
                 .size(GoyoDimens.targetMin, 44.dp)
-                .clickable(role = Role.Checkbox, onClickLabel = if (sub.done) "Mark as not done" else "Complete", onClick = onToggle)
+                .clickable(
+                    role = Role.Checkbox,
+                    onClickLabel = if (sub.done) "Mark as not done" else "Complete",
+                    onClick = onToggle,
+                )
                 .semantics { toggleableState = ToggleableState(sub.done) },
             contentAlignment = Alignment.Center,
         ) { GoyoIcon(if (sub.done) GoyoIcons.Done else GoyoIcons.NotDone, null, size = 16.dp, tint = c.foreground) }
@@ -348,7 +386,9 @@ private fun DropSlot(modifier: Modifier = Modifier) {
             .drawBehind {
                 val w = 1.5.dp.toPx()
                 drawRoundRect(
-                    ring, topLeft = Offset(w / 2, w / 2), size = Size(size.width - w, size.height - w),
+                    ring,
+                    topLeft = Offset(w / 2, w / 2),
+                    size = Size(size.width - w, size.height - w),
                     cornerRadius = CornerRadius(GoyoDimens.radius.toPx()),
                     style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
                 )
@@ -374,8 +414,21 @@ private fun LiftedCard(title: String, tag: String, modifier: Modifier = Modifier
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GoyoIcon(GoyoIcons.NotDone, null, size = 16.dp, tint = c.foreground)
-        Text(title, Modifier.weight(1f), style = Goyo.type.control, color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (tag.isNotEmpty()) Text(tag, style = Goyo.type.caption.copy(fontSize = Goyo.type.section.fontSize), color = c.mutedForeground)
+        Text(
+            title,
+            Modifier.weight(1f),
+            style = Goyo.type.control,
+            color = c.foreground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (tag.isNotEmpty()) {
+            Text(
+                tag,
+                style = Goyo.type.caption.copy(fontSize = Goyo.type.section.fontSize),
+                color = c.mutedForeground,
+            )
+        }
     }
 }
 
@@ -383,10 +436,26 @@ private fun LiftedCard(title: String, tag: String, modifier: Modifier = Modifier
  * The drag's moves as TalkBack actions on a subtask row: Move up and Move down (out of a sequence, as dropping
  * above or below does), and "Follow the step above" to join it into a sequence after the row above.
  */
-private fun Modifier.treeActions(prev: Id?, next: Id?, follows: Boolean, move: (Id, Drop) -> Unit): Modifier = semantics {
-    customActions = listOfNotNull(
-        prev?.let { p -> CustomAccessibilityAction("Move up") { move(p, Drop.Above); true } },
-        next?.let { n -> CustomAccessibilityAction("Move down") { move(n, Drop.Below); true } },
-        prev?.takeIf { !follows }?.let { p -> CustomAccessibilityAction("Follow the step above") { move(p, Drop.Then); true } },
-    )
-}
+private fun Modifier.treeActions(prev: Id?, next: Id?, follows: Boolean, move: (Id, Drop) -> Unit): Modifier =
+    semantics {
+        customActions = listOfNotNull(
+            prev?.let { p ->
+                CustomAccessibilityAction("Move up") {
+                    move(p, Drop.Above)
+                    true
+                }
+            },
+            next?.let { n ->
+                CustomAccessibilityAction("Move down") {
+                    move(n, Drop.Below)
+                    true
+                }
+            },
+            prev?.takeIf { !follows }?.let { p ->
+                CustomAccessibilityAction("Follow the step above") {
+                    move(p, Drop.Then)
+                    true
+                }
+            },
+        )
+    }

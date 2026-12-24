@@ -75,7 +75,15 @@ fun GoyoMenuItem(
         },
         onClick = onClick,
         leadingIcon = icon?.let { { GoyoIcon(it, null, size = 18.dp, tint = fg) } },
-        trailingIcon = if (selected) ({ GoyoIcon(com.danjolabs.goyo.ui.icons.GoyoIcons.Check, "Selected", size = 18.dp, tint = c.foreground) }) else null,
+        trailingIcon = if (selected) {
+            (
+                {
+                    GoyoIcon(com.danjolabs.goyo.ui.icons.GoyoIcons.Check, "Selected", size = 18.dp, tint = c.foreground)
+                }
+                )
+        } else {
+            null
+        },
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 12.dp),
         colors = MenuDefaults.itemColors(textColor = fg, leadingIconColor = fg),

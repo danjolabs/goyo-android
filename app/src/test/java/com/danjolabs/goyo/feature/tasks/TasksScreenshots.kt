@@ -55,7 +55,9 @@ class TasksScreenshots {
         rule.shoot("03-mobile-state-tabs-c")
     }
 
-    @Test @Config(qualifiers = PHONE_DARK) fun stateTabsC_dueDark() {
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun stateTabsC_dueDark() {
         val store = canvasStore()
         rule.setGoyo(store, dark = true) { TasksScreen(initialTab = TaskTab.Due) }
         rule.shoot("03-mobile-state-tabs-c-dark")
@@ -84,7 +86,10 @@ class TasksScreenshots {
             tasks.update(health.id) { it.copy(areaId = sampleId(4)) }
             val app = tasks.addFromText("Ship the recipe app beta")
             tasks.update(app.id) { it.copy(areaId = sampleId(5)) }
-            repeat(9) { i -> val s = tasks.addSubtask(app.id, "Step ${i + 1}"); if (i < 3) tasks.toggleSubtask(app.id, s.id) }
+            repeat(9) { i ->
+                val s = tasks.addSubtask(app.id, "Step ${i + 1}")
+                if (i < 3) tasks.toggleSubtask(app.id, s.id)
+            }
             tasks.reorder(health.id, sampleId(103))
             tasks.reorder(app.id, sampleId(103))
         }

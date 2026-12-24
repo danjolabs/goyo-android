@@ -54,7 +54,10 @@ class LimitsTest {
 
     @Test fun aMemosFieldsShareOneLimit() {
         val store = GoyoStore.empty(GoyoStore.CanvasClock)
-        val memo = store.memos.draft("Fields", "").copy(fields = listOf(MemoField.Pair("aa", "b".repeat(9_000)), MemoField.Pair("cc", "dd")))
+        val memo = store.memos.draft(
+            "Fields",
+            "",
+        ).copy(fields = listOf(MemoField.Pair("aa", "b".repeat(9_000)), MemoField.Pair("cc", "dd")))
         val state = MemoEditorState(memo)
         val last = (state.entries.last() as EditEntry.Single).field
         assertEquals(996, state.fieldRoom(last.value))

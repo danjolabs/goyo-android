@@ -94,11 +94,19 @@ fun GoyoApp(
             val searchFrom = navigator.searchFrom
             when {
                 navigator.areasOpen -> AreasScreen(onBack = { navigator.areasOpen = false })
-                navigator.settingsOpen -> SettingsScreen(onBack = { navigator.settingsOpen = false }, onAreas = { navigator.areasOpen = true })
+
+                navigator.settingsOpen -> SettingsScreen(onBack = {
+                    navigator.settingsOpen = false
+                }, onAreas = { navigator.areasOpen = true })
+
                 navigator.trashOpen -> TrashScreen(onBack = { navigator.trashOpen = false })
+
                 searchFrom != null -> SearchScreen(searchFrom, onClose = { navigator.searchFrom = null })
+
                 else -> {
-                    BackHandler(enabled = navigator.current != Destination.Today) { navigator.select(Destination.Today) }
+                    BackHandler(enabled = navigator.current != Destination.Today) {
+                        navigator.select(Destination.Today)
+                    }
                     val d = navigator.current
                     states.SaveableStateProvider(d.name) {
                         when (d) {

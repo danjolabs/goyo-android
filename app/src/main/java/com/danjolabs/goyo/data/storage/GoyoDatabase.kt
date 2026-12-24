@@ -76,11 +76,10 @@ abstract class GoyoDatabase : RoomDatabase() {
     companion object {
         const val FILE_NAME = "goyo.db"
 
-        fun open(context: Context): GoyoDatabase =
-            Room.databaseBuilder(context, GoyoDatabase::class.java, FILE_NAME)
-                .openHelperFactory(KeepingCorruptFiles(context))
-                .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)
-                .build()
+        fun open(context: Context): GoyoDatabase = Room.databaseBuilder(context, GoyoDatabase::class.java, FILE_NAME)
+            .openHelperFactory(KeepingCorruptFiles(context))
+            .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)
+            .build()
     }
 }
 
@@ -185,30 +184,39 @@ internal interface AppointmentDao : RowDao<Appointment> {
 /** Dates and times as ISO-8601 text, a moment with its zone; lists as JSON. */
 internal class Converters {
     @TypeConverter fun date(value: LocalDate?): String? = value?.toString()
+
     @TypeConverter fun toDate(text: String?): LocalDate? = text?.let(LocalDate::parse)
 
     @TypeConverter fun time(value: LocalTime?): String? = value?.toString()
+
     @TypeConverter fun toTime(text: String?): LocalTime? = text?.let(LocalTime::parse)
 
     @TypeConverter fun dateTime(value: LocalDateTime?): String? = value?.toString()
+
     @TypeConverter fun toDateTime(text: String?): LocalDateTime? = text?.let(LocalDateTime::parse)
 
     @TypeConverter fun moment(value: ZonedDateTime?): String? = value?.toString()
+
     @TypeConverter fun toMoment(text: String?): ZonedDateTime? = text?.let(ZonedDateTime::parse)
 
     @TypeConverter fun color(value: AreaColor): String = value.toString()
+
     @TypeConverter fun toColor(text: String): AreaColor = checkNotNull(AreaColor.parse(text))
 
     @TypeConverter fun ids(value: List<Id>): String = Json.encodeToString(value)
+
     @TypeConverter fun toIds(text: String): List<Id> = Json.decodeFromString(text)
 
     @TypeConverter fun layout(value: List<List<Id>>): String = Json.encodeToString(value)
+
     @TypeConverter fun toLayout(text: String): List<List<Id>> = Json.decodeFromString(text)
 
     @TypeConverter fun fields(value: List<MemoField>): String = Json.encodeToString(value)
+
     @TypeConverter fun toFields(text: String): List<MemoField> = Json.decodeFromString(text)
 
     @TypeConverter fun lines(value: List<MemoLine>): String = Json.encodeToString(value)
+
     @TypeConverter fun toLines(text: String): List<MemoLine> = Json.decodeFromString(text)
 }
 
@@ -219,8 +227,10 @@ private class KeepingCorruptFiles(private val context: Context) : SupportSQLiteO
         val callback = object : SupportSQLiteOpenHelper.Callback(room.version) {
             override fun onConfigure(db: SupportSQLiteDatabase) = room.onConfigure(db)
             override fun onCreate(db: SupportSQLiteDatabase) = room.onCreate(db)
-            override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = room.onUpgrade(db, oldVersion, newVersion)
-            override fun onDowngrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = room.onDowngrade(db, oldVersion, newVersion)
+            override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) =
+                room.onUpgrade(db, oldVersion, newVersion)
+            override fun onDowngrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) =
+                room.onDowngrade(db, oldVersion, newVersion)
             override fun onOpen(db: SupportSQLiteDatabase) = room.onOpen(db)
             override fun onCorruption(db: SupportSQLiteDatabase) {
                 val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
@@ -228,14 +238,20 @@ private class KeepingCorruptFiles(private val context: Context) : SupportSQLiteO
                 // The newest changes may still be only in the -wal file, which belongs with its database.
                 for (suffix in listOf("", "-wal")) {
                     val damaged = File(file.path + suffix)
-                    if (damaged.exists()) runCatching { damaged.copyTo(File(file.parentFile, "corrupt-$stamp-${damaged.name}"), overwrite = true) }
+                    if (damaged.exists()) {
+                        runCatching {
+                            damaged.copyTo(File(file.parentFile, "corrupt-$stamp-${damaged.name}"), overwrite = true)
+                        }
+                    }
                 }
                 Log.w("GoyoDatabase", "${file.name} is damaged; starting empty and keeping a copy")
                 room.onCorruption(db)
             }
         }
         return FrameworkSQLiteOpenHelperFactory().create(
-            SupportSQLiteOpenHelper.Configuration.builder(configuration.context).name(configuration.name).callback(callback).build(),
+            SupportSQLiteOpenHelper.Configuration.builder(
+                configuration.context,
+            ).name(configuration.name).callback(callback).build(),
         )
     }
 }

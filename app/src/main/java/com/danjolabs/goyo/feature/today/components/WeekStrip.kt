@@ -82,12 +82,7 @@ private val FLICK_SPEED = 125.dp
  * (`.wr.cur`).
  */
 @Composable
-fun WeekStrip(
-    state: TodayState,
-    today: LocalDate,
-    marks: Map<LocalDate, DayMarks>,
-    modifier: Modifier = Modifier,
-) {
+fun WeekStrip(state: TodayState, today: LocalDate, marks: Map<LocalDate, DayMarks>, modifier: Modifier = Modifier) {
     val c = Goyo.colors
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -127,7 +122,8 @@ fun WeekStrip(
         modifier
             .fillMaxWidth()
             .draggable(
-                pull, Orientation.Vertical,
+                pull,
+                Orientation.Vertical,
                 onDragStopped = { v ->
                     val open = when {
                         v > flickPx -> true
@@ -138,10 +134,16 @@ fun WeekStrip(
                 },
             )
             .draggable(
-                swipe, Orientation.Horizontal,
+                swipe,
+                Orientation.Horizontal,
                 onDragStarted = { sideways = 0f },
                 onDragStopped = {
-                    if (abs(sideways) > rowPx) state.selected = TodayCalendar.step(state.selected, sideways < 0, state.monthOpen)
+                    if (abs(
+                            sideways,
+                        ) > rowPx
+                    ) {
+                        state.selected = TodayCalendar.step(state.selected, sideways < 0, state.monthOpen)
+                    }
                     sideways = 0f
                 },
             ),
@@ -150,7 +152,10 @@ fun WeekStrip(
             Row(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp)) {
                 TodayCalendar.weekdayInitials.forEach {
                     Text(
-                        it, Modifier.weight(1f), style = Goyo.type.caption, color = c.mutedForeground,
+                        it,
+                        Modifier.weight(1f),
+                        style = Goyo.type.caption,
+                        color = c.mutedForeground,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -168,9 +173,20 @@ fun WeekStrip(
                         // Closed, only the picked week is composed, so hidden rows can't be tapped or read out.
                         if (e == 0f && r != selRow) return@forEachIndexed
                         val distance = abs(r - selRow)
-                        val fade = if (distance == 0) 1f else (1f - (1f - e) * (0.6f + 0.35f * distance)).coerceIn(0.1f, 1f)
+                        val fade = if (distance == 0) {
+                            1f
+                        } else {
+                            (1f - (1f - e) * (0.6f + 0.35f * distance)).coerceIn(
+                                0.1f,
+                                1f,
+                            )
+                        }
                         WeekRow(
-                            week, month, today, selected, marks,
+                            week,
+                            month,
+                            today,
+                            selected,
+                            marks,
                             banded = e > 0f && r == selRow,
                             modifier = Modifier.alpha(fade),
                             onPick = { d -> scope.launch { state.pick(d) } },
@@ -216,9 +232,13 @@ private fun WeekRow(
         week.forEach { d ->
             val inMonth = YearMonth.from(d) == month
             DayCell(
-                d, today = today, inMonth = inMonth, isSelected = d == selected,
+                d,
+                today = today,
+                inMonth = inMonth,
+                isSelected = d == selected,
                 marks = marks[d]?.takeIf { inMonth },
-                onClick = { onPick(d) }, modifier = Modifier.weight(1f),
+                onClick = { onPick(d) },
+                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -246,9 +266,13 @@ private fun DayCell(
     }
     val ink = when {
         isSelected && isToday -> c.onToday
+
         isSelected -> c.background
+
         isToday -> c.today
+
         inMonth -> c.foreground
+
         // Out-of-month days: muted, but still readable (they were faded to about 2:1).
         else -> c.mutedForeground
     }
@@ -261,7 +285,9 @@ private fun DayCell(
         modifier
             .requiredHeight(ROW_HEIGHT)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Button,
                 onClick = onClick,
             )
             .semantics {
@@ -323,7 +349,9 @@ private fun GrabHandle(held: Boolean, open: Boolean, onClick: () -> Unit) {
             .fillMaxWidth()
             .height(16.dp)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Button,
                 onClick = onClick,
             )
             .semantics { contentDescription = if (open) "Push up for the week" else "Pull down for the month" },

@@ -21,6 +21,7 @@ object MemoParser {
 
     private val check = Regex("""^[-*+]\s+\[([ xX])]\s*(.*)$""")
     private val bullet = Regex("""^[-*+]\s+(.*)$""")
+
     /** A label of up to 40 characters with no colon in it, a colon (ASCII or full-width), a space, a value. */
     private val pair = Regex("""^([^:：]{1,40}?)\s*[:：]\s+(\S.*)$""")
 
@@ -101,7 +102,13 @@ object MemoParser {
         val out = mutableListOf<MemoLine>()
         for (l in lines) {
             if (l == MemoLine.Gap && (out.isEmpty() || out.last() == MemoLine.Gap)) continue
-            out += if (l is MemoLine.Check && l.depth > 0 && out.lastOrNull() !is MemoLine.Check) l.copy(depth = 0) else l
+            out += if (l is MemoLine.Check && l.depth > 0 && out.lastOrNull() !is MemoLine.Check) {
+                l.copy(
+                    depth = 0,
+                )
+            } else {
+                l
+            }
         }
         while (out.lastOrNull() == MemoLine.Gap) out.removeAt(out.lastIndex)
         return out
@@ -111,11 +118,14 @@ object MemoParser {
 /** A memo as plain text (Copy all). Written so that [MemoParser.parse] reads it back as the same memo. */
 object MemoText {
     fun format(fields: List<MemoField>, description: List<MemoLine>): String = buildString {
-        for (f in fields) when (f) {
-            is MemoField.Pair -> append(f.label).append(": ").append(f.value).append('\n')
-            is MemoField.Group -> {
-                append("- ").append(f.name).append('\n')
-                f.pairs.forEach { append("  - ").append(it.label).append(": ").append(it.value).append('\n') }
+        for (f in fields) {
+            when (f) {
+                is MemoField.Pair -> append(f.label).append(": ").append(f.value).append('\n')
+
+                is MemoField.Group -> {
+                    append("- ").append(f.name).append('\n')
+                    f.pairs.forEach { append("  - ").append(it.label).append(": ").append(it.value).append('\n') }
+                }
             }
         }
         if (fields.isNotEmpty() && description.isNotEmpty()) append('\n')
@@ -137,6 +147,8 @@ private val BULLET = Regex("""^\s*[-*+]\s+""")
 
 /** One line of memo text without its markdown markers. */
 internal fun plain(line: String): String {
-    CHECK.find(line)?.let { m -> return (if (m.groupValues[1] == " ") "☐ " else "☒ ") + line.substring(m.range.last + 1) }
+    CHECK.find(line)?.let { m ->
+        return (if (m.groupValues[1] == " ") "☐ " else "☒ ") + line.substring(m.range.last + 1)
+    }
     return line.replaceFirst(BULLET, "")
 }

@@ -64,8 +64,10 @@ object Positions {
         val db = b?.firstOrNull()?.let(DIGITS::indexOf) ?: BASE
         return when {
             db - da > 1 -> DIGITS[(da + db) / 2].toString()
+
             // b's first digit alone is between them.
             b != null && b.length > 1 -> b.substring(0, 1)
+
             else -> DIGITS[da] + midpoint(a.drop(1), null)
         }
     }

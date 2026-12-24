@@ -112,7 +112,11 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
     val showLoose = loose.isNotEmpty() || (groupAdding.editing && groupTarget == NO_CATEGORY)
     // Index of the "+ Add category" item: per section its header, groups and maybe the add-group row; then a gap.
     val addIndex = (cats.map { it.id } + listOfNotNull(NO_CATEGORY.takeIf { showLoose })).sumOf { id ->
-        1 + appts.groupsIn(id.takeUnless { it == NO_CATEGORY }).size + if (groupAdding.editing && groupTarget == id) 1 else 0
+        1 + appts.groupsIn(
+            id.takeUnless {
+                it == NO_CATEGORY
+            },
+        ).size + if (groupAdding.editing && groupTarget == id) 1 else 0
     } + 1
     val catAdding = rememberInlineAddState { name ->
         appts.addCategory(name, filter ?: store.areas.default.id)
@@ -123,7 +127,9 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
     val haptics = LocalHapticFeedback.current
     // Each draggable item's drag key: the categories share one, and a group's is its category's.
     val dragKeys by rememberUpdatedState(
-        cats.associate { catKey(it.id) to "categories" } + appts.groups.associate { groupKey(it.id) to "in:${it.categoryId}" },
+        cats.associate {
+            catKey(it.id) to "categories"
+        } + appts.groups.associate { groupKey(it.id) to "in:${it.categoryId}" },
     )
     fun move(from: Id, to: Id) {
         if (from.startsWith(CAT)) {
@@ -174,23 +180,30 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
             onArea = { store.areaFilter = it },
         )
         AddRowList(
-            "Add category", catAdding, listState,
+            "Add category",
+            catAdding,
+            listState,
             Modifier.fillMaxWidth().weight(1f).finishAddOnTapOutside(groupAdding),
             bottomPadding = FabClearance,
             empty = if (cats.isEmpty() && !showLoose && !catAdding.editing) {
                 {
                     EmptyListMessage(
                         if (filter == null) "No appointments yet" else "No appointments for this area",
-                        R.drawable.empty_appointments, barsAbove = TaskFilterBarHeight,
+                        R.drawable.empty_appointments,
+                        barsAbove = TaskFilterBarHeight,
                     ) { AddButton("Add category", catAdding) }
                 }
-            } else null,
+            } else {
+                null
+            },
         ) {
             cats.forEach { cat ->
                 val groups = appts.groupsIn(cat.id)
                 item(key = catKey(cat.id), contentType = "category") {
                     CategoryHeader(
-                        cat.name, groups.size, areaColor(store, cat),
+                        cat.name,
+                        groups.size,
+                        areaColor(store, cat),
                         onAdd = {
                             catAdding.cancel()
                             groupAdding.cancel()
@@ -203,7 +216,10 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
                         lifted = drag.key == catKey(cat.id),
                     ) {
                         CategoryMenu(
-                            store, cat, expanded = menuFor == cat.id, onDismiss = { menuFor = null },
+                            store,
+                            cat,
+                            expanded = menuFor == cat.id,
+                            onDismiss = { menuFor = null },
                             onRename = { renameFor = cat.id },
                             onDelete = {
                                 val undo = appts.deleteCategory(cat.id)
@@ -217,7 +233,11 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
                     item(key = groupKey(g.id), contentType = "group") {
                         val visits = appts.visits(g.id)
                         GroupRow(
-                            g, visits.last, visits.next, today, onClick = { onOpen(g.id) },
+                            g,
+                            visits.last,
+                            visits.next,
+                            today,
+                            onClick = { onOpen(g.id) },
                             modifier = dragged(drag, groupKey(g.id)),
                             gesture = reorderGesture(groupKey(g.id)),
                             lifted = drag.key == groupKey(g.id),
@@ -231,7 +251,9 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
             if (showLoose) {
                 item(key = "cat:none", contentType = "category") {
                     CategoryHeader(
-                        NO_CATEGORY_NAME, loose.size, areaColor(store, null),
+                        NO_CATEGORY_NAME,
+                        loose.size,
+                        areaColor(store, null),
                         onAdd = {
                             catAdding.cancel()
                             groupAdding.cancel()
@@ -244,7 +266,11 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
                     item(key = groupKey(g.id), contentType = "group") {
                         val visits = appts.visits(g.id)
                         GroupRow(
-                            g, visits.last, visits.next, today, onClick = { onOpen(g.id) },
+                            g,
+                            visits.last,
+                            visits.next,
+                            today,
+                            onClick = { onOpen(g.id) },
                             modifier = dragged(drag, groupKey(g.id)),
                             gesture = reorderGesture(groupKey(g.id)),
                             lifted = drag.key == groupKey(g.id),
@@ -261,7 +287,10 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
     renameFor?.let(appts::category)?.let { cat ->
         RenameCategoryDialog(
             cat,
-            onSave = { appts.renameCategory(cat.id, it); renameFor = null },
+            onSave = {
+                appts.renameCategory(cat.id, it)
+                renameFor = null
+            },
             onDismiss = { renameFor = null },
         )
     }
@@ -274,8 +303,13 @@ private fun catKey(id: Id): Id = CAT + id
 private fun groupKey(id: Id): Id = GROUP + id
 
 /** The dragged item follows the finger above the rest; the others animate into their new places. */
-internal fun LazyItemScope.dragged(drag: ListDrag, key: Id): Modifier =
-    if (drag.key == key) Modifier.zIndex(1f).graphicsLayer { translationY = drag.displacement } else Modifier.animateItem()
+internal fun LazyItemScope.dragged(drag: ListDrag, key: Id): Modifier = if (drag.key == key) {
+    Modifier.zIndex(1f).graphicsLayer {
+        translationY = drag.displacement
+    }
+} else {
+    Modifier.animateItem()
+}
 
 /** [AppointmentList]'s add-group target for the groups in no category; no id is empty. */
 private const val NO_CATEGORY: Id = ""

@@ -95,7 +95,11 @@ internal class Outbox(private val db: GoyoDatabase) {
     /** Adds the changes of one save. Does nothing without an account. */
     suspend fun add(before: Rows, after: Rows) {
         if (!dao.isOpen()) return
-        dao.add(Changes.between(before, after).chunked(MAX_MUTATIONS).map { OutboxRow(id = Ids.new(), mutations = Json.encodeToString(it)) })
+        dao.add(
+            Changes.between(before, after).chunked(MAX_MUTATIONS).map {
+                OutboxRow(id = Ids.new(), mutations = Json.encodeToString(it))
+            },
+        )
     }
 
     /**
@@ -111,8 +115,13 @@ internal class Outbox(private val db: GoyoDatabase) {
                 batch.zip(outcomes).forEach { (transaction, outcome) ->
                     when (outcome) {
                         is Outcome.Refused -> dao.refuse(transaction.id, outcome.reason)
+
                         is Outcome.Applied -> {
-                            dao.markSent(transaction.rowIds().filter(outcome.clean::contains).map { SentRow(it, outcome.seq) })
+                            dao.markSent(
+                                transaction.rowIds().filter(outcome.clean::contains).map {
+                                    SentRow(it, outcome.seq)
+                                },
+                            )
                             dao.remove(transaction.id)
                         }
                     }

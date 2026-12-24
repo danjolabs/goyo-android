@@ -1,6 +1,5 @@
 package com.danjolabs.goyo.feature.settings
 
-import com.danjolabs.goyo.data.samples.addSamples
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -37,6 +36,7 @@ import com.danjolabs.goyo.BuildConfig
 import com.danjolabs.goyo.data.GoyoData
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.backup.GoyoBackup
+import com.danjolabs.goyo.data.samples.addSamples
 import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.ConfirmDialog
 import com.danjolabs.goyo.ui.components.GoyoIcon
@@ -68,7 +68,9 @@ fun SettingsScreen(onBack: () -> Unit, onAreas: () -> Unit = {}, version: String
     BackHandler(onBack = onBack)
     PageScaffold(header = { BackHeader(onBack, title = "Settings") }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            val areas = store.areas.items.joinToString(" · ") { if (store.areas.isDefault(it)) "${it.name} (default)" else it.name }
+            val areas = store.areas.items.joinToString(" · ") {
+                if (store.areas.isDefault(it)) "${it.name} (default)" else it.name
+            }
             SettingsCard("Account", listOf(Setting("Account and devices", NOT_YET)))
             SettingsCard("Organise", listOf(Setting("Areas", areas, onClick = onAreas)))
             SettingsCard("Appearance", listOf(Setting("Theme and language", "System · English · Sunday")))
@@ -76,12 +78,22 @@ fun SettingsScreen(onBack: () -> Unit, onAreas: () -> Unit = {}, version: String
                 "Data",
                 listOf(
                     Setting("Sync", NOT_YET),
-                    Setting("Export JSON", "Saves everything to a file, the trash too", chevron = false, onClick = files.export),
+                    Setting(
+                        "Export JSON",
+                        "Saves everything to a file, the trash too",
+                        chevron = false,
+                        onClick = files.export,
+                    ),
                     Setting("Import JSON", "Replaces what is on this device", chevron = false, onClick = files.import),
                     Setting("Load sample data", "Adds the demo data to what you have", chevron = false) {
                         confirm = Confirm.LoadSamples
                     },
-                    Setting("Clear all data", "Deletes everything on this device", chevron = false, destructive = true) {
+                    Setting(
+                        "Clear all data",
+                        "Deletes everything on this device",
+                        chevron = false,
+                        destructive = true,
+                    ) {
                         confirm = Confirm.ClearAll
                     },
                 ),
@@ -92,27 +104,42 @@ fun SettingsScreen(onBack: () -> Unit, onAreas: () -> Unit = {}, version: String
     when (val asked = confirm) {
         Confirm.LoadSamples -> ConfirmDialog(
             title = "Load sample data?",
-            text = "The demo tasks, memos, appointments and inbox items are added to what you have. Nothing is replaced.",
+            text = "The demo tasks, memos, appointments and inbox items are added to what you have. " +
+                "Nothing is replaced.",
             action = "Load",
-            onConfirm = { store.addSamples(); confirm = null },
+            onConfirm = {
+                store.addSamples()
+                confirm = null
+            },
             onDismiss = { confirm = null },
         )
+
         Confirm.ClearAll -> ConfirmDialog(
             title = "Clear all data?",
             text = "Every task, memo, appointment and inbox item on this device is deleted. This can't be undone.",
             action = "Clear",
             destructive = true,
-            onConfirm = { store.clearAll(); confirm = null },
+            onConfirm = {
+                store.clearAll()
+                confirm = null
+            },
             onDismiss = { confirm = null },
         )
+
         is Confirm.Import -> ConfirmDialog(
             title = "Replace everything?",
-            text = "The file has ${GoyoBackup.describe(asked.data)}. It replaces what is on this device now, the trash too.",
+            text = "The file has ${GoyoBackup.describe(
+                asked.data,
+            )}. It replaces what is on this device now, the trash too.",
             action = "Replace",
             destructive = true,
-            onConfirm = { toaster.show("Imported", store.import(asked.data)); confirm = null },
+            onConfirm = {
+                toaster.show("Imported", store.import(asked.data))
+                confirm = null
+            },
             onDismiss = { confirm = null },
         )
+
         null -> Unit
     }
 }
@@ -135,7 +162,9 @@ private fun rememberDataFiles(onRead: (GoyoData) -> Unit): DataFiles {
     val toaster = LocalToaster.current
     val scope = rememberCoroutineScope()
     val resolver = LocalContext.current.contentResolver
-    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(GoyoBackup.MIME_TYPE)) { uri ->
+    val create = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(GoyoBackup.MIME_TYPE),
+    ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val text = GoyoBackup.export(store.toData())
         scope.launch {
@@ -150,7 +179,9 @@ private fun rememberDataFiles(onRead: (GoyoData) -> Unit): DataFiles {
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val read = withContext(Dispatchers.IO) {
-                runCatching { resolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrNull()?.let(GoyoBackup::read)
+                runCatching {
+                    resolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+                }.getOrNull()?.let(GoyoBackup::read)
             }
             when (read) {
                 is GoyoBackup.Import.Ready -> onRead(read.data)
@@ -196,10 +227,25 @@ private fun SettingsCard(section: String, rows: List<Setting>) {
             if (i > 0) Hairline()
             Row(
                 Modifier.fillMaxWidth()
-                    .then(if (r.onClick != null) Modifier.clickable(role = Role.Button, onClick = r.onClick) else Modifier)
+                    .then(
+                        if (r.onClick != null) {
+                            Modifier.clickable(
+                                role = Role.Button,
+                                onClick = r.onClick,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
                     .defaultMinSize(minHeight = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp)
                     .then(
-                        if (r.unavailable) Modifier.alpha(GoyoDimens.unavailableAlpha).semantics { disabled() } else Modifier,
+                        if (r.unavailable) {
+                            Modifier.alpha(GoyoDimens.UNAVAILABLE_ALPHA).semantics {
+                                disabled()
+                            }
+                        } else {
+                            Modifier
+                        },
                     ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

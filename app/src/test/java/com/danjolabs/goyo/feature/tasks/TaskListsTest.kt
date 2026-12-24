@@ -27,7 +27,13 @@ class TaskListsTest {
         val g = groups(TaskTab.Open).single()
         assertNull(g.label)
         assertEquals(
-            listOf("Fix the bike's back brake", "Set up the new NAS", "Plan Minji's birthday", "Clean up the shared drive", "Reorganise the photo library"),
+            listOf(
+                "Fix the bike's back brake",
+                "Set up the new NAS",
+                "Plan Minji's birthday",
+                "Clean up the shared drive",
+                "Reorganise the photo library",
+            ),
             titles(g),
         )
     }
@@ -90,8 +96,14 @@ class TaskListsTest {
     }
 
     @Test fun reorderMovesToTheTargetsIndex() {
-        assertEquals(listOf(2, 3, 1, 4).map(::sampleId), TaskLists.reorder(listOf(1, 2, 3, 4).map(::sampleId), sampleId(1), sampleId(3)))
-        assertEquals(listOf(1, 4, 2, 3).map(::sampleId), TaskLists.reorder(listOf(1, 2, 3, 4).map(::sampleId), sampleId(4), sampleId(2)))
+        assertEquals(
+            listOf(2, 3, 1, 4).map(::sampleId),
+            TaskLists.reorder(listOf(1, 2, 3, 4).map(::sampleId), sampleId(1), sampleId(3)),
+        )
+        assertEquals(
+            listOf(1, 4, 2, 3).map(::sampleId),
+            TaskLists.reorder(listOf(1, 2, 3, 4).map(::sampleId), sampleId(4), sampleId(2)),
+        )
     }
 
     @Test fun storeReorderChangesCustomOrder() {

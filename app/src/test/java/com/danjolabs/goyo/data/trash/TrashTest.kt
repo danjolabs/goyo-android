@@ -107,7 +107,10 @@ class TrashTest {
         val item = store.inbox.add("Dentist")
         val undo = store.inbox.moveToTask(item.id, "Dentist", store.areas.default.id, null)
         val moved = store.inbox.trash.single()
-        assertEquals(com.danjolabs.goyo.data.inbox.MoveTarget.Task to store.tasks.items.single().id, moved.movedTo to moved.movedToId)
+        assertEquals(
+            com.danjolabs.goyo.data.inbox.MoveTarget.Task to store.tasks.items.single().id,
+            moved.movedTo to moved.movedToId,
+        )
         assertTrue(store.trash.isEmpty())
         store.emptyTrash()
         assertEquals(1, store.inbox.trash.size)
@@ -124,7 +127,9 @@ class TrashTest {
         val step = store.tasks.addSubtask(task, "Step").id
         store.tasks.update(task) { t -> t.updateSubtask(step) { it.copy(deletedAt = store.moment()) } }
         assertEquals(1, store.toData().areas.count { it.deletedAt != null })
-        val later = GoyoStore(java.time.Clock.offset(GoyoStore.CanvasClock, java.time.Duration.ofDays(31))).apply { restore(store.toData()) }
+        val later = GoyoStore(java.time.Clock.offset(GoyoStore.CanvasClock, java.time.Duration.ofDays(31))).apply {
+            restore(store.toData())
+        }
         assertEquals(0, later.purgeExpiredTrash())
         assertTrue(later.areas.trash.isEmpty() && later.inbox.trash.isEmpty())
         assertTrue(later.tasks.items.single().subtaskById.isEmpty())

@@ -92,6 +92,7 @@ internal fun InboxItemScreen(
         val next = indexAfterRemoval(removedIndex, items.size) ?: return onClose()
         scope.launch { pager.scrollToPage(next) }
     }
+
     /** Opens the Move to form; InboxScreen moves the item and shows the next one. */
     fun move(target: MoveTarget) = onMove(current.id, target)
     fun delete() {
@@ -114,18 +115,26 @@ internal fun InboxItemScreen(
                 PagerDots(index, items.size)
                 BottomBar {
                     GoyoIconButton(
-                        GoyoIcons.Previous, "Previous", { scope.launch { pager.animateScrollToPage(index - 1) } },
+                        GoyoIcons.Previous,
+                        "Previous",
+                        { scope.launch { pager.animateScrollToPage(index - 1) } },
                         enabled = index > 0,
                     )
                     Spacer(Modifier.weight(1f))
                     Box {
                         SplitButton(
-                            label = "Move to Task", icon = GoyoIcons.Tasks,
-                            onClick = { move(MoveTarget.Task) }, onMenu = { moveMenu = true },
-                            menuContentDescription = "Move to…", iconOnly = true,
+                            label = "Move to Task",
+                            icon = GoyoIcons.Tasks,
+                            onClick = { move(MoveTarget.Task) },
+                            onMenu = { moveMenu = true },
+                            menuContentDescription = "Move to…",
+                            iconOnly = true,
                         )
                         GoyoMenu(expanded = moveMenu, onDismiss = { moveMenu = false }) {
-                            MoveToItems { moveMenu = false; move(it) }
+                            MoveToItems {
+                                moveMenu = false
+                                move(it)
+                            }
                         }
                     }
                     HGap(4.dp)
@@ -134,7 +143,9 @@ internal fun InboxItemScreen(
                     GoyoIconButton(GoyoIcons.Edit, "Edit", { onEdit(current.id) })
                     Spacer(Modifier.weight(1f))
                     GoyoIconButton(
-                        GoyoIcons.Next, "Next", { scope.launch { pager.animateScrollToPage(index + 1) } },
+                        GoyoIcons.Next,
+                        "Next",
+                        { scope.launch { pager.animateScrollToPage(index + 1) } },
                         enabled = index < items.lastIndex,
                     )
                 }
@@ -178,7 +189,11 @@ private fun ItemContent(item: InboxItem) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             GoyoIcon(GoyoIcons.Time, null, size = 13.dp, tint = c.mutedForeground)
-            Text(InboxFormats.caption(item.createdAt.toLocalDateTime(), store.now()), style = Goyo.type.caption, color = c.mutedForeground)
+            Text(
+                InboxFormats.caption(item.createdAt.toLocalDateTime(), store.now()),
+                style = Goyo.type.caption,
+                color = c.mutedForeground,
+            )
         }
     }
 }

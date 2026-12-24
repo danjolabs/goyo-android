@@ -72,11 +72,13 @@ fun InboxScreen(initialPageId: Id? = null, initialEditId: Id? = null) {
                 pageId = r.id
                 nav.request = null
             }
+
             // Back to the list, which starts the add row and clears the request.
             OpenRequest.NewInboxItem -> {
                 editId = null
                 pageId = null
             }
+
             else -> Unit
         }
     }
@@ -106,7 +108,9 @@ fun InboxScreen(initialPageId: Id? = null, initialEditId: Id? = null) {
     val editing = editId?.let(store.inbox::get)
     when {
         moving != null && movingTarget == MoveTarget.Memo -> {
-            val draft = rememberSaveable(moving.id, saver = jsonSaver(Memo.serializer())) { store.memos.draft(moving.title, moving.body) }
+            val draft = rememberSaveable(moving.id, saver = jsonSaver(Memo.serializer())) {
+                store.memos.draft(moving.title, moving.body)
+            }
             MemoEditScreen(
                 memo = draft,
                 onCancel = ::endMove,
@@ -114,6 +118,7 @@ fun InboxScreen(initialPageId: Id? = null, initialEditId: Id? = null) {
                 isNew = true,
             )
         }
+
         editing != null -> InboxEditScreen(
             item = editing,
             onDone = { edited ->
@@ -121,6 +126,7 @@ fun InboxScreen(initialPageId: Id? = null, initialEditId: Id? = null) {
                 editId = null
             },
         )
+
         pageId != null -> InboxItemScreen(
             startId = pageId!!,
             onCurrentChange = { pageId = it },
@@ -128,6 +134,7 @@ fun InboxScreen(initialPageId: Id? = null, initialEditId: Id? = null) {
             onMove = ::startMove,
             onClose = { pageId = null },
         )
+
         else -> InboxList(onOpen = { pageId = it }, onEdit = { editId = it }, onMove = ::startMove)
     }
     if (moving != null) {
@@ -166,7 +173,12 @@ internal fun InboxList(
     var menuFor by rememberSaveable { mutableStateOf<Id?>(null) }
     val selecting = selection.active
     BackHandler(selecting) { selection.clear() }
-    LaunchedEffect(selecting) { if (selecting) { adding.cancel(); menuFor = null } }
+    LaunchedEffect(selecting) {
+        if (selecting) {
+            adding.cancel()
+            menuFor = null
+        }
+    }
     val nav = LocalAppNavigator.current
     LaunchedEffect(nav.request) {
         if (nav.request == OpenRequest.NewInboxItem) {
@@ -190,7 +202,9 @@ internal fun InboxList(
         inboxCount = store.inbox.count,
         header = {
             if (selecting) {
-                SelectionHeader(selection.count, selection::clear, { selection.selectAll(store.inbox.items.map { it.id }) })
+                SelectionHeader(selection.count, selection::clear, {
+                    selection.selectAll(store.inbox.items.map { it.id })
+                })
             } else {
                 PageHeader("Inbox")
             }
@@ -201,11 +215,21 @@ internal fun InboxList(
     ) {
         val rows = store.inbox.items
         AddRowList(
-            "Add item", adding, listState, Modifier.weight(1f),
-            showAddRow = !selecting, bottomPadding = FabClearance,
-            empty = if (rows.isEmpty() && !adding.editing) ({
-                EmptyListMessage("Nothing to triage", R.drawable.empty_inbox) { AddButton("Add item", adding) }
-            }) else null,
+            "Add item",
+            adding,
+            listState,
+            Modifier.weight(1f),
+            showAddRow = !selecting,
+            bottomPadding = FabClearance,
+            empty = if (rows.isEmpty() && !adding.editing) {
+                (
+                    {
+                        EmptyListMessage("Nothing to triage", R.drawable.empty_inbox) { AddButton("Add item", adding) }
+                    }
+                    )
+            } else {
+                null
+            },
         ) {
             items(rows, key = { it.id }) { item ->
                 InboxRow(
@@ -249,10 +273,19 @@ private fun InboxRow(
             onLongClick = onLongClick,
             menu = {
                 GoyoMenu(expanded = menuOpen, onDismiss = { onMenu(false) }) {
-                    MoveToItems { onMenu(false); onMove(it) }
+                    MoveToItems {
+                        onMenu(false)
+                        onMove(it)
+                    }
                     GoyoMenuDivider()
-                    GoyoMenuItem("Edit", { onMenu(false); onEdit() }, GoyoIcons.Edit)
-                    GoyoMenuItem("Delete", { onMenu(false); onDelete() }, GoyoIcons.Delete, danger = true)
+                    GoyoMenuItem("Edit", {
+                        onMenu(false)
+                        onEdit()
+                    }, GoyoIcons.Edit)
+                    GoyoMenuItem("Delete", {
+                        onMenu(false)
+                        onDelete()
+                    }, GoyoIcons.Delete, danger = true)
                 }
             },
         )

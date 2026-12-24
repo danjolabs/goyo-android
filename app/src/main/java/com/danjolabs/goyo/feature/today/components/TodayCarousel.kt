@@ -99,9 +99,14 @@ fun TodayCarousel(
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.Top) { i ->
             when (CarouselPage.entries[i]) {
                 CarouselPage.Tasks -> TasksPage(
-                    tasks, area, now.toLocalDate(), onOpenTask, onToggleTask,
+                    tasks,
+                    area,
+                    now.toLocalDate(),
+                    onOpenTask,
+                    onToggleTask,
                     if (pager.currentPageOffsetFraction != 0f) Modifier.pageEdge() else Modifier,
                 )
+
                 CarouselPage.Inbox -> InboxPage(inbox, now, onOpenInboxItem)
             }
         }
@@ -126,14 +131,18 @@ private fun CarouselTitle(title: String, count: Int, on: Boolean, onClick: () ->
             append(" ")
             withStyle(
                 SpanStyle(
-                    fontSize = 12.sp, fontWeight = FontWeight.Medium, color = c.mutedForeground,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = c.mutedForeground,
                     fontFeatureSettings = "tnum",
                 ),
             ) { append("$count") }
         },
         Modifier
             .clickable(
-                interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Tab,
                 onClick = onClick,
             )
             .semantics {
@@ -170,8 +179,11 @@ private fun TasksPage(
             item(key = "h:overdue") { SideSection("Overdue", late = true) }
             items(page.overdue, key = { "o:${it.id}" }) { t ->
                 SideTaskRow(
-                    t, area(t.areaId), late = TaskLists.lateText(t.deadline!!, today),
-                    onClick = { onOpen(t.id) }, onCheck = { onToggle(t) },
+                    t,
+                    area(t.areaId),
+                    late = TaskLists.lateText(t.deadline!!, today),
+                    onClick = { onOpen(t.id) },
+                    onCheck = { onToggle(t) },
                 )
             }
         }
@@ -184,8 +196,10 @@ private fun TasksPage(
         if (page.overdue.isEmpty() && page.due.isEmpty()) {
             item(key = "empty") {
                 Text(
-                    "Nothing due", Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    style = Goyo.type.caption, color = Goyo.colors.mutedForeground,
+                    "Nothing due",
+                    Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    style = Goyo.type.caption,
+                    color = Goyo.colors.mutedForeground,
                 )
             }
         }
@@ -198,7 +212,9 @@ private fun InboxPage(items: List<InboxItem>, now: LocalDateTime, onOpen: (Id) -
         items(items, key = { it.id }) { item ->
             SideRow(item.title, done = false, check = null, onCheck = null, onClick = { onOpen(item.id) }) {
                 Text(
-                    Formats.listTime(item.createdAt.toLocalDateTime(), now), style = Goyo.type.rowTime, color = Goyo.colors.mutedForeground,
+                    Formats.listTime(item.createdAt.toLocalDateTime(), now),
+                    style = Goyo.type.rowTime,
+                    color = Goyo.colors.mutedForeground,
                     maxLines = 1,
                 )
             }
@@ -206,8 +222,10 @@ private fun InboxPage(items: List<InboxItem>, now: LocalDateTime, onOpen: (Id) -
         if (items.isEmpty()) {
             item(key = "empty") {
                 Text(
-                    "Inbox is empty", Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    style = Goyo.type.caption, color = Goyo.colors.mutedForeground,
+                    "Inbox is empty",
+                    Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    style = Goyo.type.caption,
+                    color = Goyo.colors.mutedForeground,
                 )
             }
         }
@@ -233,7 +251,13 @@ private fun SideSection(text: String, late: Boolean = false) {
 @Composable
 private fun SideTaskRow(task: Task, area: Area?, late: String? = null, onClick: () -> Unit, onCheck: () -> Unit) {
     val done = task.completedAt != null
-    SideRow(task.title, done, check = if (done) GoyoIcons.Done else GoyoIcons.NotDone, onCheck = onCheck, onClick = onClick) {
+    SideRow(
+        task.title,
+        done,
+        check = if (done) GoyoIcons.Done else GoyoIcons.NotDone,
+        onCheck = onCheck,
+        onClick = onClick,
+    ) {
         val c = Goyo.colors
         if (area != null) AreaDot(area.color)
         val parts = listOfNotNull(task.dueTime?.let(TodayFormats::time), task.progress)
@@ -244,10 +268,15 @@ private fun SideTaskRow(task: Task, area: Area?, late: String? = null, onClick: 
                     append(" · ")
                     withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(late) }
                 }
-                parts.forEach { append(" · "); append(it) }
+                parts.forEach {
+                    append(" · ")
+                    append(it)
+                }
             },
-            style = Goyo.type.caption.copy(fontFeatureSettings = "tnum"), color = c.mutedForeground,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = Goyo.type.caption.copy(fontFeatureSettings = "tnum"),
+            color = c.mutedForeground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -285,7 +314,9 @@ private fun SideRow(
                             Modifier
                                 .toggleable(value = done, role = Role.Checkbox, onValueChange = { onCheck() })
                                 .semantics { contentDescription = label }
-                        } else Modifier,
+                        } else {
+                            Modifier
+                        },
                     ),
                 contentAlignment = Alignment.TopCenter,
             ) {
@@ -299,9 +330,12 @@ private fun SideRow(
                 style = Goyo.type.label.copy(fontWeight = FontWeight.Medium),
                 color = if (done) c.mutedForeground else c.foreground,
                 textDecoration = if (done) TextDecoration.LineThrough else null,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { meta() }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                meta()
+            }
         }
     }
 }

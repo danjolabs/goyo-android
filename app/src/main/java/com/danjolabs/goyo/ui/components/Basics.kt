@@ -135,7 +135,16 @@ fun GoyoButton(
             .background(bg)
             .border(1.dp, border, shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(if (compact) PaddingValues(horizontal = 10.dp, vertical = 5.dp) else PaddingValues(horizontal = 14.dp, vertical = 8.dp)),
+            .padding(
+                if (compact) {
+                    PaddingValues(
+                        horizontal = 10.dp,
+                        vertical = 5.dp,
+                    )
+                } else {
+                    PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                },
+            ),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -215,7 +224,13 @@ fun GoyoSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: M
     Box(
         modifier
             .size(GoyoDimens.targetMin)
-            .clickable(role = Role.Switch, interactionSource = remember { MutableInteractionSource() }, indication = ripple(bounded = false, radius = 24.dp)) {
+            .clickable(
+                role = Role.Switch,
+                interactionSource = remember {
+                    MutableInteractionSource()
+                },
+                indication = ripple(bounded = false, radius = 24.dp),
+            ) {
                 onCheckedChange(!checked)
             },
         contentAlignment = Alignment.Center,
@@ -271,11 +286,31 @@ fun GoyoTextField(
             Box(
                 Modifier
                     .then(if (fillHeight) Modifier.fillMaxSize() else Modifier)
-                    .then(if (bordered) Modifier.focusRing(focused, shape, c.ringSoft).clip(shape).background(c.background).border(1.dp, if (focused) c.foreground else c.border, shape) else Modifier)
+                    .then(
+                        if (bordered) {
+                            Modifier.focusRing(
+                                focused,
+                                shape,
+                                c.ringSoft,
+                            ).clip(
+                                shape,
+                            ).background(
+                                c.background,
+                            ).border(1.dp, if (focused) c.foreground else c.border, shape)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .padding(contentPadding),
             ) {
                 if (value.isEmpty() && placeholder.isNotEmpty()) {
-                    Text(placeholder, style = textStyle, color = c.mutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        placeholder,
+                        style = textStyle,
+                        color = c.mutedForeground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 inner()
             }
@@ -287,8 +322,19 @@ fun GoyoTextField(
 @Composable
 fun LimitNote(length: Int, max: Int, modifier: Modifier = Modifier) {
     if (length < max) return
-    val text = if (length == max) "That's the most that fits: %,d characters".format(max) else "%,d characters, and %,d fit".format(length, max)
-    Text(text, modifier, style = Goyo.type.caption, color = if (length > max) Goyo.colors.destructive else Goyo.colors.mutedForeground)
+    val text = if (length == max) {
+        "That's the most that fits: %,d characters".format(
+            max,
+        )
+    } else {
+        "%,d characters, and %,d fit".format(length, max)
+    }
+    Text(
+        text,
+        modifier,
+        style = Goyo.type.caption,
+        color = if (length > max) Goyo.colors.destructive else Goyo.colors.mutedForeground,
+    )
 }
 
 /** A flexible gap, for rows. */
@@ -302,7 +348,11 @@ fun HGap(width: Dp) = Spacer(Modifier.width(width))
 fun Modifier.focusRing(focused: Boolean, shape: RoundedCornerShape, color: Color): Modifier = drawBehind {
     if (!focused) return@drawBehind
     val w = 3.dp.toPx()
-    val outline = shape.createOutline(size.copy(width = size.width + 2 * w, height = size.height + 2 * w), layoutDirection, this)
+    val outline = shape.createOutline(
+        size.copy(width = size.width + 2 * w, height = size.height + 2 * w),
+        layoutDirection,
+        this,
+    )
     translate(-w, -w) { drawOutline(outline, color) }
 }
 
@@ -329,7 +379,9 @@ fun EmptyListMessage(
         Text(text, style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center)
         // Its place is kept without a button too, so the picture is at the same height.
         if (illustration != null) {
-            Box(Modifier.padding(top = 12.dp).height(GoyoDimens.targetMin), contentAlignment = Alignment.Center) { action?.invoke() }
+            Box(Modifier.padding(top = 12.dp).height(GoyoDimens.targetMin), contentAlignment = Alignment.Center) {
+                action?.invoke()
+            }
         }
     }
 }

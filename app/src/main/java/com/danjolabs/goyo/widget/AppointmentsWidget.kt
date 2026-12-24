@@ -49,7 +49,9 @@ internal fun AppointmentsWidgetContent(store: GoyoStore) {
                     WidgetRow(
                         title = group.title,
                         detail = AppointmentFormats.dayTime(visit, today),
-                        onClick = context.open(DeepLink(Destination.Appointments, OpenRequest.AppointmentGroup(group.id))),
+                        onClick = context.open(
+                            DeepLink(Destination.Appointments, OpenRequest.AppointmentGroup(group.id)),
+                        ),
                     )
                 }
             }

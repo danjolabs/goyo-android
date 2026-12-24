@@ -170,11 +170,22 @@ class TodayState(
     companion object {
         fun saver() = listSaver<TodayState, Any>(
             save = {
-                listOf(it.selected.toEpochDay(), it.carouselOpen, it.monthOpen, it.pager.currentPage, it.gridScroll.value, it.hourDp)
+                listOf(
+                    it.selected.toEpochDay(),
+                    it.carouselOpen,
+                    it.monthOpen,
+                    it.pager.currentPage,
+                    it.gridScroll.value,
+                    it.hourDp,
+                )
             },
             restore = {
                 TodayState(
-                    LocalDate.ofEpochDay(it[0] as Long), it[1] as Boolean, it[2] as Boolean, it[3] as Int, it[4] as Int,
+                    LocalDate.ofEpochDay(it[0] as Long),
+                    it[1] as Boolean,
+                    it[2] as Boolean,
+                    it[3] as Int,
+                    it[4] as Int,
                     it[5] as Float,
                 )
             },

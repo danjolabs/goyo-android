@@ -98,8 +98,10 @@ internal class FlashState(initial: String?) {
 internal object MemoType {
     /** `.mdesc p`: 14 with 1.55 leading. */
     val desc @Composable get() = Goyo.type.label.copy(lineHeight = 21.7.sp)
+
     /** `.mgrp`, `.fcard .fg`: 12 semibold. */
     val group @Composable get() = Goyo.type.caption.copy(fontWeight = FontWeight.SemiBold)
+
     /** `.fcard .fr .k`: 13. */
     val fieldKey @Composable get() = Goyo.type.rowMeta
 }
@@ -109,13 +111,26 @@ internal object MemoType {
  * touches over at least 48 × 48, its right edge on the row's padding.
  */
 @Composable
-internal fun CopyButton(copied: Boolean, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun CopyButton(
+    copied: Boolean,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val c = Goyo.colors
     Box(
         modifier
             .drawnSize(height = 26.dp)
             .defaultMinSize(GoyoDimens.targetMin, GoyoDimens.targetMin)
-            .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick, interactionSource = remember { MutableInteractionSource() }, indication = null),
+            .clickable(
+                role = Role.Button,
+                onClickLabel = contentDescription,
+                onClick = onClick,
+                interactionSource = remember {
+                    MutableInteractionSource()
+                },
+                indication = null,
+            ),
         contentAlignment = Alignment.CenterEnd,
     ) {
         Row(
@@ -154,8 +169,10 @@ internal fun FieldLine(pair: MemoField.Pair, copied: Boolean, onCopy: () -> Unit
 @Composable
 internal fun GroupLabel(name: String) {
     Text(
-        name, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
-        style = MemoType.group, color = Goyo.colors.mutedForeground,
+        name,
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        style = MemoType.group,
+        color = Goyo.colors.mutedForeground,
     )
 }
 
@@ -165,6 +182,7 @@ internal fun MemoFields(fields: List<MemoField>, copied: String?, onCopy: (MemoF
     fields.forEach { f ->
         when (f) {
             is MemoField.Pair -> FieldLine(f, f.value == copied) { onCopy(f) }
+
             is MemoField.Group -> {
                 GroupLabel(f.name)
                 f.pairs.forEach { p -> FieldLine(p, p.value == copied) { onCopy(p) } }
@@ -180,21 +198,37 @@ internal fun MemoDescription(lines: List<MemoLine>, onToggle: (Int) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) {
         lines.forEachIndexed { i, l ->
             when (l) {
-                is MemoLine.Text -> Text(l.text, Modifier.padding(vertical = 6.dp), style = MemoType.desc, color = c.foreground)
+                is MemoLine.Text -> Text(
+                    l.text,
+                    Modifier.padding(vertical = 6.dp),
+                    style = MemoType.desc,
+                    color = c.foreground,
+                )
+
                 MemoLine.Gap -> Spacer(Modifier.height(10.dp))
+
                 is MemoLine.Check -> Row(
                     Modifier
                         .padding(start = CHECK_INDENT * l.depth)
                         .fillMaxWidth()
                         .drawnSize(height = 40.dp)
                         .defaultMinSize(minHeight = GoyoDimens.targetMin)
-                        .clickable(role = Role.Checkbox, onClickLabel = if (l.done) "Untick" else "Tick") { onToggle(i) },
+                        .clickable(role = Role.Checkbox, onClickLabel = if (l.done) "Untick" else "Tick") {
+                            onToggle(i)
+                        },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    GoyoIcon(if (l.done) GoyoIcons.Done else GoyoIcons.NotDone, if (l.done) "Done" else "Not done", size = 20.dp, tint = c.foreground)
+                    GoyoIcon(
+                        if (l.done) GoyoIcons.Done else GoyoIcons.NotDone,
+                        if (l.done) "Done" else "Not done",
+                        size = 20.dp,
+                        tint = c.foreground,
+                    )
                     Text(
-                        l.text, Modifier.weight(1f), style = Goyo.type.label,
+                        l.text,
+                        Modifier.weight(1f),
+                        style = Goyo.type.label,
                         color = if (l.done) c.mutedForeground else c.foreground,
                         textDecoration = if (l.done) TextDecoration.LineThrough else null,
                     )

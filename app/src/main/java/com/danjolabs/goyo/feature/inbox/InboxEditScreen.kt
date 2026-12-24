@@ -44,12 +44,27 @@ internal fun InboxEditScreen(item: InboxItem, onDone: (InboxItem?) -> Unit) {
     // Back asks before throwing changes away; Cancel is the explicit way to.
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     BackHandler { if (changed) confirmDiscard = true else onDone(null) }
-    if (confirmDiscard) DiscardChangesDialog(onDiscard = { confirmDiscard = false; onDone(null) }, onKeepEditing = { confirmDiscard = false })
+    if (confirmDiscard) {
+        DiscardChangesDialog(onDiscard = {
+            confirmDiscard = false
+            onDone(null)
+        }, onKeepEditing = { confirmDiscard = false })
+    }
     PageScaffold(
         header = {
             // `ihead("Edit", "", 12 px spacer)`: the title starts 20 dp in.
-            Box(Modifier.fillMaxWidth().height(GoyoDimens.headerHeight).padding(start = 20.dp), contentAlignment = Alignment.CenterStart) {
-                Text("Edit", Modifier.semantics { heading() }, style = Goyo.type.backTitle, color = Goyo.colors.foreground)
+            Box(
+                Modifier.fillMaxWidth().height(GoyoDimens.headerHeight).padding(start = 20.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    "Edit",
+                    Modifier.semantics {
+                        heading()
+                    },
+                    style = Goyo.type.backTitle,
+                    color = Goyo.colors.foreground,
+                )
             }
         },
         bottomBar = {
@@ -62,8 +77,11 @@ internal fun InboxEditScreen(item: InboxItem, onDone: (InboxItem?) -> Unit) {
         },
     ) {
         TitleBodyEditor(
-            title = title, onTitleChange = { title = it },
-            body = body, onBodyChange = { body = it }, bodyMaxLength = INBOX_BODY_MAX_LENGTH,
+            title = title,
+            onTitleChange = { title = it },
+            body = body,
+            onBodyChange = { body = it },
+            bodyMaxLength = INBOX_BODY_MAX_LENGTH,
             modifier = Modifier.weight(1f),
             titleFocus = titleFocus,
         )

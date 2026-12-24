@@ -1,7 +1,7 @@
 package com.danjolabs.goyo.data.inbox
 
-import com.danjolabs.goyo.data.samples.seedMany
 import com.danjolabs.goyo.data.GoyoStore
+import com.danjolabs.goyo.data.samples.seedMany
 import com.danjolabs.goyo.lib.sampleId
 import com.danjolabs.goyo.ui.Formats
 import java.time.LocalDate
@@ -16,8 +16,12 @@ class InboxStoreTest {
 
     @Test fun seedMatchesTheCanvasList() {
         assertEquals(
-            listOf("Groceries", "Wi-Fi password at the studio",
-                "Busan trip in spring? Check the cherry blossom forecast first", "Call the dentist about Friday"),
+            listOf(
+                "Groceries",
+                "Wi-Fi password at the studio",
+                "Busan trip in spring? Check the cherry blossom forecast first",
+                "Call the dentist about Friday",
+            ),
             inbox.items.map { it.title },
         )
         assertEquals(
@@ -59,7 +63,13 @@ class InboxStoreTest {
 
     @Test fun moveToAppointmentAndMemo() {
         val groupsBefore = store.appointments.groups.size
-        val undo = inbox.moveToAppointment(sampleId(2), "Busan trip", sampleId(303), date = LocalDate.of(2027, 3, 14), note = "KTX")
+        val undo = inbox.moveToAppointment(
+            sampleId(2),
+            "Busan trip",
+            sampleId(303),
+            date = LocalDate.of(2027, 3, 14),
+            note = "KTX",
+        )
         inbox.moveToMemo(sampleId(3), store.memos.draft("Wi-Fi password at the studio", "studio-5G / ••••••"))
         assertEquals(listOf(4, 1).map(::sampleId), inbox.items.map { it.id })
         // The group goes where the form said, with its first visit and the body as its note.

@@ -63,7 +63,13 @@ class WidgetContentTest {
         val category = store.appointments.addCategory("Health", store.areas.default.id)
         val group = store.appointments.addGroup(category.id, "Dentist")
         store.appointments.items.add(
-            com.danjolabs.goyo.data.appointments.Appointment(store.nextId(), group.id, today.plusDays(1), java.time.LocalTime.of(15, 0), createdAt = store.moment()),
+            com.danjolabs.goyo.data.appointments.Appointment(
+                store.nextId(),
+                group.id,
+                today.plusDays(1),
+                java.time.LocalTime.of(15, 0),
+                createdAt = store.moment(),
+            ),
         )
         setAppWidgetSize(DpSize(300.dp, 250.dp))
         setContext(context)
@@ -87,7 +93,11 @@ class WidgetContentTest {
     /** Read through a connection of its own, so only what was written counts. */
     private suspend fun savedData(): GoyoData {
         val db = GoyoDatabase.open(context)
-        return try { GoyoStorage(db).load()!! } finally { db.close() }
+        return try {
+            GoyoStorage(db).load()!!
+        } finally {
+            db.close()
+        }
     }
 
     @Test fun completingATaskSavesIt() = runBlocking {

@@ -102,10 +102,14 @@ fun TodayScreen(state: TodayState = rememberTodayState()) {
         },
     ) {
         WeekStrip(
-            state, today,
+            state,
+            today,
             marks = WeekDots.marks(
-                appts.items, appts::group, colorOf,
-                tasks, taskColor = { t -> store.areas.get(t.areaId)?.color ?: AreaColor.Gray },
+                appts.items,
+                appts::group,
+                colorOf,
+                tasks,
+                taskColor = { t -> store.areas.get(t.areaId)?.color ?: AreaColor.Gray },
             ),
         )
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -168,7 +172,9 @@ fun TodayScreen(state: TodayState = rememberTodayState()) {
                     }
                 }
             }
-            GoyoFab(GoyoIcons.Carousel, OPEN_CAROUSEL, visible = !state.carouselOpen, onClick = { state.carouselOpen = true })
+            GoyoFab(GoyoIcons.Carousel, OPEN_CAROUSEL, visible = !state.carouselOpen, onClick = {
+                state.carouselOpen = true
+            })
         }
     }
 }
@@ -180,11 +186,7 @@ private const val OPEN_CAROUSEL = "Open Tasks · Inbox"
  * carousel toggle (`.htog`) is left out: the floating button and ✕ open and close the carousel.
  */
 @Composable
-private fun TodayHeader(
-    title: String,
-    awayFromToday: Boolean,
-    onBackToToday: () -> Unit,
-) {
+private fun TodayHeader(title: String, awayFromToday: Boolean, onBackToToday: () -> Unit) {
     val nav = LocalAppNavigator.current
     val c = Goyo.colors
     Row(
@@ -194,8 +196,12 @@ private fun TodayHeader(
     ) {
         GoyoIconButton(GoyoIcons.Menu, "Open menu", { nav.drawerOpen = true })
         Text(
-            title, Modifier.weight(1f), style = Goyo.type.pageTitle, color = c.foreground,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            title,
+            Modifier.weight(1f),
+            style = Goyo.type.pageTitle,
+            color = c.foreground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         if (awayFromToday) GoyoIconButton(GoyoIcons.BackToToday, "Back to today", onBackToToday, emphasis = false)
         GoyoIconButton(GoyoIcons.Search, "Search", nav::openSearch)

@@ -14,7 +14,9 @@ class WidgetListsTest {
     private val today = LocalDate.of(2026, 12, 3)
 
     private fun visit(groupId: String, date: LocalDate, time: LocalTime? = null, end: LocalDateTime? = null) =
-        Appointment(store.nextId(), groupId, date, time, endAt = end, createdAt = store.moment()).also { store.appointments.items.add(it) }
+        Appointment(store.nextId(), groupId, date, time, endAt = end, createdAt = store.moment()).also {
+            store.appointments.items.add(it)
+        }
 
     @Test fun inboxIsNewestFirst() {
         store.inbox.add("first")
@@ -31,7 +33,12 @@ class WidgetListsTest {
         store.tasks.setCompleted(done.id, true)
         val groups = WidgetLists.tasks(store)
         assertEquals(listOf("Overdue · 1", "Today", "Tomorrow"), groups.map { it.label })
-        assertEquals(listOf(listOf("late"), listOf("today"), listOf("tomorrow")), groups.map { g -> g.tasks.map { it.title } })
+        assertEquals(
+            listOf(listOf("late"), listOf("today"), listOf("tomorrow")),
+            groups.map { g ->
+                g.tasks.map { it.title }
+            },
+        )
         assertEquals(true, groups.first().late)
     }
 

@@ -53,20 +53,28 @@ data class Memo(
 /** A field entry: a label · value pair, or a named group of pairs. */
 @Serializable
 sealed interface MemoField {
-    @Serializable @SerialName("pair")
+    @Serializable
+    @SerialName("pair")
     data class Pair(val label: String, val value: String) : MemoField
-    @Serializable @SerialName("group")
+
+    @Serializable
+    @SerialName("group")
     data class Group(val name: String, val pairs: List<Pair>) : MemoField
 }
 
 /** A description line: text, a checkbox, or a gap (a blank line in the source text). */
 @Serializable
 sealed interface MemoLine {
-    @Serializable @SerialName("text")
+    @Serializable
+    @SerialName("text")
     data class Text(val text: String) : MemoLine
+
     /** [depth] 1 sits under the checkbox above it ([MemoParser.tidy] keeps one there); there is no deeper level. */
-    @Serializable @SerialName("check")
+    @Serializable
+    @SerialName("check")
     data class Check(val text: String, val done: Boolean, val depth: Int = 0) : MemoLine
-    @Serializable @SerialName("gap")
+
+    @Serializable
+    @SerialName("gap")
     data object Gap : MemoLine
 }

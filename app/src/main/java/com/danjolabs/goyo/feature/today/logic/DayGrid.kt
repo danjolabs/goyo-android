@@ -92,7 +92,8 @@ object DayGridLayout {
     ): DayGrid {
         if (tasks == null) return DayGrid(slots.map { PlacedBlock(it, half = false) }, emptyList())
         val minutes = tasks.map { t -> t.dueTime?.let { it.toSecondOfDay() / 60 } }
-        val byTime = minutes.indices.filter { minutes[it] != null }.sortedBy { minutes[it] } // stable: custom order kept
+        // The sort is stable, so tasks at the same time keep their custom order.
+        val byTime = minutes.indices.filter { minutes[it] != null }.sortedBy { minutes[it] }
         val dropOf = FloatArray(tasks.size)
         rowDrops(byTime.map { minutes[it]!! }, hourDp).forEachIndexed { k, drop -> dropOf[byTime[k]] = drop }
         if (layout == DayTaskLayout.AlwaysSplit) {

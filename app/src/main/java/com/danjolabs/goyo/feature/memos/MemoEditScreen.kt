@@ -77,7 +77,12 @@ internal fun MemoEditScreen(
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     val leave = { if (state.changed) confirmDiscard = true else onCancel() }
     BackHandler(onBack = leave)
-    if (confirmDiscard) DiscardChangesDialog(onDiscard = { confirmDiscard = false; onCancel() }, onKeepEditing = { confirmDiscard = false })
+    if (confirmDiscard) {
+        DiscardChangesDialog(onDiscard = {
+            confirmDiscard = false
+            onCancel()
+        }, onKeepEditing = { confirmDiscard = false })
+    }
     PageScaffold(
         header = { BackHeader(leave, title = "Edit") },
         bottomBar = {
@@ -100,7 +105,8 @@ internal fun MemoEditScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 GoyoTextField(
-                    state.title, { state.title = it },
+                    state.title,
+                    { state.title = it },
                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp),
                     placeholder = "Title",
                     maxLength = TITLE_MAX_LENGTH,
@@ -168,7 +174,12 @@ private fun DescriptionEditor(state: MemoEditorState, modifier: Modifier) {
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             decorationBox = { inner ->
                 Box {
-                    if (state.description.text.isEmpty()) Text("Description", style = style.copy(color = c.mutedForeground))
+                    if (state.description.text.isEmpty()) {
+                        Text(
+                            "Description",
+                            style = style.copy(color = c.mutedForeground),
+                        )
+                    }
                     inner()
                 }
             },

@@ -37,7 +37,9 @@ class GoyoStorageTest {
     @Test fun samplesSurviveASaveAndLoad() = runBlocking {
         val store = GoyoStore.withSamples(GoyoStore.CanvasClock).apply {
             appointments.view = GroupView.Timeline
-            tasks.add("Timed", deadline = LocalDate.of(2026, 12, 4)).let { t -> tasks.update(t.id) { it.copy(dueTime = LocalTime.of(9, 30)) } }
+            tasks.add("Timed", deadline = LocalDate.of(2026, 12, 4)).let { t ->
+                tasks.update(t.id) { it.copy(dueTime = LocalTime.of(9, 30)) }
+            }
             tasks.delete(tasks.items.first { it.subtasks.isNotEmpty() }.id)
             appointments.deleteGroup(appointments.groups.first().id)
         }
@@ -62,7 +64,12 @@ class GoyoStorageTest {
         assertTrue(storage.save(store.toData()))
         assertFalse(storage.save(store.toData()))
 
-        assertEquals(store.toData(), GoyoStore.empty(GoyoStore.CanvasClock).apply { restore(storage().load()!!) }.toData())
+        assertEquals(
+            store.toData(),
+            GoyoStore.empty(GoyoStore.CanvasClock).apply {
+                restore(storage().load()!!)
+            }.toData(),
+        )
     }
 
     @Test fun aSaveWritesOnlyWhatChanged() = runBlocking {
@@ -118,7 +125,12 @@ class GoyoStorageTest {
             for (table in listOf("sync_account", "outbox", "sent_rows")) it.execSQL("DROP TABLE $table")
             it.version = 2
         }
-        assertEquals(store.toData(), GoyoStore.empty(GoyoStore.CanvasClock).apply { restore(storage().load()!!) }.toData())
+        assertEquals(
+            store.toData(),
+            GoyoStore.empty(GoyoStore.CanvasClock).apply {
+                restore(storage().load()!!)
+            }.toData(),
+        )
     }
 
     @Test fun theFirstVersionsTablesAreReplaced() = runBlocking {
@@ -138,7 +150,9 @@ class GoyoStorageTest {
         file.writeText("not a database ".repeat(500))
         val storage = storage()
         assertNull(storage.load())
-        val copies = file.parentFile!!.listFiles()!!.filter { it.name.startsWith("corrupt-") && it.name.endsWith(file.name) }
+        val copies = file.parentFile!!.listFiles()!!.filter {
+            it.name.startsWith("corrupt-") && it.name.endsWith(file.name)
+        }
         assertEquals("not a database ".repeat(500), copies.single().readText())
 
         val store = GoyoStore.empty(GoyoStore.CanvasClock)

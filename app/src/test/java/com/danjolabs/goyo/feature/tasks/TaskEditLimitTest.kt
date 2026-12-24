@@ -30,7 +30,9 @@ class TaskEditLimitTest {
 
     @Test fun aDescriptionStopsAtTheLimitAndSaysSo() {
         edit("Notes")
-        rule.onNode(hasSetTextAction() and androidx.compose.ui.test.hasText("Notes")).performTextReplacement("x".repeat(1_500))
+        rule.onNode(
+            hasSetTextAction() and androidx.compose.ui.test.hasText("Notes"),
+        ).performTextReplacement("x".repeat(1_500))
         rule.onNodeWithText("That's the most that fits: 1,000 characters").assertExists()
         rule.onNodeWithText("Save").performClick()
         assertEquals(TASK_DESCRIPTION_MAX_LENGTH, saved!!.length)
@@ -39,7 +41,9 @@ class TaskEditLimitTest {
     @Test fun aDescriptionThatWasTooLongIsKeptWhole() {
         edit("y".repeat(1_500))
         rule.onNodeWithText("1,500 characters, and 1,000 fit").assertExists()
-        rule.onNode(hasSetTextAction() and androidx.compose.ui.test.hasText("y".repeat(1_500))).performTextReplacement("y".repeat(1_400))
+        rule.onNode(
+            hasSetTextAction() and androidx.compose.ui.test.hasText("y".repeat(1_500)),
+        ).performTextReplacement("y".repeat(1_400))
         rule.onNodeWithText("Save").performClick()
         assertEquals(1_400, saved!!.length)
     }

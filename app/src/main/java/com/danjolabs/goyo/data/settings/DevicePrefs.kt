@@ -39,7 +39,9 @@ class DevicePrefs(
      */
     fun bind(store: GoyoStore) {
         val prefs = runBlocking { dataStore.data.first() }
-        prefs[GROUP_VIEW]?.let { name -> GroupView.entries.firstOrNull { it.name == name } }?.let { store.appointments.view = it }
+        prefs[GROUP_VIEW]?.let { name ->
+            GroupView.entries.firstOrNull { it.name == name }
+        }?.let { store.appointments.view = it }
         var saved = store.appointments.view
         watching?.cancel()
         watching = scope.launch {

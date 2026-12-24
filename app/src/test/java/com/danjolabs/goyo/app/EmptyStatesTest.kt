@@ -33,7 +33,9 @@ class EmptyStatesTest {
     private val store = GoyoStore.empty(GoyoStore.CanvasClock)
 
     @Test fun inbox() = shows(Destination.Inbox, "Nothing to triage")
+
     @Test fun memos() = shows(Destination.Memos, "No memos yet")
+
     @Test fun appointments() = shows(Destination.Appointments, "No appointments yet")
 
     /** Tasks and Appointments have bars over the list, and Inbox and Memos don't. */
@@ -41,8 +43,10 @@ class EmptyStatesTest {
         var page by mutableStateOf(Destination.Inbox)
         rule.setGoyo(store) { key(page) { GoyoApp(store, page) } }
         val tops = listOf(
-            Destination.Inbox to "Nothing to triage", Destination.Tasks to "No tasks in Open",
-            Destination.Appointments to "No appointments yet", Destination.Memos to "No memos yet",
+            Destination.Inbox to "Nothing to triage",
+            Destination.Tasks to "No tasks in Open",
+            Destination.Appointments to "No appointments yet",
+            Destination.Memos to "No memos yet",
         ).map { (d, text) ->
             page = d
             rule.waitForIdle()

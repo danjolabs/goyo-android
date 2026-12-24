@@ -120,18 +120,24 @@ class TodayScreenshots {
         rule.shoot("01-mobile-home-e-appointments-carousel")
     }
 
-    @Test @Config(qualifiers = PHONE_DARK) fun homeE_appointmentsDark() {
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun homeE_appointmentsDark() {
         today(withAppointments(), dark = true, carouselOpen = false)
         gridFrom(9)
         rule.shoot("01-mobile-home-e-appointments-dark")
     }
 
-    @Test @Config(qualifiers = PHONE_DARK) fun homeA_dark() {
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun homeA_dark() {
         today(dark = true)
         rule.shoot("01-mobile-home-a-dark")
     }
 
-    @Test @Config(qualifiers = PHONE_DARK) fun weekMonthC_dark() {
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun weekMonthC_dark() {
         today(dark = true, selected = LocalDate.of(2026, 12, 4))
         rule.shoot("01-mobile-week-month-c-dark")
     }

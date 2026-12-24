@@ -67,8 +67,7 @@ object Sequences {
     }
 
     /** Every "a then b" pair. Two layouts with the same links have the same sequences. */
-    fun links(layout: List<List<Id>>): Set<Pair<Id, Id>> =
-        layout.flatMap { g -> g.zipWithNext() }.toSet()
+    fun links(layout: List<List<Id>>): Set<Pair<Id, Id>> = layout.flatMap { g -> g.zipWithNext() }.toSet()
 
     fun inSequence(layout: List<List<Id>>, id: Id): Boolean = layout.any { it.size > 1 && id in it }
 

@@ -1,7 +1,5 @@
 package com.danjolabs.goyo.feature.inbox
 
-import com.danjolabs.goyo.data.samples.seed
-import com.danjolabs.goyo.data.samples.seedMany
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -14,6 +12,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.app.GoyoApp
 import com.danjolabs.goyo.data.GoyoStore
+import com.danjolabs.goyo.data.samples.seed
+import com.danjolabs.goyo.data.samples.seedMany
 import com.danjolabs.goyo.lib.sampleId
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.testing.PHONE
@@ -51,7 +51,9 @@ fun ComposeContentTestRule.shootScreen(name: String) {
 class InboxScreenshots {
     @get:Rule val rule = createComposeRule()
 
-    private fun list(store: GoyoStore = canvasStore()) = rule.setGoyo(store) { GoyoApp(store, start = Destination.Inbox) }
+    private fun list(store: GoyoStore = canvasStore()) = rule.setGoyo(store) {
+        GoyoApp(store, start = Destination.Inbox)
+    }
 
     /** Drags row [row] by [dx] dp and holds it there, as the canvas's swipe frames do. */
     private fun holdSwipe(row: String, dx: Float) {
@@ -139,7 +141,9 @@ class InboxScreenshots {
         rule.shootScreen("02-mobile-item-page-move-menu")
     }
 
-    @Test @Config(qualifiers = PHONE_DARK) fun `item-page-dark`() {
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun `item-page-dark`() {
         rule.setGoyo(dark = true) { InboxScreen(initialPageId = sampleId(1)) }
         rule.shoot("02-mobile-item-page-a-dark")
     }

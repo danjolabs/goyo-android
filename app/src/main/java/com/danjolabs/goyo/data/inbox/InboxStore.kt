@@ -43,7 +43,10 @@ class InboxStore(internal val store: GoyoStore) {
     fun restoreFromTrash(id: Id) {
         items.restoreFrom(trash, { i, at -> i.copy(deletedAt = at) }) { it.id == id }
         val sorted = items.sortedBy { it.createdAt.toInstant() }
-        if (sorted != items.toList()) { items.clear(); items.addAll(sorted) }
+        if (sorted != items.toList()) {
+            items.clear()
+            items.addAll(sorted)
+        }
     }
 
     /** Trash → Delete forever. */
@@ -55,10 +58,11 @@ class InboxStore(internal val store: GoyoStore) {
      * Move to → Task, from the Move to form: [title] (prefilled with the item's), [areaId] and [deadline]. The
      * item's body becomes the task's note. Returns an undo for the toast.
      */
-    fun moveToTask(id: Id, title: String, areaId: Id, deadline: LocalDate?): () -> Unit = moveOut(id, MoveTarget.Task) { item ->
-        val t = store.tasks.add(title, item.body, deadline, areaId)
-        t.id to { store.tasks.remove(t.id) }
-    }
+    fun moveToTask(id: Id, title: String, areaId: Id, deadline: LocalDate?): () -> Unit =
+        moveOut(id, MoveTarget.Task) { item ->
+            val t = store.tasks.add(title, item.body, deadline, areaId)
+            t.id to { store.tasks.remove(t.id) }
+        }
 
     /**
      * Move to → Appointment, from the Move to form: a new group [title] in [categoryId] (or in a new category named
@@ -74,7 +78,16 @@ class InboxStore(internal val store: GoyoStore) {
         note: String = "",
     ): () -> Unit = moveOut(id, MoveTarget.Appointment) {
         val appts = store.appointments
-        val made = if (categoryId == null) appts.addCategory(newCategory?.trim().orEmpty().ifEmpty { "Appointments" }, store.areas.default.id) else null
+        val made = if (categoryId == null) {
+            appts.addCategory(
+                newCategory?.trim().orEmpty().ifEmpty {
+                    "Appointments"
+                },
+                store.areas.default.id,
+            )
+        } else {
+            null
+        }
         val group = appts.addGroup(made?.id ?: categoryId!!, title)
         if (date != null) appts.addVisit(group.id, date, note = note)
         group.id to {
@@ -98,7 +111,10 @@ class InboxStore(internal val store: GoyoStore) {
             i.copy(deletedAt = at, movedTo = target.takeIf { at != null }, movedToId = targetId.takeIf { at != null })
         }
         val restore = items.trashWithUndo(trash, store.deleteMoment(), mark) { it.id == id }
-        return { undoTarget(); restore() }
+        return {
+            undoTarget()
+            restore()
+        }
     }
 }
 

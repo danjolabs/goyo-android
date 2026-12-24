@@ -34,7 +34,12 @@ data class InboxItem(
 
 @Serializable
 enum class MoveTarget {
-    @SerialName("task") Task,
-    @SerialName("appointmentGroup") Appointment,
-    @SerialName("memo") Memo,
+    @SerialName("task")
+    Task,
+
+    @SerialName("appointmentGroup")
+    Appointment,
+
+    @SerialName("memo")
+    Memo,
 }

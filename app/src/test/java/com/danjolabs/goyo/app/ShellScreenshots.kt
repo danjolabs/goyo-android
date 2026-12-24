@@ -59,7 +59,9 @@ class ShellScreenshots {
         rule.shoot("shell-inbox-adding")
     }
 
-    @Test @Config(qualifiers = PHONE_DARK) fun inboxListDark() {
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun inboxListDark() {
         val app = canvasStore()
         rule.setGoyo(dark = true) { GoyoApp(app, start = Destination.Inbox) }
         rule.shoot("shell-inbox-list-dark")
@@ -81,13 +83,19 @@ class ShellScreenshots {
                 Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GoyoButton("Cancel", {}, variant = ButtonVariant.Outline)
                     GoyoButton("Save", {}, variant = ButtonVariant.Primary)
-                    GoyoButton("Restore", {}, variant = ButtonVariant.Secondary, icon = GoyoIcons.Restore, compact = true)
+                    GoyoButton("Restore", {
+                    }, variant = ButtonVariant.Secondary, icon = GoyoIcons.Restore, compact = true)
                     GoyoSwitch(true, {})
                     GoyoSwitch(false, {})
                 }
                 PagerDots(index = 11, total = 37)
                 PagerDots(index = 1, total = 4)
-                Toast(ToastMessage("Deleted “Wi-Fi password at the studio”", onAction = {}), {}, Modifier.padding(16.dp))
+                Toast(
+                    ToastMessage("Deleted “Wi-Fi password at the studio”", onAction = {
+                    }),
+                    {},
+                    Modifier.padding(16.dp),
+                )
                 BottomBar {
                     GoyoIconButton(GoyoIcons.Previous, "Previous", {}, enabled = false)
                     SplitButton("Task", GoyoIcons.Tasks, {}, {})

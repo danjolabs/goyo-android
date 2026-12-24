@@ -17,10 +17,13 @@ class SavedTimesTest {
         val category = store.appointments.addCategory("Health", area.id)
         val group = store.appointments.addGroup(category.id, "Dentist")
         val made = listOf(
-            store.areas.default.createdAt, area.createdAt, task.createdAt,
+            store.areas.default.createdAt,
+            area.createdAt,
+            task.createdAt,
             store.tasks.addSubtask(task.id, "Step").createdAt,
             store.memos.addFromText("Memo", "").createdAt,
-            category.createdAt, group.createdAt,
+            category.createdAt,
+            group.createdAt,
             store.appointments.addVisit(group.id, LocalDate.of(2026, 12, 4)).createdAt,
         )
         assertEquals(List(made.size) { now }, made)

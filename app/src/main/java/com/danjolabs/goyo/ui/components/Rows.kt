@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -70,22 +71,37 @@ fun SwipeRow(
             .fillMaxWidth()
             .semantics {
                 customActions = listOfNotNull(startAction, endAction).map {
-                    CustomAccessibilityAction(it.label) { it.onTrigger(); true }
+                    CustomAccessibilityAction(it.label) {
+                        it.onTrigger()
+                        true
+                    }
                 }
             },
     ) {
         val x = offset.value
-        val shown = if (x > 0) startAction else if (x < 0) endAction else null
+        val shown = if (x > 0) {
+            startAction
+        } else if (x < 0) {
+            endAction
+        } else {
+            null
+        }
         if (shown != null) {
             Row(
-                Modifier.matchParentSize().background(if (shown.destructive) c.destructiveFill else c.primary).padding(horizontal = 24.dp),
+                Modifier.matchParentSize().background(
+                    if (shown.destructive) c.destructiveFill else c.primary,
+                ).padding(horizontal = 24.dp),
                 horizontalArrangement = if (x > 0) Arrangement.Start else Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val fg = if (shown.destructive) c.onDestructive else c.primaryForeground
                 GoyoIcon(shown.icon, null, size = 18.dp, tint = fg)
                 HGap(8.dp)
-                Text(shown.label, style = Goyo.type.button.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = fg)
+                Text(
+                    shown.label,
+                    style = Goyo.type.button.copy(fontWeight = FontWeight.SemiBold),
+                    color = fg,
+                )
             }
         }
         Box(
@@ -189,7 +205,9 @@ fun CompactRow(
         ) {
             if (picked != null) {
                 GoyoIcon(
-                    if (picked) GoyoIcons.Checked else GoyoIcons.Unchecked, null, size = 22.dp,
+                    if (picked) GoyoIcons.Checked else GoyoIcons.Unchecked,
+                    null,
+                    size = 22.dp,
                     tint = if (picked) c.foreground else c.mutedForeground,
                 )
                 HGap(12.dp)
@@ -197,40 +215,63 @@ fun CompactRow(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     leading?.invoke()
-                    Text(title, style = Goyo.type.rowTitle, color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        title,
+                        style = Goyo.type.rowTitle,
+                        color = c.foreground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                Text(body, style = Goyo.type.rowMeta, color = c.mutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    body,
+                    style = Goyo.type.rowMeta,
+                    color = c.mutedForeground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             HGap(12.dp)
             Column(horizontalAlignment = Alignment.End) {
-                if (onMenu != null && picked == null) Box {
-                    // Lays out 22 tall in the grid but takes touches over 48 × 48.
-                    Box(
-                        Modifier
-                            .layout { m, cs ->
-                                val p = m.measure(cs.copy(minHeight = 0, maxHeight = GoyoDimens.targetMin.roundToPx()))
-                                val h = 22.dp.roundToPx()
-                                layout(p.width, h) { p.place(0, (h - p.height) / 2) }
-                            }
-                            .size(GoyoDimens.targetMin)
-                            .clickable(onClickLabel = "More", onClick = onMenu),
-                        contentAlignment = Alignment.Center,
-                    ) {
+                if (onMenu != null && picked == null) {
+                    Box {
+                        // Lays out 22 tall in the grid but takes touches over 48 × 48.
                         Box(
                             Modifier
-                                .size(GoyoDimens.targetMin, if (menuOpen) 36.dp else 22.dp)
-                                .clip(RoundedCornerShape(GoyoDimens.radius))
-                                .background(if (menuOpen) c.muted else Color.Transparent),
+                                .layout { m, cs ->
+                                    val p = m.measure(
+                                        cs.copy(minHeight = 0, maxHeight = GoyoDimens.targetMin.roundToPx()),
+                                    )
+                                    val h = 22.dp.roundToPx()
+                                    layout(p.width, h) { p.place(0, (h - p.height) / 2) }
+                                }
+                                .size(GoyoDimens.targetMin)
+                                .clickable(onClickLabel = "More", onClick = onMenu),
                             contentAlignment = Alignment.Center,
                         ) {
-                            GoyoIcon(GoyoIcons.MoreVertical, "More", tint = if (menuOpen) c.foreground else c.mutedForeground)
+                            Box(
+                                Modifier
+                                    .size(GoyoDimens.targetMin, if (menuOpen) 36.dp else 22.dp)
+                                    .clip(RoundedCornerShape(GoyoDimens.radius))
+                                    .background(if (menuOpen) c.muted else Color.Transparent),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                GoyoIcon(
+                                    GoyoIcons.MoreVertical,
+                                    "More",
+                                    tint = if (menuOpen) c.foreground else c.mutedForeground,
+                                )
+                            }
                         }
+                        menu()
                     }
-                    menu()
                 }
                 Text(
-                    time, Modifier.padding(end = 14.dp, top = if (onMenu != null && picked == null) 2.dp else 20.dp),
-                    style = Goyo.type.rowTime, color = c.mutedForeground, maxLines = 1,
+                    time,
+                    Modifier.padding(end = 14.dp, top = if (onMenu != null && picked == null) 2.dp else 20.dp),
+                    style = Goyo.type.rowTime,
+                    color = c.mutedForeground,
+                    maxLines = 1,
                 )
             }
         }
@@ -255,7 +296,12 @@ fun CompactRow(
     gesture: Modifier = Modifier,
     lifted: Boolean = false,
     menu: @Composable () -> Unit = {},
-) = CompactRow(AnnotatedString(title), body, time, onClick, onMenu, modifier, menuOpen, selected, leading, picked, onLongClick, gesture, lifted, menu)
+) = CompactRow(
+    AnnotatedString(
+        title,
+    ),
+    body, time, onClick, onMenu, modifier, menuOpen, selected, leading, picked, onLongClick, gesture, lifted, menu,
+)
 
 /**
  * `.tabs.full`: tabs padded 12 above and below as on the canvas (no 48 dp minimum), sharing the full width with a 2 px foreground underline on the selected one and a 1 px rule
@@ -276,13 +322,19 @@ fun GoyoTabs(items: List<String>, selected: Int, onSelect: (Int) -> Unit, modifi
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        label, Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
+                        label,
+                        Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
                         style = Goyo.type.button.copy(
-                            fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium,
+                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                         ),
-                        color = if (on) c.foreground else c.mutedForeground, maxLines = 1,
+                        color = if (on) c.foreground else c.mutedForeground,
+                        maxLines = 1,
                     )
-                    if (on) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(c.foreground))
+                    if (on) {
+                        Box(
+                            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(c.foreground),
+                        )
+                    }
                 }
             }
         }
@@ -311,7 +363,11 @@ fun PagerDots(index: Int, total: Int, modifier: Modifier = Modifier) {
                 if (start > 0) i - start else Int.MAX_VALUE,
                 if (end < total) end - 1 - i else Int.MAX_VALUE,
             )
-            val scale = when (fromEdge) { 0 -> 0.45f; 1 -> 0.7f; else -> 1f }
+            val scale = when (fromEdge) {
+                0 -> 0.45f
+                1 -> 0.7f
+                else -> 1f
+            }
             Box(
                 Modifier
                     .size(6.dp * scale)

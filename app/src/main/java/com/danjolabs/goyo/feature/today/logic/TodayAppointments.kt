@@ -78,8 +78,13 @@ object TodayAppointments {
         )
     }
 
-    private fun dayAppointment(a: Appointment, g: AppointmentGroup, color: AreaColor, day: LocalDate, now: LocalDateTime) =
-        span(a, day).let { (from, to) -> DayAppointment(a, g, color, a.hasPassed(now), from, to) }
+    private fun dayAppointment(
+        a: Appointment,
+        g: AppointmentGroup,
+        color: AreaColor,
+        day: LocalDate,
+        now: LocalDateTime,
+    ) = span(a, day).let { (from, to) -> DayAppointment(a, g, color, a.hasPassed(now), from, to) }
 
     /**
      * Minutes from [day]'s midnight where [a]'s block starts and ends on that day: 0 when it began on an earlier
@@ -119,7 +124,9 @@ object TodayAppointments {
             val start = startMinute(item)
             val end = endMinute(item)
             if (start >= runEnd) closeRun()
-            val lane = laneEnds.indexOfFirst { it <= start }.takeIf { it >= 0 } ?: laneEnds.size.also { laneEnds.add(0) }
+            val lane = laneEnds.indexOfFirst {
+                it <= start
+            }.takeIf { it >= 0 } ?: laneEnds.size.also { laneEnds.add(0) }
             laneEnds[lane] = end
             run.add(item to lane)
             runEnd = maxOf(runEnd, end)

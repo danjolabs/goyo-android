@@ -73,7 +73,8 @@ class TodayBehaviourTest {
         rule.onNodeWithContentDescription("Dec 4th (Fri)").performClick()
         rule.onNodeWithText("December 4th").assertExists()
         rule.onNodeWithContentDescription("Dec 4th (Fri)").assertIsSelected()
-        rule.onNodeWithContentDescription("Tasks, 3").assertExists() // Call the bank, Book the car service, Pick up dry cleaning
+        // Call the bank, Book the car service, Pick up dry cleaning
+        rule.onNodeWithContentDescription("Tasks, 3").assertExists()
         rule.onNodeWithText("Overdue").assertDoesNotExist()
         rule.onNodeWithContentDescription("Back to today").performClick()
         rule.onNodeWithText("December 3rd").assertExists()
@@ -122,7 +123,8 @@ class TodayBehaviourTest {
     }
 
     @Test fun oneUntimedTaskHasNoPlus() {
-        rule.runOnIdle { store.tasks.setDeadline(sampleId(121), null) } // Buy bus card; Quarterly report draft is left alone
+        // Buy bus card; Quarterly report draft is left alone
+        rule.runOnIdle { store.tasks.setDeadline(sampleId(121), null) }
         app()
         rule.onNodeWithText("Quarterly report draft").assertExists()
         rule.onNodeWithText("+1").assertDoesNotExist()
@@ -156,7 +158,9 @@ class TodayBehaviourTest {
     @Test fun pullingDownOpensTheMonthAndPickingADayClosesIt() {
         app()
         rule.onNodeWithContentDescription("Dec 17th (Thu)").assertDoesNotExist()
-        rule.onNodeWithContentDescription("Pull down for the month").performTouchInput { swipeDown(startY = top, endY = top + 600f) }
+        rule.onNodeWithContentDescription("Pull down for the month").performTouchInput {
+            swipeDown(startY = top, endY = top + 600f)
+        }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Push up for the week").assertExists()
         rule.onNodeWithContentDescription("Dec 17th (Thu)").performClick()
@@ -170,7 +174,9 @@ class TodayBehaviourTest {
         app()
         rule.onNodeWithContentDescription("Pull down for the month").performClick()
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("Push up for the week").performTouchInput { swipeUp(startY = bottom, endY = bottom - 600f) }
+        rule.onNodeWithContentDescription("Push up for the week").performTouchInput {
+            swipeUp(startY = bottom, endY = bottom - 600f)
+        }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Pull down for the month").assertExists()
     }
@@ -258,7 +264,9 @@ class TodayBehaviourTest {
 
     @Test fun anHourLongBlockShowsTheNoteUnderTheTitleAndTime() {
         app()
-        rule.onNodeWithContentDescription("Pull down for the month").performTouchInput { swipeDown(startY = top, endY = top + 600f) }
+        rule.onNodeWithContentDescription("Pull down for the month").performTouchInput {
+            swipeDown(startY = top, endY = top + 600f)
+        }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Dec 12th (Sat)").performClick()
         rule.waitForIdle()
@@ -270,9 +278,13 @@ class TodayBehaviourTest {
     @Test fun aTimedAppointmentShowsOnItsDayAndOpensItsGroup() {
         app()
         rule.onNodeWithText("피부과 - DDD 피부과").assertDoesNotExist()
-        rule.onNodeWithContentDescription("Pull down for the month").performTouchInput { swipeDown(startY = top, endY = top + 600f) }
+        rule.onNodeWithContentDescription("Pull down for the month").performTouchInput {
+            swipeDown(startY = top, endY = top + 600f)
+        }
         rule.waitForIdle()
-        rule.onNode(hasContentDescription("Dec 11th (Fri)") and hasStateDescription("Has 1 appointment and 1 task due")).assertExists()
+        rule.onNode(
+            hasContentDescription("Dec 11th (Fri)") and hasStateDescription("Has 1 appointment and 1 task due"),
+        ).assertExists()
         rule.onNodeWithContentDescription("Dec 11th (Fri)").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("10:30–11:15").assertExists()
@@ -292,7 +304,12 @@ class TodayBehaviourTest {
         val scroll = rule.runOnIdle { state.gridScroll.value }
         // Fingers apart, in the middle of the grid: an hour grows, and the grid scrolls so the middle stays put.
         rule.onRoot().performTouchInput {
-            pinch(center - Offset(0f, 50f), center - Offset(0f, 150f), center + Offset(0f, 50f), center + Offset(0f, 150f))
+            pinch(
+                center - Offset(0f, 50f),
+                center - Offset(0f, 150f),
+                center + Offset(0f, 50f),
+                center + Offset(0f, 150f),
+            )
         }
         rule.waitForIdle()
         rule.runOnIdle {
@@ -301,7 +318,12 @@ class TodayBehaviourTest {
         }
         // Far apart, only up to twice the usual hour.
         rule.onRoot().performTouchInput {
-            pinch(center - Offset(0f, 10f), center - Offset(0f, 400f), center + Offset(0f, 10f), center + Offset(0f, 400f))
+            pinch(
+                center - Offset(0f, 10f),
+                center - Offset(0f, 400f),
+                center + Offset(0f, 10f),
+                center + Offset(0f, 400f),
+            )
         }
         rule.waitForIdle()
         rule.runOnIdle { assertEquals(104f, state.hourDp) }

@@ -145,10 +145,18 @@ class AppointmentsBehaviourTest {
     @Test fun moveDownIsATalkBackActionOnACategory() {
         rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
         val withMove = androidx.compose.ui.test.SemanticsMatcher("has Move down") { n ->
-            n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.CustomActions) { null }?.any { it.label == "Move down" } == true
+            n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.CustomActions) {
+                null
+            }?.any { it.label == "Move down" } == true
         }
-        val node = rule.onNode(androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasText("병원")) and withMove).fetchSemanticsNode()
-        rule.runOnIdle { node.config[androidx.compose.ui.semantics.SemanticsActions.CustomActions].first { it.label == "Move down" }.action() }
+        val node = rule.onNode(
+            androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasText("병원")) and withMove,
+        ).fetchSemanticsNode()
+        rule.runOnIdle {
+            node.config[androidx.compose.ui.semantics.SemanticsActions.CustomActions].first {
+                it.label == "Move down"
+            }.action()
+        }
         assertEquals(listOf(303, 301).map(::sampleId), store.appointments.categories.map { it.id })
     }
 

@@ -120,12 +120,21 @@ fun AreasScreen(onBack: () -> Unit) {
                     onClick = { editing = area.id },
                     onMenu = { menuFor = area.id },
                     menuOpen = menuFor == area.id,
-                    modifier = if (lifted) Modifier.zIndex(1f).graphicsLayer { translationY = drag.displacement } else Modifier.animateItem(),
+                    modifier = if (lifted) {
+                        Modifier.zIndex(1f).graphicsLayer {
+                            translationY = drag.displacement
+                        }
+                    } else {
+                        Modifier.animateItem()
+                    },
                     gesture = gesture,
                     lifted = lifted,
                 ) {
                     GoyoMenu(expanded = menuFor == area.id, onDismiss = { menuFor = null }) {
-                        GoyoMenuItem("Edit", { menuFor = null; editing = area.id }, icon = GoyoIcons.Edit)
+                        GoyoMenuItem("Edit", {
+                            menuFor = null
+                            editing = area.id
+                        }, icon = GoyoIcons.Edit)
                         if (!areas.isDefault(area)) {
                             GoyoMenuItem(
                                 "Set as default",
@@ -136,7 +145,10 @@ fun AreasScreen(onBack: () -> Unit) {
                                 icon = GoyoIcons.Done,
                             )
                             GoyoMenuDivider()
-                            GoyoMenuItem("Delete", { menuFor = null; deleting = area.id }, icon = GoyoIcons.Delete, danger = true)
+                            GoyoMenuItem("Delete", {
+                                menuFor = null
+                                deleting = area.id
+                            }, icon = GoyoIcons.Delete, danger = true)
                         }
                     }
                 }
@@ -146,14 +158,18 @@ fun AreasScreen(onBack: () -> Unit) {
     editing?.let(areas::get)?.let { area ->
         EditAreaDialog(
             area,
-            onSave = { name, color -> areas.edit(area.id, name, color); editing = null },
+            onSave = { name, color ->
+                areas.edit(area.id, name, color)
+                editing = null
+            },
             onDismiss = { editing = null },
         )
     }
     deleting?.let(areas::get)?.let { area ->
         ConfirmDialog(
             title = "Delete “${area.name}”?",
-            text = "Its tasks and appointment categories move to “${areas.default.name}”, the default area. This can't be undone.",
+            text = "Its tasks and appointment categories move to “${areas.default.name}”, the default area. " +
+                "This can't be undone.",
             action = "Delete",
             destructive = true,
             onConfirm = {
@@ -192,12 +208,22 @@ private fun AreaRow(
         ) {
             AreaDot(area.color, size = 10.dp)
             Text(
-                area.name, Modifier.weight(1f), style = Goyo.type.rowTitle, color = c.foreground,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                area.name,
+                Modifier.weight(1f),
+                style = Goyo.type.rowTitle,
+                color = c.foreground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             if (isDefault) Text("Default", style = Goyo.type.caption, color = c.mutedForeground)
             Box {
-                GoyoIconButton(GoyoIcons.MoreVertical, "Options for ${area.name}", onMenu, selected = menuOpen, emphasis = false)
+                GoyoIconButton(
+                    GoyoIcons.MoreVertical,
+                    "Options for ${area.name}",
+                    onMenu,
+                    selected = menuOpen,
+                    emphasis = false,
+                )
                 menu()
             }
         }
@@ -215,17 +241,29 @@ private fun EditAreaDialog(area: Area, onSave: (String, AreaColor) -> Unit, onDi
         title = { Text("Edit area", style = Goyo.type.backTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                GoyoTextField(name, { name = it }, Modifier.fillMaxWidth(), placeholder = "Name", maxLength = AREA_NAME_MAX_LENGTH)
+                GoyoTextField(name, {
+                    name = it
+                }, Modifier.fillMaxWidth(), placeholder = "Name", maxLength = AREA_NAME_MAX_LENGTH)
                 ColorPicker(code, { code = it })
             }
         },
         confirmButton = {
             GoyoButton(
-                "Save", { if (color != null) onSave(name, color) }, Modifier.heightIn(min = GoyoDimens.targetMin),
-                variant = ButtonVariant.Primary, enabled = color != null && name.isNotBlank(),
+                "Save",
+                { if (color != null) onSave(name, color) },
+                Modifier.heightIn(min = GoyoDimens.targetMin),
+                variant = ButtonVariant.Primary,
+                enabled = color != null && name.isNotBlank(),
             )
         },
-        dismissButton = { GoyoButton("Cancel", onDismiss, Modifier.heightIn(min = GoyoDimens.targetMin), variant = ButtonVariant.Ghost) },
+        dismissButton = {
+            GoyoButton(
+                "Cancel",
+                onDismiss,
+                Modifier.heightIn(min = GoyoDimens.targetMin),
+                variant = ButtonVariant.Ghost,
+            )
+        },
         containerColor = Goyo.colors.card,
         shape = RoundedCornerShape(GoyoDimens.radiusXl),
     )

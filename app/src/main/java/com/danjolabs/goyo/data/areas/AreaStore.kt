@@ -27,7 +27,9 @@ class AreaStore(private val store: GoyoStore) {
     fun add(name: String): Area {
         val free = AreaColor.Choices.firstOrNull { c -> items.none { it.color == c } }
         val color = free ?: AreaColor.Choices[items.size % AreaColor.Choices.size]
-        return Area(store.nextId(), name, color, store.moment(), Positions.after(items.lastOrNull()?.position)).also { items.add(it) }
+        return Area(store.nextId(), name, color, store.moment(), Positions.after(items.lastOrNull()?.position)).also {
+            items.add(it)
+        }
     }
 
     /** Saves an area's name and colour; a blank name leaves the old one. */
@@ -51,7 +53,10 @@ class AreaStore(private val store: GoyoStore) {
 
     internal fun sort() {
         val sorted = items.sortedBy { it.position }
-        if (sorted != items.toList()) { items.clear(); items.addAll(sorted) }
+        if (sorted != items.toList()) {
+            items.clear()
+            items.addAll(sorted)
+        }
     }
 
     /** Deletes an area, with no undo. Its tasks and appointment categories, in the trash too, move to the default one. */

@@ -66,7 +66,14 @@ fun PageHeader(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         GoyoIconButton(GoyoIcons.Menu, "Open menu", onMenu ?: { nav.drawerOpen = true })
-        Text(title, style = Goyo.type.pageTitle, color = Goyo.colors.foreground, modifier = Modifier.weight(1f).semantics { heading() })
+        Text(
+            title,
+            style = Goyo.type.pageTitle,
+            color = Goyo.colors.foreground,
+            modifier = Modifier.weight(1f).semantics {
+                heading()
+            },
+        )
         GoyoIconButton(GoyoIcons.Search, "Search", onSearch ?: nav::openSearch)
     }
 }
@@ -78,12 +85,20 @@ fun PageHeader(
 @Composable
 fun SelectionHeader(count: Int, onClose: () -> Unit, onSelectAll: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().background(Goyo.colors.muted).height(GoyoDimens.headerHeight).padding(horizontal = 4.dp),
+        modifier.fillMaxWidth().background(
+            Goyo.colors.muted,
+        ).height(GoyoDimens.headerHeight).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         GoyoIconButton(GoyoIcons.Close, "Leave selection", onClose)
-        Text("$count selected", Modifier.weight(1f), style = Goyo.type.backTitle, color = Goyo.colors.foreground, maxLines = 1)
+        Text(
+            "$count selected",
+            Modifier.weight(1f),
+            style = Goyo.type.backTitle,
+            color = Goyo.colors.foreground,
+            maxLines = 1,
+        )
         GoyoIconButton(GoyoIcons.SelectAll, "Select all", onSelectAll)
     }
 }
@@ -94,13 +109,18 @@ fun SelectionBar(onDelete: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().background(Goyo.colors.background).navigationBarsPadding()) {
         Hairline()
         Row(
-            Modifier.fillMaxWidth().height(GoyoDimens.bottomNavHeight - 1.dp).padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+            Modifier.fillMaxWidth().height(
+                GoyoDimens.bottomNavHeight - 1.dp,
+            ).padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Spacer(Modifier.weight(1f))
             GoyoButton(
-                "Delete", onDelete, Modifier.heightIn(min = GoyoDimens.targetMin),
-                variant = ButtonVariant.DangerOutline, icon = GoyoIcons.Delete,
+                "Delete",
+                onDelete,
+                Modifier.heightIn(min = GoyoDimens.targetMin),
+                variant = ButtonVariant.DangerOutline,
+                icon = GoyoIcons.Delete,
             )
         }
     }
@@ -126,13 +146,24 @@ fun BackHeader(
         GoyoIconButton(GoyoIcons.Back, "Back", onBack)
         when {
             center != null -> Text(
-                center, Modifier.weight(1f), style = Goyo.type.position, color = Goyo.colors.mutedForeground,
+                center,
+                Modifier.weight(1f),
+                style = Goyo.type.position,
+                color = Goyo.colors.mutedForeground,
                 textAlign = TextAlign.Center,
             )
+
             title != null -> Text(
-                title, Modifier.weight(1f).semantics { heading() }, style = Goyo.type.backTitle, color = Goyo.colors.foreground,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                title,
+                Modifier.weight(1f).semantics {
+                    heading()
+                },
+                style = Goyo.type.backTitle,
+                color = Goyo.colors.foreground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
+
             else -> Spacer(Modifier.weight(1f))
         }
         actions()
@@ -170,12 +201,7 @@ fun CountBadge(count: Int, ring: Color, modifier: Modifier = Modifier) {
  * border ring otherwise. Inbox carries [inboxCount] as a [CountBadge].
  */
 @Composable
-fun BottomNav(
-    selected: Destination,
-    inboxCount: Int,
-    onSelect: (Destination) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun BottomNav(selected: Destination, inboxCount: Int, onSelect: (Destination) -> Unit, modifier: Modifier = Modifier) {
     val c = Goyo.colors
     Column(modifier.fillMaxWidth().background(c.background).navigationBarsPadding()) {
         Hairline()
@@ -196,7 +222,14 @@ fun BottomNav(
                         ) { onSelect(d) }
                         .semantics {
                             this.selected = on
-                            contentDescription = if (d == Destination.Inbox && inboxCount > 0) "Inbox, $inboxCount to triage" else d.label
+                            contentDescription =
+                                if (d == Destination.Inbox &&
+                                    inboxCount > 0
+                                ) {
+                                    "Inbox, $inboxCount to triage"
+                                } else {
+                                    d.label
+                                }
                         },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -210,8 +243,11 @@ fun BottomNav(
                             if (d == Destination.Inbox) {
                                 // top: -6px, right: -9px on the canvas, measured from the icon; the ring adds 2.
                                 CountBadge(
-                                    inboxCount, ring = pillBg.takeIf { on } ?: c.background,
-                                    Modifier.align(Alignment.TopEnd).offset(x = 11.dp, y = (-8).dp).widthIn(min = 20.dp),
+                                    inboxCount,
+                                    ring = pillBg.takeIf { on } ?: c.background,
+                                    Modifier.align(
+                                        Alignment.TopEnd,
+                                    ).offset(x = 11.dp, y = (-8).dp).widthIn(min = 20.dp),
                                 )
                             }
                         }
@@ -247,7 +283,9 @@ fun BottomBar(modifier: Modifier = Modifier, content: @Composable RowScope.() ->
     Column(modifier.fillMaxWidth().background(Goyo.colors.background).navigationBarsPadding()) {
         Hairline()
         Row(
-            Modifier.fillMaxWidth().height(GoyoDimens.itemBarHeight - 1.dp).padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().height(
+                GoyoDimens.itemBarHeight - 1.dp,
+            ).padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -279,20 +317,30 @@ fun SplitButton(
         CompositionLocalProvider(LocalContentColor provides c.primaryForeground) {
             if (iconOnly && icon != null) {
                 Box(
-                    Modifier.size(64.dp, GoyoDimens.targetMin).clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+                    Modifier.size(
+                        64.dp,
+                        GoyoDimens.targetMin,
+                    ).clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
                     contentAlignment = Alignment.Center,
                 ) { GoyoIcon(icon, label, size = 22.dp) }
-            } else Row(
-                Modifier.height(GoyoDimens.targetMin).clickable(role = Role.Button, onClick = onClick).padding(start = 14.dp, end = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (icon != null) GoyoIcon(icon, null, size = 18.dp)
-                Text(label, style = Goyo.type.button)
+            } else {
+                Row(
+                    Modifier.height(
+                        GoyoDimens.targetMin,
+                    ).clickable(role = Role.Button, onClick = onClick).padding(start = 14.dp, end = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (icon != null) GoyoIcon(icon, null, size = 18.dp)
+                    Text(label, style = Goyo.type.button)
+                }
             }
             Box(Modifier.size(1.dp, 24.dp).background(c.primaryForegroundFaint))
             Box(
-                Modifier.size(40.dp, GoyoDimens.targetMin).clickable(role = Role.Button, onClickLabel = menuContentDescription, onClick = onMenu),
+                Modifier.size(
+                    40.dp,
+                    GoyoDimens.targetMin,
+                ).clickable(role = Role.Button, onClickLabel = menuContentDescription, onClick = onMenu),
                 contentAlignment = Alignment.Center,
             ) { GoyoIcon(GoyoIcons.Expand, menuContentDescription, size = 18.dp) }
         }

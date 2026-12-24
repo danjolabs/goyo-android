@@ -45,7 +45,8 @@ import com.danjolabs.goyo.ui.theme.LightGoyoColors
 
 /** Goyo's colour tokens for widgets, light or dark with the launcher. */
 internal object WidgetColors {
-    private fun token(pick: (GoyoColors) -> Color): ColorProvider = ColorProvider(pick(LightGoyoColors), pick(DarkGoyoColors))
+    private fun token(pick: (GoyoColors) -> Color): ColorProvider =
+        ColorProvider(pick(LightGoyoColors), pick(DarkGoyoColors))
 
     val background = token { it.background }
     val foreground = token { it.foreground }
@@ -86,7 +87,15 @@ internal fun WidgetFrame(
             ) {
                 Icon(icon, null, WidgetColors.foreground)
                 Spacer(GlanceModifier.width(8.dp))
-                Text(title, style = TextStyle(color = WidgetColors.foreground, fontSize = 16.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+                Text(
+                    title,
+                    style = TextStyle(
+                        color = WidgetColors.foreground,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    maxLines = 1,
+                )
                 if (count != null) {
                     Spacer(GlanceModifier.width(6.dp))
                     Text("$count", style = TextStyle(color = WidgetColors.muted, fontSize = 16.sp), maxLines = 1)
@@ -99,7 +108,12 @@ internal fun WidgetFrame(
 }
 
 @Composable
-internal fun Icon(@DrawableRes icon: Int, description: String?, color: ColorProvider, modifier: GlanceModifier = GlanceModifier) {
+internal fun Icon(
+    @DrawableRes icon: Int,
+    description: String?,
+    color: ColorProvider,
+    modifier: GlanceModifier = GlanceModifier,
+) {
     Image(ImageProvider(icon), description, modifier.size(20.dp), colorFilter = ColorFilter.tint(color))
 }
 
@@ -123,7 +137,12 @@ internal fun WidgetRow(
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         leading?.invoke()
         Column(
-            GlanceModifier.defaultWeight().padding(start = if (leading == null) Gutter else 0.dp, end = if (trailing == null) Gutter else 0.dp, top = 6.dp, bottom = 6.dp)
+            GlanceModifier.defaultWeight().padding(
+                start = if (leading == null) Gutter else 0.dp,
+                end = if (trailing == null) Gutter else 0.dp,
+                top = 6.dp,
+                bottom = 6.dp,
+            )
                 .clickable(onClick),
         ) {
             Text(title, style = TextStyle(color = WidgetColors.foreground, fontSize = 14.sp), maxLines = 1)
@@ -141,7 +160,11 @@ internal fun SectionLabel(text: String, late: Boolean = false) {
     Text(
         text,
         modifier = GlanceModifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 2.dp),
-        style = TextStyle(color = if (late) WidgetColors.destructive else WidgetColors.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium),
+        style = TextStyle(
+            color = if (late) WidgetColors.destructive else WidgetColors.muted,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+        ),
         maxLines = 1,
     )
 }

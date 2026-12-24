@@ -4,6 +4,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -84,6 +86,7 @@ class MemoEditorState(memo: Memo, draft: Memo = memo) {
             }
         }
     }
+
     /** The description as text: a checkbox line is `- [ ] …` or `- [x] …`, a gap an empty line. */
     var description by mutableStateOf(TextFieldValue(MemoText.description(draft.description)))
 
@@ -94,7 +97,9 @@ class MemoEditorState(memo: Memo, draft: Memo = memo) {
 
     /** The ☑ tool is on while every line it would change is a checkbox line. */
     val checkOn: Boolean
-        get() = descriptionFocused && toolLines().let { ls -> ls.isNotEmpty() && ls.all { CHECK.containsMatchIn(it.text) } }
+        get() = descriptionFocused && toolLines().let { ls ->
+            ls.isNotEmpty() && ls.all { CHECK.containsMatchIn(it.text) }
+        }
 
     fun addField() {
         val f = EditField("", "")
@@ -137,6 +142,7 @@ class MemoEditorState(memo: Memo, draft: Memo = memo) {
                 val i = if (was in 0 until at.index) at.index - 1 else at.index
                 entries.add(i.coerceIn(0, entries.size), EditEntry.Single(field))
             }
+
             is DropAt.InGroup -> {
                 val was = at.group.fields.indexOfFirst { it === field }
                 if (was >= 0 && (at.index == was || at.index == was + 1)) return
@@ -144,6 +150,7 @@ class MemoEditorState(memo: Memo, draft: Memo = memo) {
                 val i = if (was in 0 until at.index) at.index - 1 else at.index
                 at.group.fields.add(i.coerceIn(0, at.group.fields.size), field)
             }
+
             DropAt.NewGroup -> {
                 remove(field)
                 val g = EditEntry.Group("", listOf(field))
@@ -171,6 +178,7 @@ class MemoEditorState(memo: Memo, draft: Memo = memo) {
         entries.forEachIndexed { i, e ->
             when (e) {
                 is EditEntry.Single -> add(DropRow("f${e.key}", DropAt.Top(i)))
+
                 is EditEntry.Group -> {
                     add(DropRow("g${e.key}", DropAt.Top(i)))
                     if (!forGroup) {
@@ -215,7 +223,10 @@ class MemoEditorState(memo: Memo, draft: Memo = memo) {
         val text = limitEdit(old.text, new.text, MEMO_TEXT_MAX_LENGTH)
         if (text.length == new.text.length) return new
         // The cut is just before the caret, which goes back by as much.
-        return TextFieldValue(text, TextRange((new.selection.end - (new.text.length - text.length)).coerceIn(0, text.length)))
+        return TextFieldValue(
+            text,
+            TextRange((new.selection.end - (new.text.length - text.length)).coerceIn(0, text.length)),
+        )
     }
 
     /** The fields' text together, which has one limit ([MEMO_TEXT_MAX_LENGTH]). */
@@ -234,7 +245,12 @@ class MemoEditorState(memo: Memo, draft: Memo = memo) {
         val at = old.selection.start
         val typedNewline = old.selection.collapsed && new.selection.collapsed && new.selection.start == at + 1 &&
             new.text.length == old.text.length + 1 && new.text[at] == '\n' &&
-            new.text.regionMatches(0, old.text, 0, at) && new.text.regionMatches(at + 1, old.text, at, old.text.length - at)
+            new.text.regionMatches(
+                0,
+                old.text,
+                0,
+                at,
+            ) && new.text.regionMatches(at + 1, old.text, at, old.text.length - at)
         if (!typedNewline) return null
         val lineStart = old.text.lastIndexOf('\n', at - 1) + 1
         val lineEnd = old.text.indexOf('\n', at).let { if (it < 0) old.text.length else it }
@@ -312,9 +328,19 @@ class MemoEditorState(memo: Memo, draft: Memo = memo) {
 
     companion object {
         /** Keeps the draft across rotation and process death: the memo it started from and the edited memo. */
-        val Saver: androidx.compose.runtime.saveable.Saver<MemoEditorState, Any> = androidx.compose.runtime.saveable.listSaver(
-            save = { listOf(Json.encodeToString(Memo.serializer(), it.original), Json.encodeToString(Memo.serializer(), it.toMemo())) },
-            restore = { MemoEditorState(Json.decodeFromString(Memo.serializer(), it[0]), Json.decodeFromString(Memo.serializer(), it[1])) },
+        val Saver: Saver<MemoEditorState, Any> = listSaver(
+            save = {
+                listOf(
+                    Json.encodeToString(Memo.serializer(), it.original),
+                    Json.encodeToString(Memo.serializer(), it.toMemo()),
+                )
+            },
+            restore = {
+                MemoEditorState(
+                    Json.decodeFromString(Memo.serializer(), it[0]),
+                    Json.decodeFromString(Memo.serializer(), it[1]),
+                )
+            },
         )
         private val Json get() = com.danjolabs.goyo.data.backup.GoyoJson.format
     }
@@ -326,6 +352,7 @@ class MemoEditorState(memo: Memo, draft: Memo = memo) {
         val fields = entries.mapNotNull { e ->
             when (e) {
                 is EditEntry.Single -> if (blank(e.field)) null else pair(e.field)
+
                 is EditEntry.Group -> {
                     val pairs = e.fields.filterNot(::blank).map(::pair)
                     if (e.name.isBlank() && pairs.isEmpty()) null else MemoField.Group(e.name.trim(), pairs)

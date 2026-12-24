@@ -25,7 +25,9 @@ fun versionCodeOf(releaseVersion: String): Int {
     if (parts.any { it > 99 }) throw GradleException("releaseVersion \"$releaseVersion\" has a part over 99.")
     val (major, minor, patch) = parts
     val code = major * 10000 + minor * 100 + patch
-    if (code < 1) throw GradleException("releaseVersion \"$releaseVersion\" gives versionCode 0, which Android doesn't accept.")
+    if (code < 1) {
+        throw GradleException("releaseVersion \"$releaseVersion\" gives versionCode 0, which Android doesn't accept.")
+    }
     return code
 }
 
@@ -51,7 +53,10 @@ fun buildVersionOf(releaseVersion: String): BuildVersion {
     val (major, minor, patch, ahead, hash, dirty) = match.destructured
     val tagged = "$major.$minor.$patch"
     if (tagged != releaseVersion) {
-        logger.warn("The latest tag v$tagged doesn't match releaseVersion \"$releaseVersion\"; the version file and the tags have drifted apart.")
+        logger.warn(
+            "The latest tag v$tagged doesn't match releaseVersion \"$releaseVersion\"; " +
+                "the version file and the tags have drifted apart.",
+        )
     }
     val name = when {
         ahead != "0" -> "$major.$minor.${patch.toInt() + 1}-dev.$ahead+$hash$dirty"

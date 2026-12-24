@@ -38,17 +38,25 @@ internal fun EditGroupDialog(group: AppointmentGroup, onSave: (String, Id?) -> U
         title = { Text("Edit group", style = Goyo.type.backTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                GoyoTextField(title, { title = it }, Modifier.fillMaxWidth(), placeholder = "Title", maxLength = TITLE_MAX_LENGTH)
+                GoyoTextField(title, {
+                    title = it
+                }, Modifier.fillMaxWidth(), placeholder = "Title", maxLength = TITLE_MAX_LENGTH)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     store.appointments.categories.forEach { cat ->
-                        GoyoChip(cat.name, cat.id == categoryId, { categoryId = cat.id }, leading = { CategoryDot(areaColor(store, cat)) })
+                        GoyoChip(cat.name, cat.id == categoryId, {
+                            categoryId = cat.id
+                        }, leading = { CategoryDot(areaColor(store, cat)) })
                     }
-                    GoyoChip(NO_CATEGORY_NAME, categoryId == null, { categoryId = null }, leading = { CategoryDot(areaColor(store, null)) })
+                    GoyoChip(NO_CATEGORY_NAME, categoryId == null, {
+                        categoryId = null
+                    }, leading = { CategoryDot(areaColor(store, null)) })
                 }
             }
         },
         confirmButton = {
-            DialogButton("Save", ButtonVariant.Primary, enabled = title.isNotBlank()) { onSave(title.trim(), categoryId) }
+            DialogButton("Save", ButtonVariant.Primary, enabled = title.isNotBlank()) {
+                onSave(title.trim(), categoryId)
+            }
         },
         dismissButton = { DialogButton("Cancel", ButtonVariant.Ghost, onClick = onDismiss) },
         containerColor = Goyo.colors.card,
@@ -63,7 +71,11 @@ internal fun RenameCategoryDialog(category: AppointmentCategory, onSave: (String
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Rename category", style = Goyo.type.backTitle) },
-        text = { GoyoTextField(name, { name = it }, Modifier.fillMaxWidth(), placeholder = "Name", maxLength = TITLE_MAX_LENGTH) },
+        text = {
+            GoyoTextField(name, {
+                name = it
+            }, Modifier.fillMaxWidth(), placeholder = "Name", maxLength = TITLE_MAX_LENGTH)
+        },
         confirmButton = {
             DialogButton("Save", ButtonVariant.Primary, enabled = name.isNotBlank()) { onSave(name.trim()) }
         },

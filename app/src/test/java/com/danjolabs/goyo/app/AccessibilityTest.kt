@@ -34,6 +34,8 @@ class AccessibilityTest {
         rule.onNodeWithText("Tasks").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         rule.onNodeWithText("All").assertIsSelected()
         rule.onAllNodesWithText("Work").onFirst().assertIsNotSelected() // the chip; rows name it too
-        rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.Off)).onFirst().assertExists()
+        rule.onAllNodes(
+            SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.Off),
+        ).onFirst().assertExists()
     }
 }

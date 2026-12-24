@@ -134,7 +134,12 @@ fun rememberInlineAddState(maxLength: Int = TITLE_MAX_LENGTH, onAdd: (String) ->
     val state = rememberSaveable(
         saver = androidx.compose.runtime.saveable.listSaver(
             save = { listOf(it.editing, it.text) },
-            restore = { v -> InlineAddState(maxLength) { t -> latest.value(t) }.apply { if (v[0] as Boolean) start(); text = v[1] as String } },
+            restore = { v ->
+                InlineAddState(maxLength) { t -> latest.value(t) }.apply {
+                    if (v[0] as Boolean) start()
+                    text = v[1] as String
+                }
+            },
         ),
     ) { InlineAddState(maxLength) { latest.value(it) } }
     androidx.activity.compose.BackHandler(state.editing) { state.finish() }
@@ -186,7 +191,10 @@ fun AddRow(label: String, state: InlineAddState, modifier: Modifier = Modifier, 
             bordered = false,
             maxLength = state.maxLength,
             contentPadding = PaddingValues(end = 16.dp, top = 12.dp, bottom = 12.dp),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = ImeAction.Done,
+            ),
             keyboardActions = KeyboardActions(onDone = { state.commit() }),
         )
     }
@@ -215,10 +223,18 @@ fun KeyboardBar(
             leading()
             Spacer(Modifier.weight(1f))
             // `.btn.tgt`: the bar's buttons are 48 tall.
-            GoyoButton("Cancel", onCancel, Modifier.heightIn(min = GoyoDimens.targetMin), variant = ButtonVariant.Outline)
             GoyoButton(
-                confirmLabel, onConfirm, Modifier.heightIn(min = GoyoDimens.targetMin),
-                variant = ButtonVariant.Primary, enabled = confirmEnabled,
+                "Cancel",
+                onCancel,
+                Modifier.heightIn(min = GoyoDimens.targetMin),
+                variant = ButtonVariant.Outline,
+            )
+            GoyoButton(
+                confirmLabel,
+                onConfirm,
+                Modifier.heightIn(min = GoyoDimens.targetMin),
+                variant = ButtonVariant.Primary,
+                enabled = confirmEnabled,
             )
         }
     }
@@ -229,7 +245,10 @@ fun KeyboardBar(
 fun InlineAddKeyboardBar(state: InlineAddState) {
     val focusManager = LocalFocusManager.current
     KeyboardBar(
-        onCancel = { state.cancel(); focusManager.clearFocus() },
+        onCancel = {
+            state.cancel()
+            focusManager.clearFocus()
+        },
         onConfirm = state::commit,
         confirmEnabled = state.text.isNotBlank(),
     )
@@ -257,18 +276,28 @@ fun TitleBodyEditor(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         GoyoTextField(
-            title, onTitleChange,
+            title,
+            onTitleChange,
             Modifier.fillMaxWidth().then(if (titleFocus != null) Modifier.focusRequester(titleFocus) else Modifier),
             placeholder = titlePlaceholder,
             maxLength = TITLE_MAX_LENGTH,
-            textStyle = Goyo.type.detailTitle.copy(fontSize = androidx.compose.ui.unit.TextUnit(19f, androidx.compose.ui.unit.TextUnitType.Sp)),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+            textStyle = Goyo.type.detailTitle.copy(
+                fontSize = androidx.compose.ui.unit.TextUnit(19f, androidx.compose.ui.unit.TextUnitType.Sp),
+            ),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = ImeAction.Next,
+            ),
         )
         GoyoTextField(
             body, onBodyChange,
-            Modifier.fillMaxWidth().weight(1f).then(if (bodyFocus != null) Modifier.focusRequester(bodyFocus) else Modifier),
+            Modifier.fillMaxWidth().weight(
+                1f,
+            ).then(if (bodyFocus != null) Modifier.focusRequester(bodyFocus) else Modifier),
             placeholder = bodyPlaceholder,
-            textStyle = Goyo.type.control.copy(lineHeight = androidx.compose.ui.unit.TextUnit(22.5f, androidx.compose.ui.unit.TextUnitType.Sp)),
+            textStyle = Goyo.type.control.copy(
+                lineHeight = androidx.compose.ui.unit.TextUnit(22.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+            ),
             singleLine = false,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             fillHeight = true,

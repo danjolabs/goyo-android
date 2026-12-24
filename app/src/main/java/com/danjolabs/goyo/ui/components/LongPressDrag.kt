@@ -113,13 +113,26 @@ class ListDrag(private val list: LazyListState) {
  * "Move up" and "Move down" as accessibility actions, for a row that otherwise only moves by long-press and drag:
  * TalkBack, Switch Access and keyboard users get them from the actions menu. [up] and [down] are null at an end.
  */
-fun Modifier.moveActions(up: (() -> Unit)?, down: (() -> Unit)?): Modifier =
-    if (up == null && down == null) this else semantics {
+fun Modifier.moveActions(up: (() -> Unit)?, down: (() -> Unit)?): Modifier = if (up == null && down == null) {
+    this
+} else {
+    semantics {
         customActions = listOfNotNull(
-            up?.let { CustomAccessibilityAction("Move up") { it(); true } },
-            down?.let { CustomAccessibilityAction("Move down") { it(); true } },
+            up?.let {
+                CustomAccessibilityAction("Move up") {
+                    it()
+                    true
+                }
+            },
+            down?.let {
+                CustomAccessibilityAction("Move down") {
+                    it()
+                    true
+                }
+            },
         )
     }
+}
 
 /** The item before and after [id] among [ids] that share its [group] (its drag key), for [moveActions]. */
 fun <K> neighbours(ids: List<K>, id: K, group: (K) -> Any?): Pair<K?, K?> {

@@ -66,7 +66,9 @@ data class Task(
             // Those deleted with the task share its moment and are still part of it.
             val shown = subtaskById.filterValues { it.deletedAt == null || it.deletedAt == deletedAt }
             val seen = HashSet<Id>()
-            val placed = layout.map { g -> g.mapNotNull { id -> shown[id]?.takeIf { seen.add(id) } } }.filter { it.isNotEmpty() }
+            val placed = layout.map { g ->
+                g.mapNotNull { id -> shown[id]?.takeIf { seen.add(id) } }
+            }.filter { it.isNotEmpty() }
             return placed + shown.values.filter { it.id !in seen }.map { listOf(it) }
         }
 
@@ -105,7 +107,8 @@ data class Task(
     }
 
     /** Adds [s] at the end of the tree, on its own. */
-    fun withSubtask(s: Subtask): Task = copy(subtaskById = subtaskById + (s.id to s), layout = layout + listOf(listOf(s.id)))
+    fun withSubtask(s: Subtask): Task =
+        copy(subtaskById = subtaskById + (s.id to s), layout = layout + listOf(listOf(s.id)))
 
     /** Replaces data and structure with [tree]. */
     fun withTree(tree: List<List<Subtask>>): Task =

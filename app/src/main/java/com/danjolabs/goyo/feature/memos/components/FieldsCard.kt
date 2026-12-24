@@ -95,7 +95,9 @@ private fun PlainField(
 ) {
     val c = Goyo.colors
     BasicTextField(
-        value, onChange, modifier,
+        value,
+        onChange,
+        modifier,
         singleLine = true,
         textStyle = style,
         cursorBrush = SolidColor(c.foreground),
@@ -124,8 +126,13 @@ private fun Modifier.longPressDrag(
         var released = false
         val early = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
             while (true) {
-                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
-                if (!change.pressed) { released = true; break }
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull {
+                    it.id == down.id
+                } ?: break
+                if (!change.pressed) {
+                    released = true
+                    break
+                }
                 if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
             }
             true
@@ -178,7 +185,9 @@ internal fun FieldsCard(state: MemoEditorState) {
                 val y = cc.localPositionOf(rc, at).y
                 state.drag = EditDrag(item, y, targetAt(item, y))
             },
-            onDrag = { dy -> state.drag?.let { d -> state.drag = EditDrag(d.item, d.y + dy, targetAt(d.item, d.y + dy)) } },
+            onDrag = { dy ->
+                state.drag?.let { d -> state.drag = EditDrag(d.item, d.y + dy, targetAt(d.item, d.y + dy)) }
+            },
             onEnd = {
                 val d = state.drag
                 state.drag = null
@@ -207,6 +216,7 @@ internal fun FieldsCard(state: MemoEditorState) {
                     if (target == DropAt.Top(i)) DropLine()
                     when (e) {
                         is EditEntry.Single -> FieldRow(state, e.field, sub = false, dragModifier("f${e.key}", e.field))
+
                         is EditEntry.Group -> Column(Modifier.alpha(if (drag?.item === e) 0.35f else 1f)) {
                             GroupRow(state, e, dragModifier("g${e.key}", e))
                             e.fields.forEachIndexed { j, f ->
@@ -217,8 +227,10 @@ internal fun FieldsCard(state: MemoEditorState) {
                             }
                             if (target == DropAt.InGroup(e, e.fields.size)) DropLine(sub = true)
                             AddRow(
-                                GoyoIcons.Add, "Add field to ${e.name.ifBlank { "group" }}",
-                                Modifier.onGloballyPositioned { rows["a${e.key}"] = it }, sub = true,
+                                GoyoIcons.Add,
+                                "Add field to ${e.name.ifBlank { "group" }}",
+                                Modifier.onGloballyPositioned { rows["a${e.key}"] = it },
+                                sub = true,
                             ) { state.addField(e) }
                             Hairline()
                         }
@@ -230,7 +242,8 @@ internal fun FieldsCard(state: MemoEditorState) {
                 AddRow(GoyoIcons.Add, "Add field", Modifier.weight(1f)) { state.addField() }
                 AddRowDivider()
                 AddRow(
-                    GoyoIcons.AddGroup, "Add group",
+                    GoyoIcons.AddGroup,
+                    "Add group",
                     Modifier
                         .weight(1f)
                         .onGloballyPositioned { addGroupRow = it }
@@ -262,7 +275,12 @@ private fun DropLine(sub: Boolean = false) {
             .drawBehind {
                 val h = 2.dp.toPx()
                 val start = (if (sub) 28.dp else 8.dp).toPx()
-                drawRoundRect(color, topLeft = Offset(start, -h / 2), size = Size(size.width - start - 8.dp.toPx(), h), cornerRadius = CornerRadius(h / 2))
+                drawRoundRect(
+                    color,
+                    topLeft = Offset(start, -h / 2),
+                    size = Size(size.width - start - 8.dp.toPx(), h),
+                    cornerRadius = CornerRadius(h / 2),
+                )
             },
     )
 }
@@ -286,14 +304,18 @@ private fun FieldRow(state: MemoEditorState, f: EditField, sub: Boolean, modifie
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PlainField(
-            f.label, { f.label = limitEdit(f.label, it, minOf(TITLE_MAX_LENGTH, state.fieldRoom(f.label))) },
+            f.label,
+            { f.label = limitEdit(f.label, it, minOf(TITLE_MAX_LENGTH, state.fieldRoom(f.label))) },
             Modifier.width(if (sub) 82.dp else 96.dp).padding(end = 8.dp).focusFor(state, f.key),
-            MemoType.fieldKey.copy(color = c.mutedForeground), "Label",
+            MemoType.fieldKey.copy(color = c.mutedForeground),
+            "Label",
         )
         PlainField(
-            f.value, { f.value = limitEdit(f.value, it, state.fieldRoom(f.value)) },
+            f.value,
+            { f.value = limitEdit(f.value, it, state.fieldRoom(f.value)) },
             Modifier.weight(1f),
-            Goyo.type.label.copy(color = c.foreground), "Value",
+            Goyo.type.label.copy(color = c.foreground),
+            "Value",
         )
         Box(
             Modifier
@@ -316,7 +338,8 @@ private fun GroupRow(state: MemoEditorState, g: EditEntry.Group, modifier: Modif
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PlainField(
-            g.name, { g.name = limitEdit(g.name, it, minOf(TITLE_MAX_LENGTH, state.fieldRoom(g.name))) },
+            g.name,
+            { g.name = limitEdit(g.name, it, minOf(TITLE_MAX_LENGTH, state.fieldRoom(g.name))) },
             Modifier.weight(1f).focusFor(state, g.key) { focused = it },
             if (focused) Goyo.type.label.copy(color = c.foreground) else MemoType.group.copy(color = c.mutedForeground),
             "Group name",

@@ -85,17 +85,23 @@ fun TaskRow(
         ) {
             val icon = when {
                 picked == true -> GoyoIcons.Checked
+
                 picked == false -> GoyoIcons.Unchecked
+
                 else -> when (kind) {
                     TaskRowKind.Open -> GoyoIcons.NotDone
-                TaskRowKind.Done -> GoyoIcons.Done
+                    TaskRowKind.Done -> GoyoIcons.Done
                     TaskRowKind.Archived -> GoyoIcons.Archive
                 }
             }
-            val label = if (picked != null) (if (picked) "Unselect" else "Select") else when (kind) {
-                TaskRowKind.Open -> "Complete"
-                TaskRowKind.Done -> "Mark as not done"
-                TaskRowKind.Archived -> null
+            val label = if (picked != null) {
+                (if (picked) "Unselect" else "Select")
+            } else {
+                when (kind) {
+                    TaskRowKind.Open -> "Complete"
+                    TaskRowKind.Done -> "Mark as not done"
+                    TaskRowKind.Archived -> null
+                }
             }
             Box(
                 Modifier
@@ -116,7 +122,10 @@ fun TaskRow(
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    title, style = Goyo.type.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    title,
+                    style = Goyo.type.rowTitle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     color = if (kind == TaskRowKind.Open) c.foreground else c.mutedForeground,
                 )
                 MetaLine(area, meta)
@@ -144,7 +153,9 @@ private fun MetaLine(area: Area?, meta: List<MetaPart>) {
         meta.forEachIndexed { i, part ->
             if (i > 0 || area != null) Text("·", style = Goyo.type.rowMeta, color = c.mutedForeground)
             Text(
-                part.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                part.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 style = if (part.late) Goyo.type.rowMeta.copy(fontWeight = FontWeight.Medium) else Goyo.type.rowMeta,
                 color = if (part.late) c.destructive else c.mutedForeground,
             )

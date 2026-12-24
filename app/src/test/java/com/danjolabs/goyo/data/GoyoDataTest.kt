@@ -1,9 +1,9 @@
 package com.danjolabs.goyo.data
 
 import com.danjolabs.goyo.data.areas.AreaStore
-import com.danjolabs.goyo.data.samples.addSamples
 import com.danjolabs.goyo.data.backup.GoyoJson
 import com.danjolabs.goyo.data.backup.GoyoMigrations
+import com.danjolabs.goyo.data.samples.addSamples
 import com.danjolabs.goyo.data.tasks.TaskStore
 import com.danjolabs.goyo.lib.Ids
 import java.time.LocalDate
@@ -53,7 +53,9 @@ class GoyoDataTest {
         assertEquals(area, data.appointmentCategories.single().areaId)
         assertEquals(data.appointmentCategories.single().id, data.appointmentGroups.single().categoryId)
         assertEquals(data.appointmentGroups.single().id, data.appointments.single().groupId)
-        val all = listOf(area, data.tasks.single().id, data.inbox.single().id) + data.tasks.single().subtasks.map { it.id }
+        val all = listOf(area, data.tasks.single().id, data.inbox.single().id) + data.tasks.single().subtasks.map {
+            it.id
+        }
         assertEquals(all.size, all.toSet().size)
         assertEquals(GoyoData.VERSION, data.version)
     }
@@ -99,7 +101,12 @@ class GoyoDataTest {
         assertNull(dateOnly.endAt)
         // The store keeps it, and saves it in the new form.
         val store = GoyoStore.empty(GoyoStore.CanvasClock).apply { restore(data) }
-        assertEquals(LocalDateTime.of(2026, 12, 15, 16, 0), store.appointments.items.first { it.note == "Scaling" }.validEnd)
+        assertEquals(
+            LocalDateTime.of(2026, 12, 15, 16, 0),
+            store.appointments.items.first {
+                it.note == "Scaling"
+            }.validEnd,
+        )
         val saved = GoyoJson.encode(store.toData())
         assertFalse(saved.contains("endTime"))
         assertEquals(data.appointments, read(saved).appointments)
@@ -161,7 +168,9 @@ class GoyoDataTest {
     }
 
     @Test fun newerVersionIsNotRead() {
-        assertThrows(IllegalArgumentException::class.java) { read(GoyoJson.encode(GoyoData(version = GoyoData.VERSION + 1))) }
+        assertThrows(IllegalArgumentException::class.java) {
+            read(GoyoJson.encode(GoyoData(version = GoyoData.VERSION + 1)))
+        }
     }
 
     @Test fun emptyStoreHasOnlyTheDefaultArea() {
@@ -210,7 +219,13 @@ class GoyoDataTest {
         val store = GoyoStore.withSamples(GoyoStore.CanvasClock)
         store.clearAll()
         val d = store.toData()
-        assertTrue(d.tasks.isEmpty() && d.memos.isEmpty() && d.inbox.isEmpty() && d.appointments.isEmpty() && d.appointmentGroups.isEmpty())
+        assertTrue(
+            d.tasks.isEmpty() &&
+                d.memos.isEmpty() &&
+                d.inbox.isEmpty() &&
+                d.appointments.isEmpty() &&
+                d.appointmentGroups.isEmpty(),
+        )
         assertEquals(1, d.areas.size)
         assertEquals(d.settings.defaultAreaId, d.areas.single().id)
     }

@@ -81,7 +81,10 @@ fun SearchScreen(from: Destination, onClose: () -> Unit, initialQuery: String = 
 
     val c = Goyo.colors
     Column(Modifier.fillMaxSize().background(c.background).statusBarsPadding().imePadding()) {
-        Box(Modifier.fillMaxWidth().height(GoyoDimens.headerHeight).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.fillMaxWidth().height(GoyoDimens.headerHeight).padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
             SearchBar(query, { query = it }, onBack = onClose, modifier = Modifier.focusRequester(focus))
         }
         val groups = when {
@@ -94,7 +97,12 @@ fun SearchScreen(from: Destination, onClose: () -> Unit, initialQuery: String = 
                 item(key = "sec:$where") { SectionLabel(where.label) }
                 if (hits.isEmpty()) {
                     item(key = "none:$where") {
-                        Text("No ${where.label.lowercase()} match", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = Goyo.type.label, color = c.mutedForeground)
+                        Text(
+                            "No ${where.label.lowercase()} match",
+                            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            style = Goyo.type.label,
+                            color = c.mutedForeground,
+                        )
                     }
                 }
                 items(hits, key = { "${it.store}:${it.id}" }) { hit ->
@@ -106,7 +114,12 @@ fun SearchScreen(from: Destination, onClose: () -> Unit, initialQuery: String = 
             }
             if (query.isNotBlank() && groups.isEmpty()) {
                 item(key = "nothing") {
-                    Text("Nothing matches “${query.trim()}”", Modifier.padding(16.dp), style = Goyo.type.label, color = c.mutedForeground)
+                    Text(
+                        "Nothing matches “${query.trim()}”",
+                        Modifier.padding(16.dp),
+                        style = Goyo.type.label,
+                        color = c.mutedForeground,
+                    )
                 }
             }
         }
@@ -128,7 +141,8 @@ private fun SearchBar(query: String, onChange: (String) -> Unit, onBack: () -> U
     ) {
         IconTarget(GoyoIcons.Back, "Back", onBack)
         BasicTextField(
-            query, onChange,
+            query,
+            onChange,
             modifier.weight(1f),
             singleLine = true,
             textStyle = Goyo.type.control.copy(color = c.foreground),
@@ -136,12 +150,21 @@ private fun SearchBar(query: String, onChange: (String) -> Unit, onBack: () -> U
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             decorationBox = { inner ->
                 Box {
-                    if (query.isEmpty()) Text("Search", style = Goyo.type.control, color = c.mutedForeground, maxLines = 1)
+                    if (query.isEmpty()) {
+                        Text(
+                            "Search",
+                            style = Goyo.type.control,
+                            color = c.mutedForeground,
+                            maxLines = 1,
+                        )
+                    }
                     inner()
                 }
             },
         )
-        IconTarget(GoyoIcons.Close, if (query.isEmpty()) "Close search" else "Clear", { if (query.isEmpty()) onBack() else onChange("") })
+        IconTarget(GoyoIcons.Close, if (query.isEmpty()) "Close search" else "Clear", {
+            if (query.isEmpty()) onBack() else onChange("")
+        })
     }
 }
 
@@ -149,7 +172,10 @@ private fun SearchBar(query: String, onChange: (String) -> Unit, onBack: () -> U
 @Composable
 private fun IconTarget(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(GoyoDimens.targetMin, 44.dp).clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        Modifier.size(
+            GoyoDimens.targetMin,
+            44.dp,
+        ).clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { GoyoIcon(icon, label, tint = Goyo.colors.foreground) }
 }

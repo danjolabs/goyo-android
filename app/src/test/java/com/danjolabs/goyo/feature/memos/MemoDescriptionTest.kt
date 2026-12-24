@@ -45,7 +45,14 @@ class MemoDescriptionTest {
         MemoLine.Gap,
         MemoLine.Text("Note: call before 5"),
     )
-    private val memo = Memo(sampleId(201), "Bank", fields = listOf(MemoField.Pair("Bank", "Shinhan")), description = lines, createdAt = java.time.ZonedDateTime.parse("2026-12-01T09:00+09:00[Asia/Seoul]"), lastUsedAt = java.time.ZonedDateTime.parse("2026-12-01T09:00+09:00[Asia/Seoul]"))
+    private val memo = Memo(
+        sampleId(201),
+        "Bank",
+        fields = listOf(MemoField.Pair("Bank", "Shinhan")),
+        description = lines,
+        createdAt = java.time.ZonedDateTime.parse("2026-12-01T09:00+09:00[Asia/Seoul]"),
+        lastUsedAt = java.time.ZonedDateTime.parse("2026-12-01T09:00+09:00[Asia/Seoul]"),
+    )
 
     private fun MemoEditorState.edit(text: String, selection: TextRange = TextRange(text.length)) {
         description = TextFieldValue(text, selection)
@@ -85,7 +92,9 @@ class MemoDescriptionTest {
                 MemoLine.Check("One space stays at the top", false),
                 MemoLine.Check("Deeper is still one level", false, depth = 1),
             ),
-            MemoParser.description("- [ ] Pack\n  - [x] Charger\n\t- [ ] Adapter\n - [ ] One space stays at the top\n      - [ ] Deeper is still one level"),
+            MemoParser.description(
+                "- [ ] Pack\n  - [x] Charger\n\t- [ ] Adapter\n - [ ] One space stays at the top\n      - [ ] Deeper is still one level",
+            ),
         )
         // With no checkbox above, an indented one stays at the top level.
         assertEquals(
@@ -100,7 +109,12 @@ class MemoDescriptionTest {
 
     private fun MemoEditorState.enter() {
         val at = description.selection.start
-        onDescriptionChange(TextFieldValue(description.text.substring(0, at) + "\n" + description.text.substring(at), TextRange(at + 1)))
+        onDescriptionChange(
+            TextFieldValue(
+                description.text.substring(0, at) + "\n" + description.text.substring(at),
+                TextRange(at + 1),
+            ),
+        )
     }
 
     @Test fun enterOnACheckboxLineStartsAnotherBox() {
@@ -222,9 +236,8 @@ class MemoDescriptionTest {
     }
 }
 
-private fun androidx.compose.ui.test.junit4.ComposeTestRule.onNodeWithContentDescriptionOrLabel(label: String) =
-    onNode(
-        androidx.compose.ui.test.SemanticsMatcher("clickable labelled $label") { n ->
-            n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.OnClick) { null }?.label == label
-        },
-    )
+private fun androidx.compose.ui.test.junit4.ComposeTestRule.onNodeWithContentDescriptionOrLabel(label: String) = onNode(
+    androidx.compose.ui.test.SemanticsMatcher("clickable labelled $label") { n ->
+        n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.OnClick) { null }?.label == label
+    },
+)

@@ -48,8 +48,11 @@ object AppointmentFormats {
         val days = ChronoUnit.DAYS.between(today, d)
         return when (days) {
             0L -> "Today"
+
             1L -> "Tomorrow"
+
             -1L -> "Yesterday"
+
             else -> {
                 val span = span(kotlin.math.abs(days).toDouble())
                 if (days > 0) "in $span" else "$span ago"

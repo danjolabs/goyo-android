@@ -67,10 +67,18 @@ fun TrashScreen(onBack: () -> Unit) {
                         menuOpen = menuFor == key,
                         menu = {
                             GoyoMenu(expanded = menuFor == key, onDismiss = { menuFor = null }) {
-                                GoyoMenuItem("Restore", { menuFor = null; store.restore(e) }, icon = GoyoIcons.Restore)
+                                GoyoMenuItem("Restore", {
+                                    menuFor = null
+                                    store.restore(e)
+                                }, icon = GoyoIcons.Restore)
                                 GoyoMenuItem(
-                                    "Delete forever", { menuFor = null; confirm = TrashConfirm.One(e) },
-                                    icon = GoyoIcons.Delete, danger = true,
+                                    "Delete forever",
+                                    {
+                                        menuFor = null
+                                        confirm = TrashConfirm.One(e)
+                                    },
+                                    icon = GoyoIcons.Delete,
+                                    danger = true,
                                 )
                             }
                         },
@@ -85,17 +93,25 @@ fun TrashScreen(onBack: () -> Unit) {
             text = "It can't be restored after this.",
             action = "Delete",
             destructive = true,
-            onConfirm = { store.purge(c.entry); confirm = null },
+            onConfirm = {
+                store.purge(c.entry)
+                confirm = null
+            },
             onDismiss = { confirm = null },
         )
+
         TrashConfirm.Empty -> ConfirmDialog(
             title = "Empty the trash?",
             text = "Everything in the trash is deleted forever. It can't be restored after this.",
             action = "Empty",
             destructive = true,
-            onConfirm = { store.emptyTrash(); confirm = null },
+            onConfirm = {
+                store.emptyTrash()
+                confirm = null
+            },
             onDismiss = { confirm = null },
         )
+
         null -> Unit
     }
 }

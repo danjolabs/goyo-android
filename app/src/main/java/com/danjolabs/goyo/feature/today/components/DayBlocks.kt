@@ -132,19 +132,33 @@ internal fun TimedAppointment(
                 when (line) {
                     BlockLine.TitleAndTime -> Row(horizontalArrangement = Arrangement.spacedBy(TITLE_TIME_GAP)) {
                         Text(
-                            a.title, Modifier.weight(1f, fill = false), style = titleStyle, color = c.foreground,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            a.title,
+                            Modifier.weight(1f, fill = false),
+                            style = titleStyle,
+                            color = c.foreground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(timeText, style = timeStyle, color = c.mutedForeground, maxLines = 1, softWrap = false)
                     }
+
                     BlockLine.Note -> Text(
-                        a.appointment.note, style = Goyo.type.caption, color = c.mutedForeground,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        a.appointment.note,
+                        style = Goyo.type.caption,
+                        color = c.mutedForeground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
+
                     BlockLine.Time ->
                         Text(timeText, style = timeStyle, color = c.mutedForeground, maxLines = 1, softWrap = false)
+
                     BlockLine.Title -> Text(
-                        a.title, style = titleStyle, color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        a.title,
+                        style = titleStyle,
+                        color = c.foreground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -172,9 +186,12 @@ internal fun AllDayAppointment(a: DayAppointment, onClick: () -> Unit) {
     ) {
         AreaDot(a.color)
         Text(
-            a.title, Modifier.weight(1f, fill = false),
-            style = Goyo.type.caption.copy(fontWeight = FontWeight.Medium), color = c.foreground,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            a.title,
+            Modifier.weight(1f, fill = false),
+            style = Goyo.type.caption.copy(fontWeight = FontWeight.Medium),
+            color = c.foreground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -203,7 +220,12 @@ internal fun TimedTask(task: Task, hourDp: Float, start: Dp, width: Dp, drop: Dp
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TaskMark(task, onClick, Modifier.weight(1f, fill = false).background(c.background), at = TodayFormats.time(time))
+        TaskMark(
+            task,
+            onClick,
+            Modifier.weight(1f, fill = false).background(c.background),
+            at = TodayFormats.time(time),
+        )
         Spacer(Modifier.width(12.dp))
     }
 }
@@ -231,12 +253,16 @@ internal fun TaskMark(task: Task, onClick: () -> Unit, modifier: Modifier = Modi
             style = Goyo.type.caption.copy(fontWeight = FontWeight.Medium),
             color = if (done) c.mutedForeground else c.foreground,
             textDecoration = if (done) TextDecoration.LineThrough else null,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         if (at != null) {
             Text(
                 buildAnnotatedString { withStyle(SpanStyle(fontFeatureSettings = "tnum")) { append(at) } },
-                style = Goyo.type.caption, color = c.mutedForeground, maxLines = 1, softWrap = false,
+                style = Goyo.type.caption,
+                color = c.mutedForeground,
+                maxLines = 1,
+                softWrap = false,
             )
         }
     }
