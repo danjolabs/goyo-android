@@ -252,10 +252,7 @@ class GoyoPersistence(
     fun load(): GoyoData? = synchronized(lock) {
         if (!file.exists()) return null
         try {
-            val json = JSON.parseToJsonElement(file.readText()).jsonObject
-            val version = json["version"]?.jsonPrimitive?.intOrNull ?: 1
-            require(version <= GoyoData.VERSION) { "File version $version is newer than ${GoyoData.VERSION}" }
-            JSON.decodeFromJsonElement(GoyoData.serializer(), GoyoMigrations.migrate(json))
+            decode(JSON.parseToJsonElement(file.readText()).jsonObject)
         } catch (e: Exception) {
             val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
             val copy = File(file.parentFile, "${file.nameWithoutExtension}.corrupt-$stamp.json")
@@ -271,7 +268,7 @@ class GoyoPersistence(
             file.parentFile?.mkdirs()
             val tmp = File(file.parentFile, "${file.name}.tmp")
             FileOutputStream(tmp).use { out ->
-                out.write(JSON.encodeToString(GoyoData.serializer(), data).toByteArray(Charsets.UTF_8))
+                out.write(encode(data).toByteArray(Charsets.UTF_8))
                 out.fd.sync()
             }
             if (!tmp.renameTo(file)) error("Couldn't rename ${tmp.name} to ${file.name}")
@@ -288,6 +285,15 @@ class GoyoPersistence(
             ignoreUnknownKeys = true
             encodeDefaults = true
             prettyPrint = true
+        }
+
+        fun encode(data: GoyoData): String = JSON.encodeToString(GoyoData.serializer(), data)
+
+        /** Reads a saved file of this version or an older one; throws if it can't be read or is from a newer app. */
+        fun decode(json: JsonObject): GoyoData {
+            val version = json["version"]?.jsonPrimitive?.intOrNull ?: 1
+            require(version <= GoyoData.VERSION) { "File version $version is newer than ${GoyoData.VERSION}" }
+            return JSON.decodeFromJsonElement(GoyoData.serializer(), GoyoMigrations.migrate(json))
         }
     }
 }
