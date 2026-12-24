@@ -307,18 +307,29 @@ fun Modifier.focusRing(focused: Boolean, shape: RoundedCornerShape, color: Color
 }
 
 /**
- * A list's empty state: one calm, muted line where the rows would be ("Nothing to triage"), under a small
- * [illustration]. The illustration only decorates, so TalkBack reads just the line. The same slot will hold loading
- * and error lines, without an illustration, once data comes from a server.
+ * A list's empty state, in the middle of its space: one calm, muted line ("Nothing to triage"), under a small
+ * [illustration]. [barsAbove] is the height of the bars between the page's header and the list; leaving as much free
+ * below puts the message at the same height on every page. The illustration only decorates, so TalkBack reads just
+ * the line. [action] is a button under the line. The same slot will hold loading and error lines, without an
+ * illustration, once data comes from a server.
  */
 @Composable
-fun EmptyListMessage(text: String, modifier: Modifier = Modifier, @DrawableRes illustration: Int? = null) {
+fun EmptyListMessage(
+    text: String,
+    @DrawableRes illustration: Int? = null,
+    barsAbove: Dp = 0.dp,
+    action: (@Composable () -> Unit)? = null,
+) {
     Column(
-        modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp),
+        Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = barsAbove),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
         if (illustration != null) Image(painterResource(illustration), contentDescription = null)
         Text(text, style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center)
+        // Its place is kept without a button too, so the picture is at the same height.
+        if (illustration != null) {
+            Box(Modifier.padding(top = 12.dp).height(GoyoDimens.targetMin), contentAlignment = Alignment.Center) { action?.invoke() }
+        }
     }
 }

@@ -278,13 +278,20 @@ fun TitleBodyEditor(
     }
 }
 
+/** Stands in for the [AddRow] of an empty list, under its message. */
+@Composable
+fun AddButton(label: String, state: InlineAddState) {
+    GoyoButton(label, state::start, Modifier.heightIn(min = GoyoDimens.targetMin), icon = GoyoIcons.Add)
+}
+
 /**
  * A list that ends with a "+ Add …" row ([AddRow] labelled [label], adding with [state]) and keeps that row in
  * reach, like CSS `position: sticky; bottom: 0`: while the end of the list is below its visible part, the row is
  * drawn pinned to the list's bottom edge instead, just above the bottom nav, so a long list needn't be scrolled to
  * its end. [content] is the list's own items; the add row comes after them. [showAddRow] false leaves it out
  * (multi-select). [animateAddRow] slides the row with [LazyItemScope.animateItem] as rows above it come and go.
- * [bottomPadding] lets the end of the list scroll clear of a floating button.
+ * [bottomPadding] lets the end of the list scroll clear of a floating button. [empty], given while the list has no
+ * items, takes the place of the list and the add row; an [AddButton] in it starts adding.
  *
  * While [state] edits, the row stays where editing started, so its text field (and the keyboard) isn't torn down
  * when the list moves under it.
@@ -298,8 +305,10 @@ fun AddRowList(
     showAddRow: Boolean = true,
     animateAddRow: Boolean = false,
     bottomPadding: Dp = 0.dp,
+    empty: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
+    val withAddRow = showAddRow && empty == null
     val below by remember(listState) {
         derivedStateOf {
             val info = listState.layoutInfo
@@ -310,11 +319,11 @@ fun AddRowList(
         }
     }
     val atEditStart = remember(state.editing) { below }
-    val pinned = showAddRow && if (state.editing) atEditStart else below
+    val pinned = withAddRow && if (state.editing) atEditStart else below
     Box(modifier.finishAddOnTapOutside(state)) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = bottomPadding)) {
             content()
-            if (showAddRow) {
+            if (withAddRow) {
                 item(key = ADD_ROW_KEY, contentType = "add") {
                     // While pinned the row is drawn at the list's bottom edge, so the item keeps only its space.
                     val m = if (animateAddRow) Modifier.animateItem() else Modifier
@@ -322,6 +331,7 @@ fun AddRowList(
                 }
             }
         }
+        empty?.invoke()
         if (pinned) {
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Goyo.colors.background)) {
                 Hairline()

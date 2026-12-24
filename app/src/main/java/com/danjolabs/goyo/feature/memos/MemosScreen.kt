@@ -30,6 +30,7 @@ import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.navigation.OpenRequest
+import com.danjolabs.goyo.ui.components.AddButton
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.CompactRow
 import com.danjolabs.goyo.ui.components.DestinationScaffold
@@ -158,8 +159,13 @@ internal fun MemoList(
         bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
         fab = { NewItemFab(visible = !selecting && !adding.editing) },
     ) {
-        AddRowList("Add memo", adding, listState, Modifier.fillMaxWidth().weight(1f), showAddRow = !selecting, bottomPadding = FabClearance) {
-            if (memos.isEmpty() && !adding.editing) item(key = "empty") { EmptyListMessage("No memos yet", illustration = R.drawable.empty_memos) }
+        AddRowList(
+            "Add memo", adding, listState, Modifier.fillMaxWidth().weight(1f),
+            showAddRow = !selecting, bottomPadding = FabClearance,
+            empty = if (memos.isEmpty() && !adding.editing) ({
+                EmptyListMessage("No memos yet", R.drawable.empty_memos) { AddButton("Add memo", adding) }
+            }) else null,
+        ) {
             items(memos, key = { it.id }) { m ->
                 val dragging = drag.key == m.id
                 val key = dragKeys.getValue(m.id)
