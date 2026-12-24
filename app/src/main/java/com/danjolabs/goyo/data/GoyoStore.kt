@@ -109,6 +109,17 @@ class GoyoStore(val clock: Clock = DeviceClock) {
         tasks.ensureDefaultArea()
     }
 
+    /** Settings → Import JSON: [data] replaces everything. Returns what puts the old data back. */
+    fun import(data: GoyoData): () -> Unit {
+        val before = toData()
+        areaFilter = null
+        restore(data)
+        return {
+            areaFilter = null
+            restore(before)
+        }
+    }
+
     /** Settings → Clear all data: everything goes, leaving the one default area the app needs. */
     fun clearAll() {
         clearLists()
