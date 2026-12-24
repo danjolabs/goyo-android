@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.danjolabs.goyo.feature.search.SearchScreen
+import com.danjolabs.goyo.feature.settings.AreasScreen
 import com.danjolabs.goyo.feature.settings.SettingsScreen
 import com.danjolabs.goyo.feature.trash.TrashScreen
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -93,7 +94,8 @@ fun GoyoApp(
         Box(Modifier.fillMaxSize()) {
             val searchFrom = navigator.searchFrom
             when {
-                navigator.settingsOpen -> SettingsScreen(onBack = { navigator.settingsOpen = false })
+                navigator.areasOpen -> AreasScreen(onBack = { navigator.areasOpen = false })
+                navigator.settingsOpen -> SettingsScreen(onBack = { navigator.settingsOpen = false }, onAreas = { navigator.areasOpen = true })
                 navigator.trashOpen -> TrashScreen(onBack = { navigator.trashOpen = false })
                 searchFrom != null -> SearchScreen(searchFrom, onClose = { navigator.searchFrom = null })
                 else -> {

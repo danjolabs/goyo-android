@@ -103,13 +103,13 @@ fun NavDrawer() {
                             close()
                         }
                     }
-                    // Manage areas and Sync have nothing behind them yet (their Settings rows are faint too).
-                    DrawerItem("Manage areas", GoyoIcons.Add, onClick = null)
+                    DrawerItem("Manage areas", GoyoIcons.Edit) { close(); nav.areasOpen = true }
                     DrawerRule()
                     DrawerItem(
                         "Trash", GoyoIcons.Delete,
                         trailing = store.trash.size.takeIf { it > 0 }?.toString(),
                     ) { close(); nav.trashOpen = true }
+                    // Nothing behind it yet (its Settings row is faint too).
                     DrawerItem(
                         "Sync", GoyoIcons.Sync,
                         onClick = null,

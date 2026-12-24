@@ -28,6 +28,43 @@ class TaskStore(private val store: GoyoStore) {
 
     fun isDefault(p: Area): Boolean = p.id == store.settings.defaultAreaId
 
+    /** A new area goes last, in a colour no other has while there is one. */
+    fun addArea(name: String): Area {
+        val free = AreaColor.Choices.firstOrNull { c -> areas.none { it.color == c } }
+        return Area(store.nextId(), name, free ?: AreaColor.Choices[areas.size % AreaColor.Choices.size]).also { areas.add(it) }
+    }
+
+    /** Saves an area's name and colour; a blank name leaves the old one. */
+    fun editArea(id: Id, name: String, color: AreaColor) {
+        val i = areas.indexOfFirst { it.id == id }
+        if (i >= 0) areas[i] = areas[i].copy(name = name.trim().ifEmpty { areas[i].name }, color = color)
+    }
+
+    /** New tasks go to [id] from now on. Returns the undo. */
+    fun setDefaultArea(id: Id): () -> Unit {
+        val before = store.settings.defaultAreaId
+        if (area(id) != null) store.settings = store.settings.copy(defaultAreaId = id)
+        return { if (area(before) != null) store.settings = store.settings.copy(defaultAreaId = before) }
+    }
+
+    /** Moves [id] to [targetId]'s place. */
+    fun reorderArea(id: Id, targetId: Id) {
+        val from = areas.indexOfFirst { it.id == id }
+        val to = areas.indexOfFirst { it.id == targetId }
+        if (from >= 0 && to >= 0) areas.add(to, areas.removeAt(from))
+    }
+
+    /** Deletes an area for good; its tasks and appointment categories, in the trash too, move to the default area. */
+    fun deleteArea(id: Id) {
+        if (id == defaultArea.id) return
+        if (store.areaFilter == id) store.areaFilter = null
+        for (list in listOf(items, trash)) {
+            list.indices.forEach { if (list[it].areaId == id) list[it] = list[it].copy(areaId = defaultArea.id) }
+        }
+        store.appointments.moveArea(from = id, to = defaultArea.id)
+        areas.removeAll { it.id == id }
+    }
+
     fun get(id: Id): Task? = items.firstOrNull { it.id == id }
 
     /** After every task, live or in the trash (a restored task keeps its place). */

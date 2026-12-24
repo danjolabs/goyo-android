@@ -61,7 +61,7 @@ import kotlinx.coroutines.withContext
  * [version] is shown under About; tests pin it, as its commit hash changes with every build.
  */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, version: String = "v${BuildConfig.VERSION_NAME}") {
+fun SettingsScreen(onBack: () -> Unit, onAreas: () -> Unit = {}, version: String = "v${BuildConfig.VERSION_NAME}") {
     val store = LocalGoyoStore.current
     val toaster = LocalToaster.current
     var confirm by remember { mutableStateOf<Confirm?>(null) }
@@ -71,7 +71,7 @@ fun SettingsScreen(onBack: () -> Unit, version: String = "v${BuildConfig.VERSION
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             val areas = store.tasks.areas.joinToString(" · ") { if (store.tasks.isDefault(it)) "${it.name} (default)" else it.name }
             SettingsCard("Account", listOf(Setting("Account and devices", NOT_YET)))
-            SettingsCard("Organise", listOf(Setting("Areas", areas)))
+            SettingsCard("Organise", listOf(Setting("Areas", areas, onClick = onAreas)))
             SettingsCard("Appearance", listOf(Setting("Theme and language", "System · English · Sunday")))
             SettingsCard(
                 "Data",

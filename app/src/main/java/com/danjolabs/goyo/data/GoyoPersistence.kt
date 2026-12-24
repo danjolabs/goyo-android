@@ -71,8 +71,9 @@ data class GoyoData(
          * 7: `groupView` moved out to [DevicePrefs]: it belongs to the device, not the user's data.
          * 8: the default persona is `settings.defaultPersonaId` instead of a persona's `isDefault`.
          * 9: personas are areas: `areas`, `areaId` and `settings.defaultAreaId`.
+         * 10: an area's `color` is a code ("#2563eb") instead of one of five names.
          */
-        const val VERSION = 9
+        const val VERSION = 10
     }
 }
 
@@ -93,7 +94,18 @@ internal object GoyoMigrations {
         if (version < 7) json = withVersion(JsonObject(json - "groupView"), 7)
         if (version < 8) json = defaultPersonaToSettings(json)
         if (version < 9) json = personasToAreas(json)
+        if (version < 10) json = colorsToCodes(json)
         return json
+    }
+
+    /** Version 9 → 10: the five colour names become the codes they were drawn in. */
+    private fun colorsToCodes(root: JsonObject): JsonObject {
+        val codes = mapOf("Blue" to "#2563eb", "Gray" to "#737373", "Brown" to "#92400e", "Green" to "#16a34a", "Purple" to "#9333ea")
+        val areas = (root["areas"] as? JsonArray)?.map { a ->
+            val code = ((a as? JsonObject)?.get("color") as? JsonPrimitive)?.let { codes[it.content] }
+            if (code == null) a else JsonObject((a as JsonObject) + ("color" to JsonPrimitive(code)))
+        }
+        return withVersion(if (areas == null) root else JsonObject(root + ("areas" to JsonArray(areas))), 10)
     }
 
     /** Version 8 → 9: `personas`, `personaId` and `settings.defaultPersonaId` take their new names. */

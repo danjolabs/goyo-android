@@ -66,6 +66,12 @@ class AppointmentStore(private val store: GoyoStore) {
         if (i >= 0) categories[i] = categories[i].copy(areaId = areaId)
     }
 
+    internal fun moveArea(from: Id, to: Id) {
+        for (list in listOf(categories, trashedCategories)) {
+            list.indices.forEach { if (list[it].areaId == from) list[it] = list[it].copy(areaId = to) }
+        }
+    }
+
     /**
      * Moves the category to the trash and returns the undo. Its groups stay, in no category, after the groups
      * already there; the undo puts them back in it, where they were.
