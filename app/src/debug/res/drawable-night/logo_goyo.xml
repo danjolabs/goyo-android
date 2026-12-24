@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Goyo logo. A, Night: dev builds -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="83dp"
+    android:viewportWidth="400"
+    android:viewportHeight="166">
+    <group android:translateY="-37">
+    <path android:pathData="M70,56H138Q150,56 150,68V120" android:strokeColor="#FAFAFA" android:strokeWidth="18" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M251,88a34,34 0 1,0 68,0a34,34 0 1,0 -68,0z" android:strokeColor="#FAFAFA" android:strokeWidth="18" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M36,190H364" android:strokeColor="#FAFAFA" android:strokeWidth="18" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M98,155a12,12 0 1,0 24,0a12,12 0 1,0 -24,0z" android:fillColor="#FAFAFA" />
+    <path android:pathData="M253,155a12,12 0 1,0 24,0a12,12 0 1,0 -24,0z" android:fillColor="#FAFAFA" />
+    <path android:pathData="M293,155a12,12 0 1,0 24,0a12,12 0 1,0 -24,0z" android:fillColor="#FAFAFA" />
+    </group>
+</vector>
