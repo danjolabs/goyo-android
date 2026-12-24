@@ -1,7 +1,10 @@
+@file:UseSerializers(LocalDateSerializer::class, LocalTimeSerializer::class, ZonedDateTimeSerializer::class)
+
 package com.danjolabs.goyo.data.storage
 
 import android.content.Context
 import android.util.Log
+import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
@@ -25,7 +28,14 @@ import com.danjolabs.goyo.data.inbox.InboxItem
 import com.danjolabs.goyo.data.memos.Memo
 import com.danjolabs.goyo.data.memos.MemoField
 import com.danjolabs.goyo.data.memos.MemoLine
+import com.danjolabs.goyo.data.sync.OutboxDao
+import com.danjolabs.goyo.data.sync.OutboxRow
+import com.danjolabs.goyo.data.sync.SentRow
+import com.danjolabs.goyo.data.sync.SyncAccount
 import com.danjolabs.goyo.lib.Id
+import com.danjolabs.goyo.lib.LocalDateSerializer
+import com.danjolabs.goyo.lib.LocalTimeSerializer
+import com.danjolabs.goyo.lib.ZonedDateTimeSerializer
 import com.danjolabs.goyo.ui.theme.AreaColor
 import java.io.File
 import java.time.LocalDate
@@ -33,6 +43,8 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.Json
 
 /**
@@ -40,11 +52,13 @@ import kotlinx.serialization.json.Json
  * database enforces that a reference exists: one bad reference in an imported file would otherwise stop every save.
  */
 @Database(
-    version = 2,
+    version = 3,
     entities = [
         SettingRow::class, Area::class, InboxItem::class, TaskRow::class, SubtaskRow::class, Memo::class,
         AppointmentCategory::class, AppointmentGroup::class, Appointment::class,
+        SyncAccount::class, OutboxRow::class, SentRow::class,
     ],
+    autoMigrations = [AutoMigration(from = 2, to = 3)],
 )
 @TypeConverters(Converters::class)
 abstract class GoyoDatabase : RoomDatabase() {
@@ -57,6 +71,7 @@ abstract class GoyoDatabase : RoomDatabase() {
     internal abstract fun categories(): CategoryDao
     internal abstract fun groups(): GroupDao
     internal abstract fun appointments(): AppointmentDao
+    internal abstract fun outbox(): OutboxDao
 
     companion object {
         const val FILE_NAME = "goyo.db"
@@ -74,6 +89,7 @@ internal data class SettingRow(@PrimaryKey val key: String, val value: String)
 
 /** A task without its subtasks' content, which is in [SubtaskRow]. */
 @Entity(tableName = "tasks")
+@Serializable
 internal data class TaskRow(
     @PrimaryKey val id: Id,
     val title: String,
@@ -92,6 +108,7 @@ internal data class TaskRow(
 )
 
 @Entity(tableName = "subtasks")
+@Serializable
 internal data class SubtaskRow(
     @PrimaryKey val id: Id,
     @ColumnInfo(index = true) val taskId: Id,

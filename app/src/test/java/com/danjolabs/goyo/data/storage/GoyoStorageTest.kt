@@ -109,6 +109,18 @@ class GoyoStorageTest {
         assertTrue(storage().load()!!.tasks.isEmpty())
     }
 
+    @Test fun theSecondVersionsDataIsKept() = runBlocking {
+        val store = GoyoStore.withSamples(GoyoStore.CanvasClock)
+        storage().save(store.toData())
+        close()
+        opened.clear()
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            for (table in listOf("sync_account", "outbox", "sent_rows")) it.execSQL("DROP TABLE $table")
+            it.version = 2
+        }
+        assertEquals(store.toData(), GoyoStore.empty(GoyoStore.CanvasClock).apply { restore(storage().load()!!) }.toData())
+    }
+
     @Test fun theFirstVersionsTablesAreReplaced() = runBlocking {
         file.parentFile!!.mkdirs()
         SQLiteDatabase.openOrCreateDatabase(file, null).use {

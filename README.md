@@ -20,6 +20,7 @@ Everything is under `app/src/main/java/com/danjolabs/goyo`.
 | `feature/<name>` | What the user sees, one folder per feature: `today`, `inbox`, `tasks`, `appointments`, `memos`, `areas`, `search`, `settings`, `trash`. |
 | `data/<name>` | What the app keeps, one folder per kind of item: the item itself (`Task.kt`) and its store (`TaskStore.kt`), which holds the items and every change that can be made to them. |
 | `data/storage` | Saves the stores to the Room database on the device. |
+| `data/sync` | The outbox: changes that wait to be sent to the server. Nothing is kept there until an account is connected. |
 | `data/backup` | The JSON file that Settings exports and imports, and the upgrades of older files. |
 | `data/samples` | The sample data that Settings can load, also used by tests. |
 | `app` | The frame around the screens: which screen shows, the drawer, the toasts. |
