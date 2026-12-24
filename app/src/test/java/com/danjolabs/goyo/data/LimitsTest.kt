@@ -2,11 +2,11 @@ package com.danjolabs.goyo.data
 
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
-import com.danjolabs.goyo.data.model.MEMO_TEXT_MAX_LENGTH
-import com.danjolabs.goyo.data.model.MemoField
-import com.danjolabs.goyo.data.model.limitEdit
-import com.danjolabs.goyo.feature.memos.EditEntry
-import com.danjolabs.goyo.feature.memos.MemoEditorState
+import com.danjolabs.goyo.data.memos.MemoField
+import com.danjolabs.goyo.feature.memos.logic.EditEntry
+import com.danjolabs.goyo.feature.memos.logic.MemoEditorState
+import com.danjolabs.goyo.lib.MEMO_TEXT_MAX_LENGTH
+import com.danjolabs.goyo.lib.limitEdit
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

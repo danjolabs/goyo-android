@@ -1,13 +1,5 @@
 package com.danjolabs.goyo.feature.memos
 
-import com.danjolabs.goyo.R
-import com.danjolabs.goyo.ui.components.EmptyListMessage
-import com.danjolabs.goyo.ui.components.EditDeleteSwipe
-import com.danjolabs.goyo.ui.components.NewItemFab
-import com.danjolabs.goyo.ui.components.FabClearance
-import com.danjolabs.goyo.ui.components.moveActions
-import com.danjolabs.goyo.ui.components.neighbours
-import com.danjolabs.goyo.data.model.Id
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,12 +21,21 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.danjolabs.goyo.R
 import com.danjolabs.goyo.data.LocalGoyoStore
-import com.danjolabs.goyo.data.model.Memo
+import com.danjolabs.goyo.data.memos.Memo
+import com.danjolabs.goyo.feature.memos.components.rowBody
+import com.danjolabs.goyo.feature.memos.logic.MemoFormats
+import com.danjolabs.goyo.lib.Id
+import com.danjolabs.goyo.navigation.Destination
+import com.danjolabs.goyo.navigation.LocalAppNavigator
+import com.danjolabs.goyo.navigation.OpenRequest
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.CompactRow
-import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.ui.components.DestinationScaffold
+import com.danjolabs.goyo.ui.components.EditDeleteSwipe
+import com.danjolabs.goyo.ui.components.EmptyListMessage
+import com.danjolabs.goyo.ui.components.FabClearance
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.GoyoMenu
 import com.danjolabs.goyo.ui.components.GoyoMenuDivider
@@ -42,9 +43,8 @@ import com.danjolabs.goyo.ui.components.GoyoMenuItem
 import com.danjolabs.goyo.ui.components.HGap
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
 import com.danjolabs.goyo.ui.components.ListDrag
-import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.LocalToaster
-import com.danjolabs.goyo.navigation.OpenRequest
+import com.danjolabs.goyo.ui.components.NewItemFab
 import com.danjolabs.goyo.ui.components.PageHeader
 import com.danjolabs.goyo.ui.components.Selection
 import com.danjolabs.goyo.ui.components.SelectionBar
@@ -52,6 +52,8 @@ import com.danjolabs.goyo.ui.components.SelectionHeader
 import com.danjolabs.goyo.ui.components.Toaster
 import com.danjolabs.goyo.ui.components.count
 import com.danjolabs.goyo.ui.components.detectLongPressDrag
+import com.danjolabs.goyo.ui.components.moveActions
+import com.danjolabs.goyo.ui.components.neighbours
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.components.rememberSelection
 import com.danjolabs.goyo.ui.icons.GoyoIcons
@@ -59,7 +61,7 @@ import com.danjolabs.goyo.ui.theme.Goyo
 import kotlinx.coroutines.launch
 
 /**
- * Memos (canvas `04-mobile-*`): the list, a memo's page and its editor. The page and the editor are full screen
+ * Memos: the list, a memo's page and its editor. The page and the editor are full screen
  * with no bottom nav; Back leaves the editor for where it was opened from, and the page for the list.
  */
 @Composable
@@ -80,14 +82,14 @@ fun MemosScreen() {
     val editing = editId?.let { store.memos.get(it) }
     val open = openId?.let { store.memos.get(it) }
     when {
-        editing != null -> MemoEditorScreen(
+        editing != null -> MemoEditScreen(
             memo = editing,
             onCancel = { editId = null },
             onSave = { store.memos.update(it); editId = null },
         )
         open != null -> {
             BackHandler { openId = null }
-            MemoPage(
+            MemoScreen(
                 memo = open,
                 onBack = { openId = null },
                 onEdit = { editId = open.id },
@@ -102,11 +104,11 @@ fun MemosScreen() {
 }
 
 /**
- * The list (`04-mobile-list-a`): pinned memos first (pin icon before the title), then the rest. Each part keeps a
+ * The list: pinned memos first (pin icon before the title), then the rest. Each part keeps a
  * fixed order, oldest first like the inbox, so a new memo lands right above "+ Add memo"; long-press and drag a row
  * to move it within its part. The add row follows the last memo and sticks above the nav when the list is longer
  * than the screen ([AddRowList]). No headings and no search box: search is the top bar's icon.
- * Multi-select (`04-mobile-multi-select-*`) works as in Tasks: long-press a row and let go.
+ * Multi-select works as in Tasks: long-press a row and let go.
  * Swipe right to edit, left to delete, as in the inbox; not while selecting or dragging.
  */
 @Composable
@@ -242,7 +244,7 @@ internal fun MemoMenu(
     }
 }
 
-/** Deletes with an Undo toast: there is no Trash (design README Q9). */
+/** Deletes with an Undo toast. */
 internal fun deleteWithUndo(memo: Memo, toaster: Toaster, delete: (Id) -> () -> Unit) {
     val undo = delete(memo.id)
     toaster.show("Deleted “${memo.title}”", onUndo = undo)

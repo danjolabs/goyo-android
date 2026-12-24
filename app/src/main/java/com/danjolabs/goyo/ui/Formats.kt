@@ -23,7 +23,7 @@ object Formats {
     private val weekdayDayMonth = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
 
     /**
-     * A list row's capture time (canvas INBOX): "09:41" today, "Yesterday", a weekday earlier this week
+     * A list row's capture time: "09:41" today, "Yesterday", a weekday earlier this week
      * ([WEEK_START] first, so on Thu 3 Dec Mon 30 Nov reads "Mon"), then "28 Nov", and "28 Nov 2025" in another year.
      */
     fun listTime(at: LocalDateTime, now: LocalDateTime): String {

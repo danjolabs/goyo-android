@@ -1,12 +1,5 @@
 package com.danjolabs.goyo.feature.tasks
 
-import com.danjolabs.goyo.R
-import com.danjolabs.goyo.ui.components.EmptyListMessage
-import com.danjolabs.goyo.ui.components.NewItemFab
-import com.danjolabs.goyo.ui.components.FabClearance
-import com.danjolabs.goyo.ui.components.moveActions
-import com.danjolabs.goyo.ui.components.neighbours
-import com.danjolabs.goyo.data.model.Id
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,18 +28,33 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.danjolabs.goyo.R
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.LocalGoyoStore
-import com.danjolabs.goyo.data.model.Task
-import com.danjolabs.goyo.ui.components.AddRowList
+import com.danjolabs.goyo.data.tasks.Task
+import com.danjolabs.goyo.feature.tasks.components.MetaPart
+import com.danjolabs.goyo.feature.tasks.components.PillButton
+import com.danjolabs.goyo.feature.tasks.components.RowEndTime
+import com.danjolabs.goyo.feature.tasks.components.TaskFilterBar
+import com.danjolabs.goyo.feature.tasks.components.TaskRow
+import com.danjolabs.goyo.feature.tasks.components.TaskRowKind
+import com.danjolabs.goyo.feature.tasks.components.TaskTabRow
+import com.danjolabs.goyo.feature.tasks.logic.SortMode
+import com.danjolabs.goyo.feature.tasks.logic.TaskLists
+import com.danjolabs.goyo.feature.tasks.logic.TaskTab
+import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.navigation.Destination
+import com.danjolabs.goyo.navigation.LocalAppNavigator
+import com.danjolabs.goyo.navigation.OpenRequest
+import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.DestinationScaffold
+import com.danjolabs.goyo.ui.components.EmptyListMessage
+import com.danjolabs.goyo.ui.components.FabClearance
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
 import com.danjolabs.goyo.ui.components.InlineAddState
 import com.danjolabs.goyo.ui.components.ListDrag
-import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.LocalToaster
-import com.danjolabs.goyo.navigation.OpenRequest
+import com.danjolabs.goyo.ui.components.NewItemFab
 import com.danjolabs.goyo.ui.components.PageHeader
 import com.danjolabs.goyo.ui.components.SectionLabel
 import com.danjolabs.goyo.ui.components.Selection
@@ -55,16 +63,17 @@ import com.danjolabs.goyo.ui.components.SelectionHeader
 import com.danjolabs.goyo.ui.components.Toaster
 import com.danjolabs.goyo.ui.components.count
 import com.danjolabs.goyo.ui.components.detectLongPressDrag
+import com.danjolabs.goyo.ui.components.moveActions
+import com.danjolabs.goyo.ui.components.neighbours
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.components.rememberSelection
 import com.danjolabs.goyo.ui.icons.GoyoIcons
-import com.danjolabs.goyo.ui.theme.Goyo
 import kotlinx.coroutines.launch
 
 /**
- * Tasks (canvas `03-mobile-state-tabs-*`, `03-mobile-tree-editor-a`, `03-mobile-drag-*`).
+ * Tasks.
  * The state tabs list task trees; tapping one opens its tree editor full screen, without the bottom nav.
- * Android opens on Open (design README Q13). [initialTab], [initialTaskId] and [chipScroll] are for
+ * Android opens on Open. [initialTab], [initialTaskId] and [chipScroll] are for
  * screenshot tests.
  */
 @Composable
@@ -86,7 +95,7 @@ fun TasksScreen(
     val open = openId?.let { store.tasks.get(it) }
     if (open != null) {
         BackHandler { openId = null }
-        TaskTreeScreen(open.id, onBack = { openId = null })
+        TaskScreen(open.id, onBack = { openId = null })
     } else {
         TaskListScreen(initialTab, chipScroll, onOpen = { openId = it })
     }
@@ -95,7 +104,7 @@ fun TasksScreen(
 /**
  * The area chips (the app-wide area filter, as on Appointments) over the state tabs, whose lists sit side by
  * side in a pager: tap a tab or swipe the list sideways. Archived is the pager's last page, behind an icon.
- * Multi-select (`03-mobile-multi-select-*`): long-press a row and let go; on Open in Custom order, long-press and
+ * Multi-select: long-press a row and let go; on Open in Custom order, long-press and
  * move drags instead;
  * checkboxes replace the complete circles; Delete takes the tasks with their subtasks. Swiping between tabs is off
  * while selecting or adding.
@@ -158,7 +167,7 @@ private fun TaskListScreen(
         fab = { NewItemFab(visible = !selecting && !add.editing) },
     ) {
         TaskFilterBar(
-            areas = store.tasks.areas,
+            areas = store.areas.items,
             areaId = areaId,
             onArea = { store.areaFilter = it },
             chipScroll = chipScroll,
@@ -300,7 +309,7 @@ private fun TaskListRow(
     }
     TaskRow(
         title = task.title,
-        area = store.tasks.area(task.areaId),
+        area = store.areas.get(task.areaId),
         meta = meta,
         kind = kind,
         onClick = onOpen,

@@ -1,23 +1,23 @@
 package com.danjolabs.goyo.data
 
-import com.danjolabs.goyo.data.model.Ids
+import com.danjolabs.goyo.data.backup.GoyoBackup
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 class SavedTimesTest {
     private val store = GoyoStore.empty(GoyoStore.CanvasClock)
     private val now = store.moment()
 
     @Test fun everythingAddedKeepsWhenItWasMade() {
-        val area = store.tasks.addArea("Work")
+        val area = store.areas.add("Work")
         val task = store.tasks.add("Task", deadline = null)
         val category = store.appointments.addCategory("Health", area.id)
         val group = store.appointments.addGroup(category.id, "Dentist")
         val made = listOf(
-            store.tasks.defaultArea.createdAt, area.createdAt, task.createdAt,
+            store.areas.default.createdAt, area.createdAt, task.createdAt,
             store.tasks.addSubtask(task.id, "Step").createdAt,
             store.memos.addFromText("Memo", "").createdAt,
             category.createdAt, group.createdAt,

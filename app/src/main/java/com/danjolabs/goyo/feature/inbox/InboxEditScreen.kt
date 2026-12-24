@@ -1,7 +1,5 @@
 package com.danjolabs.goyo.feature.inbox
 
-import com.danjolabs.goyo.data.model.INBOX_BODY_MAX_LENGTH
-import com.danjolabs.goyo.ui.components.DiscardChangesDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +19,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.danjolabs.goyo.data.model.InboxItem
+import com.danjolabs.goyo.data.inbox.InboxItem
+import com.danjolabs.goyo.lib.INBOX_BODY_MAX_LENGTH
+import com.danjolabs.goyo.ui.components.DiscardChangesDialog
 import com.danjolabs.goyo.ui.components.KeyboardBar
 import com.danjolabs.goyo.ui.components.PageScaffold
 import com.danjolabs.goyo.ui.components.TitleBodyEditor
@@ -29,9 +29,9 @@ import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
 /**
- * `02-mobile-item-page-e`: the edit screen, full screen. "Edit" alone in the header (no buttons); the title and a
+ * The edit screen, full screen. "Edit" alone in the header (no buttons); the title and a
  * body that takes the height left; Cancel and Save in the bar above the keyboard. [onDone] gets the edited item,
- * or null for Cancel and Back. A title can't be empty (spec §1), so Save waits for one, and for a change. Back with
+ * or null for Cancel and Back. A title can't be empty, so Save waits for one, and for a change. Back with
  * changes asks "Discard changes?".
  */
 @Composable

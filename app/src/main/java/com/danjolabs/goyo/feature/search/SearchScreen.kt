@@ -39,18 +39,21 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.LocalGoyoStore
-import com.danjolabs.goyo.ui.components.CompactRow
+import com.danjolabs.goyo.feature.search.logic.Search
+import com.danjolabs.goyo.feature.search.logic.SearchHit
+import com.danjolabs.goyo.feature.search.logic.SearchStore
 import com.danjolabs.goyo.navigation.Destination
-import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.navigation.OpenRequest
+import com.danjolabs.goyo.ui.components.CompactRow
+import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.SectionLabel
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
 /**
- * The search screen (`12-mobile-drawer-and-search-b`), opened by the top bar's search icon on [from]. A focused
+ * The search screen, opened by the top bar's search icon on [from]. A focused
  * pill search bar with ← and ✕ and the keyboard up; results from [from]'s store as you type, then a
  * "Search everywhere for “…”" row that switches to every store (Memos, Appointments, Tasks, Inbox). Tapping a result
  * opens it in its destination.

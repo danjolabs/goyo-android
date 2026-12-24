@@ -10,9 +10,10 @@ import androidx.glance.testing.unit.hasContentDescription
 import androidx.glance.testing.unit.hasText
 import com.danjolabs.goyo.GoyoApplication
 import com.danjolabs.goyo.data.GoyoData
-import com.danjolabs.goyo.data.GoyoDatabase
-import com.danjolabs.goyo.data.GoyoStorage
 import com.danjolabs.goyo.data.GoyoStore
+import com.danjolabs.goyo.data.storage.GoyoDatabase
+import com.danjolabs.goyo.data.storage.GoyoStorage
+import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -21,7 +22,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import java.time.LocalDate
 
 /** What each widget draws, and the actions that change data from the home screen. */
 @RunWith(RobolectricTestRunner::class)
@@ -60,10 +60,10 @@ class WidgetContentTest {
     }
 
     @Test fun appointmentsShowTheGroupAndWhen() = runGlanceAppWidgetUnitTest {
-        val category = store.appointments.addCategory("Health", store.tasks.defaultArea.id)
+        val category = store.appointments.addCategory("Health", store.areas.default.id)
         val group = store.appointments.addGroup(category.id, "Dentist")
         store.appointments.items.add(
-            com.danjolabs.goyo.data.model.Appointment(store.nextId(), group.id, today.plusDays(1), java.time.LocalTime.of(15, 0), createdAt = store.moment()),
+            com.danjolabs.goyo.data.appointments.Appointment(store.nextId(), group.id, today.plusDays(1), java.time.LocalTime.of(15, 0), createdAt = store.moment()),
         )
         setAppWidgetSize(DpSize(300.dp, 250.dp))
         setContext(context)

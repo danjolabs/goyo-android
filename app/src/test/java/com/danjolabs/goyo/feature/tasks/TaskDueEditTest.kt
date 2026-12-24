@@ -1,15 +1,16 @@
 package com.danjolabs.goyo.feature.tasks
 
-import com.danjolabs.goyo.data.model.sampleId
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.danjolabs.goyo.screenshot.PHONE
-import com.danjolabs.goyo.screenshot.canvasStore
-import com.danjolabs.goyo.screenshot.setGoyo
+import com.danjolabs.goyo.lib.sampleId
+import com.danjolabs.goyo.testing.PHONE
+import com.danjolabs.goyo.testing.canvasStore
+import com.danjolabs.goyo.testing.setGoyo
 import com.danjolabs.goyo.ui.components.Toaster
+import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -17,7 +18,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.LocalTime
 
 /** The task page's Deadline row sets, changes and clears the deadline day and the due time. */
 @RunWith(RobolectricTestRunner::class)

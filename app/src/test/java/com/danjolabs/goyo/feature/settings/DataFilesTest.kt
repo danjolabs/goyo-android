@@ -14,11 +14,12 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.app.ActivityOptionsCompat
-import com.danjolabs.goyo.data.GoyoBackup
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.screenshot.PHONE
-import com.danjolabs.goyo.screenshot.canvasStore
-import com.danjolabs.goyo.screenshot.setGoyo
+import com.danjolabs.goyo.data.backup.GoyoBackup
+import com.danjolabs.goyo.testing.PHONE
+import com.danjolabs.goyo.testing.canvasStore
+import com.danjolabs.goyo.testing.setGoyo
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -26,7 +27,6 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
 
 /** Settings → Export JSON and Import JSON, with a stand-in for the system's file picker. */
 @OptIn(ExperimentalTestApi::class)

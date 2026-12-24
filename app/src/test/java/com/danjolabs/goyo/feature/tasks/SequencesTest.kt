@@ -1,5 +1,7 @@
 package com.danjolabs.goyo.feature.tasks
 
+import com.danjolabs.goyo.feature.tasks.logic.Drop
+import com.danjolabs.goyo.feature.tasks.logic.Sequences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

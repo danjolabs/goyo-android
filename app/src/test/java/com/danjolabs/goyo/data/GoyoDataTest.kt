@@ -1,7 +1,14 @@
 package com.danjolabs.goyo.data
 
-import com.danjolabs.goyo.data.model.Ids
-import com.danjolabs.goyo.data.model.sampleId
+import com.danjolabs.goyo.data.areas.AreaStore
+import com.danjolabs.goyo.data.samples.addSamples
+import com.danjolabs.goyo.data.backup.GoyoJson
+import com.danjolabs.goyo.data.backup.GoyoMigrations
+import com.danjolabs.goyo.data.tasks.TaskStore
+import com.danjolabs.goyo.lib.Ids
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
@@ -10,9 +17,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
 
 /** The data as JSON, and what older exports become when they are read. */
 class GoyoDataTest {
@@ -162,13 +166,13 @@ class GoyoDataTest {
 
     @Test fun emptyStoreHasOnlyTheDefaultArea() {
         val store = GoyoStore.empty(GoyoStore.CanvasClock)
-        assertEquals(listOf(TaskStore.DEFAULT_AREA_NAME), store.tasks.areas.map { it.name })
-        assertEquals(Ids.DEFAULT_AREA, store.tasks.defaultArea.id) // the same on every device
+        assertEquals(listOf(AreaStore.DEFAULT_NAME), store.areas.items.map { it.name })
+        assertEquals(Ids.DEFAULT_AREA, store.areas.default.id) // the same on every device
         // Adds and Move to need the default area.
         val task = store.tasks.addFromText("First task")
-        assertEquals(store.tasks.defaultArea.id, task.areaId)
+        assertEquals(store.areas.default.id, task.areaId)
         store.inbox.add("Dentist")
-        store.inbox.moveToTask(store.inbox.items.single().id, "Dentist", store.tasks.defaultArea.id, null)
+        store.inbox.moveToTask(store.inbox.items.single().id, "Dentist", store.areas.default.id, null)
         assertEquals(2, store.tasks.items.size)
     }
 
@@ -186,16 +190,16 @@ class GoyoDataTest {
         assertEquals("Captured now", store.inbox.items.last().title)
         assertEquals(samples.appointments.items.size, store.appointments.items.size)
         // Personal joins the existing default; the rest are added. One default.
-        assertEquals(samples.tasks.areas.map { it.name }.toSet(), store.tasks.areas.map { it.name }.toSet())
-        assertEquals(1, store.tasks.areas.count(store.tasks::isDefault))
+        assertEquals(samples.areas.items.map { it.name }.toSet(), store.areas.items.map { it.name }.toSet())
+        assertEquals(1, store.areas.items.count(store.areas::isDefault))
         // Every id is unique and every reference resolves.
         val d = store.toData()
         val ids = d.areas.map { it.id } + d.tasks.flatMap { t -> listOf(t.id) + t.subtasks.map { it.id } } +
             d.memos.map { it.id } + d.appointmentCategories.map { it.id } + d.appointmentGroups.map { it.id } +
             d.appointments.map { it.id } + d.inbox.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
-        assertTrue(d.tasks.all { t -> store.tasks.area(t.areaId) != null })
-        assertTrue(d.appointmentCategories.all { store.tasks.area(it.areaId) != null })
+        assertTrue(d.tasks.all { t -> store.areas.get(t.areaId) != null })
+        assertTrue(d.appointmentCategories.all { store.areas.get(it.areaId) != null })
         assertTrue(d.appointmentGroups.all { store.appointments.category(it.categoryId) != null })
         assertTrue(d.appointments.all { store.appointments.group(it.groupId) != null })
         assertTrue(store.tasks.items.drop(1).all { it.position > mine.position })
@@ -220,12 +224,12 @@ class GoyoDataTest {
         val data = GoyoJson.format.decodeFromJsonElement(GoyoData.serializer(), GoyoMigrations.migrate(v7))
         assertEquals("b", data.settings.defaultAreaId)
         val store = GoyoStore.empty(GoyoStore.CanvasClock).apply { restore(data) }
-        assertEquals("Personal", store.tasks.defaultArea.name)
+        assertEquals("Personal", store.areas.default.name)
     }
 
     @Test fun version8PersonasBecomeAreas() {
         val store = GoyoStore.withSamples(GoyoStore.CanvasClock)
-        val work = store.tasks.areas.first { !store.tasks.isDefault(it) }
+        val work = store.areas.items.first { !store.areas.isDefault(it) }
         val data = store.toData().let { it.copy(settings = it.settings.copy(defaultAreaId = work.id)) }
         val v8 = GoyoJson.encode(data)
             .replace("\"version\": ${GoyoData.VERSION}", "\"version\": 8")

@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.navigation
 
-import com.danjolabs.goyo.data.model.Id
+import com.danjolabs.goyo.lib.Id
 
 /** Where a link into the app goes: a destination, and what to open there. */
 data class DeepLink(val destination: Destination, val request: OpenRequest? = null)
@@ -39,7 +39,7 @@ object DeepLinks {
             Destination.Memos -> single(tail, OpenRequest::Memo)
             Destination.Appointments ->
                 if (tail.size == 2 && tail[0] == "group") OpenRequest.AppointmentGroup(tail[1]) else null
-            Destination.Overview -> null
+            Destination.Today -> null
         } ?: return null
         return DeepLink(destination, request)
     }
@@ -50,7 +50,7 @@ object DeepLinks {
     private fun host(d: Destination): String = when (d) {
         Destination.Inbox -> "inbox"
         Destination.Tasks -> "tasks"
-        Destination.Overview -> "today"
+        Destination.Today -> "today"
         Destination.Appointments -> "appointments"
         Destination.Memos -> "memos"
     }

@@ -1,11 +1,11 @@
 package com.danjolabs.goyo
 
 import android.app.Application
-import com.danjolabs.goyo.data.DevicePrefs
-import com.danjolabs.goyo.data.GoyoDatabase
-import com.danjolabs.goyo.data.GoyoStorage
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.data.StoreAutoSaver
+import com.danjolabs.goyo.data.settings.DevicePrefs
+import com.danjolabs.goyo.data.storage.GoyoDatabase
+import com.danjolabs.goyo.data.storage.GoyoStorage
+import com.danjolabs.goyo.data.storage.StoreAutoSaver
 import com.danjolabs.goyo.widget.GoyoWidgets
 import kotlinx.coroutines.runBlocking
 
