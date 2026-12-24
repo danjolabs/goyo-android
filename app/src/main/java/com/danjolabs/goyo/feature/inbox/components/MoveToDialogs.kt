@@ -22,14 +22,13 @@ import com.danjolabs.goyo.feature.appointments.components.CategoryDot
 import com.danjolabs.goyo.feature.appointments.components.DateDialog
 import com.danjolabs.goyo.feature.appointments.components.FieldRow
 import com.danjolabs.goyo.feature.appointments.components.areaColor
-import com.danjolabs.goyo.feature.appointments.logic.AppointmentFormats
 import com.danjolabs.goyo.feature.inbox.InboxScreen
 import com.danjolabs.goyo.feature.tasks.components.DeadlineDialog
-import com.danjolabs.goyo.feature.tasks.logic.TaskLists
 import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.lib.TASK_DESCRIPTION_MAX_LENGTH
 import com.danjolabs.goyo.lib.TITLE_MAX_LENGTH
 import com.danjolabs.goyo.lib.VISIT_NOTE_MAX_LENGTH
+import com.danjolabs.goyo.ui.Formats
 import com.danjolabs.goyo.ui.components.AreaDot
 import com.danjolabs.goyo.ui.components.ButtonVariant
 import com.danjolabs.goyo.ui.components.GoyoButton
@@ -71,7 +70,7 @@ internal fun MoveToTaskDialog(item: InboxItem, onMove: (undo: () -> Unit) -> Uni
             }
         }
         FieldRow(
-            "Due", deadline?.let { TaskLists.deadlineChip(it, today) } ?: "No deadline", muted = deadline == null,
+            "Due", deadline?.let { Formats.weekdayDate(it, today) } ?: "No deadline", muted = deadline == null,
             onClear = deadline?.let { { deadline = null } },
         ) { picking = true }
         if (item.body.length > TASK_DESCRIPTION_MAX_LENGTH) {
@@ -131,7 +130,7 @@ internal fun MoveToAppointmentDialog(item: InboxItem, onMove: (undo: () -> Unit)
             }
         }
         FieldRow(
-            "Visit", date?.let { AppointmentFormats.day(it, today) } ?: "Not scheduled", muted = date == null,
+            "Visit", date?.let { Formats.weekdayDate(it, today) } ?: "Not scheduled", muted = date == null,
             onClear = date?.let { { date = null } },
         ) { picking = true }
         if (date != null) {

@@ -35,16 +35,16 @@ class TaskDueEditTest {
         rule.onNodeWithText("Pick a date…").performClick()
         rule.onNodeWithText("December 15", substring = true).performClick()
         rule.onNodeWithText("OK").performClick()
-        deadline("Tue 15 Dec").assertExists()
+        deadline("Dec 15th (Tue)").assertExists()
 
-        deadline("Tue 15 Dec").performClick()
+        deadline("Dec 15th (Tue)").performClick()
         rule.onNodeWithText("Due time…").performClick()
         rule.onNodeWithText("OK").performClick() // the picker starts at 17:00
-        deadline("Tue 15 Dec · 17:00").assertExists()
+        deadline("Dec 15th (Tue) · 17:00").assertExists()
         assertEquals("Due by 17:00", toaster.current?.text)
         assertEquals(LocalTime.of(17, 0), store.tasks.get(sampleId(101))!!.dueTime)
 
-        deadline("Tue 15 Dec · 17:00").performClick()
+        deadline("Dec 15th (Tue) · 17:00").performClick()
         rule.onNode(hasText("No deadline") and !hasText("Deadline")).performClick()
         deadline("No deadline").assertExists()
         assertNull(store.tasks.get(sampleId(101))!!.deadline)
@@ -55,13 +55,13 @@ class TaskDueEditTest {
 
     @Test fun noTimeClearsOnlyTheTime() {
         rule.setGoyo(store, toaster = toaster) { TasksScreen(initialTaskId = sampleId(113)) } // Send invoice to Acme: today 17:00
-        deadline("Thu 3 Dec · 17:00").performClick()
+        deadline("Dec 3rd (Thu) · 17:00").performClick()
         rule.onNodeWithText("Due time…").performClick()
         rule.onNodeWithText("No time").performClick()
-        deadline("Thu 3 Dec").assertExists()
+        deadline("Dec 3rd (Thu)").assertExists()
         assertEquals("Due time cleared", toaster.current?.text)
         assertNull(store.tasks.get(sampleId(113))!!.dueTime)
         rule.runOnIdle { toaster.current!!.onAction!!.invoke() }
-        deadline("Thu 3 Dec · 17:00").assertExists()
+        deadline("Dec 3rd (Thu) · 17:00").assertExists()
     }
 }

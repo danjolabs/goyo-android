@@ -70,9 +70,9 @@ class TodayBehaviourTest {
         openCarousel()
         rule.onNodeWithText("December 3rd").assertExists()
         rule.onNodeWithContentDescription("Back to today").assertDoesNotExist()
-        rule.onNodeWithContentDescription("Fri 4 Dec").performClick()
+        rule.onNodeWithContentDescription("Dec 4th (Fri)").performClick()
         rule.onNodeWithText("December 4th").assertExists()
-        rule.onNodeWithContentDescription("Fri 4 Dec").assertIsSelected()
+        rule.onNodeWithContentDescription("Dec 4th (Fri)").assertIsSelected()
         rule.onNodeWithContentDescription("Tasks, 3").assertExists() // Call the bank, Book the car service, Pick up dry cleaning
         rule.onNodeWithText("Overdue").assertDoesNotExist()
         rule.onNodeWithContentDescription("Back to today").performClick()
@@ -155,15 +155,15 @@ class TodayBehaviourTest {
 
     @Test fun pullingDownOpensTheMonthAndPickingADayClosesIt() {
         app()
-        rule.onNodeWithContentDescription("Thu 17 Dec").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Dec 17th (Thu)").assertDoesNotExist()
         rule.onNodeWithContentDescription("Pull down for the month").performTouchInput { swipeDown(startY = top, endY = top + 600f) }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Push up for the week").assertExists()
-        rule.onNodeWithContentDescription("Thu 17 Dec").performClick()
+        rule.onNodeWithContentDescription("Dec 17th (Thu)").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("December 17th").assertExists()
         rule.onNodeWithContentDescription("Pull down for the month").assertExists()
-        rule.onNodeWithContentDescription("Thu 3 Dec, today").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Dec 3rd (Thu), today").assertDoesNotExist()
     }
 
     @Test fun pushingUpClosesTheMonth() {
@@ -181,7 +181,7 @@ class TodayBehaviourTest {
             .performTouchInput { swipeDown(startY = top, endY = top + 80f, durationMillis = 1500) }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Pull down for the month").assertExists()
-        rule.onNodeWithContentDescription("Thu 10 Dec").assertDoesNotExist() // only the picked week is composed
+        rule.onNodeWithContentDescription("Dec 10th (Thu)").assertDoesNotExist() // only the picked week is composed
     }
 
     @Test fun aStripLeftInBetweenSettlesOnTheWeekOrTheMonth() {
@@ -248,7 +248,7 @@ class TodayBehaviourTest {
     @Test fun anAllDayAppointmentShowsOnItsDayAndOpensItsGroup() {
         rule.runOnIdle { store.appointments.addVisit(sampleId(312), store.today(), note = "Drops") }
         app()
-        rule.onNodeWithContentDescription("Thu 3 Dec, today").assertExists()
+        rule.onNodeWithContentDescription("Dec 3rd (Thu), today").assertExists()
         rule.onNodeWithText("안과 - BBB 안과").performClick()
         rule.waitForIdle()
         // Appointments is open on the group page.
@@ -260,7 +260,7 @@ class TodayBehaviourTest {
         app()
         rule.onNodeWithContentDescription("Pull down for the month").performTouchInput { swipeDown(startY = top, endY = top + 600f) }
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("Sat 12 Dec").performClick()
+        rule.onNodeWithContentDescription("Dec 12th (Sat)").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("머리 - CCC 헤어").assertExists()
         rule.onNodeWithText("11:00–12:00").assertExists()
@@ -272,8 +272,8 @@ class TodayBehaviourTest {
         rule.onNodeWithText("피부과 - DDD 피부과").assertDoesNotExist()
         rule.onNodeWithContentDescription("Pull down for the month").performTouchInput { swipeDown(startY = top, endY = top + 600f) }
         rule.waitForIdle()
-        rule.onNode(hasContentDescription("Fri 11 Dec") and hasStateDescription("Has 1 appointment and 1 task due")).assertExists()
-        rule.onNodeWithContentDescription("Fri 11 Dec").performClick()
+        rule.onNode(hasContentDescription("Dec 11th (Fri)") and hasStateDescription("Has 1 appointment and 1 task due")).assertExists()
+        rule.onNodeWithContentDescription("Dec 11th (Fri)").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("10:30–11:15").assertExists()
         // 45 minutes is too short for a second line, so the note is left out.

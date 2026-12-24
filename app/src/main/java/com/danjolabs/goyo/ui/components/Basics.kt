@@ -146,11 +146,11 @@ fun GoyoButton(
     }
 }
 
-/** `.sec`: uppercase section label, e.g. "PINNED", "OVERDUE · 2" ([destructive] for `.sec.late`). */
+/** `.sec`: section label, e.g. "Pinned", "Overdue · 2" ([destructive] for `.sec.late`). */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier, destructive: Boolean = false) {
     Text(
-        text.uppercase(),
+        text,
         modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
         style = Goyo.type.section,
         color = if (destructive) Goyo.colors.destructive else Goyo.colors.mutedForeground,

@@ -3,14 +3,11 @@ package com.danjolabs.goyo.feature.search.logic
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.memos.plain
 import com.danjolabs.goyo.data.tasks.TaskState
-import com.danjolabs.goyo.feature.appointments.logic.AppointmentFormats
 import com.danjolabs.goyo.feature.inbox.logic.InboxFormats
 import com.danjolabs.goyo.feature.memos.logic.MemoFormats
 import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.ui.Formats
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** The stores search looks in, in the order "everywhere" lists them. */
 enum class SearchStore(val label: String) { Memos("Memos"), Appointments("Appointments"), Tasks("Tasks"), Inbox("Inbox") }
@@ -23,8 +20,6 @@ data class SearchHit(val store: SearchStore, val id: Id, val title: String, val 
  * ([scopeOf]) and offers "Search everywhere"; Today starts everywhere.
  */
 object Search {
-    private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
-
     fun scopeOf(d: Destination): SearchStore? = when (d) {
         Destination.Inbox -> SearchStore.Inbox
         Destination.Tasks -> SearchStore.Tasks
@@ -51,7 +46,7 @@ object Search {
                 val note = (visits.upcoming + visits.past).firstOrNull { has(it.note) }?.note
                 if (!has(g.title) && !has(cat) && note == null) return@mapNotNull null
                 val today = store.today()
-                SearchHit(where, g.id, g.title, note ?: cat, visits.next?.let { AppointmentFormats.day(it.date, today) }.orEmpty())
+                SearchHit(where, g.id, g.title, note ?: cat, visits.next?.let { Formats.weekdayDate(it.date, today) }.orEmpty())
             }
             SearchStore.Tasks -> store.tasks.items.filter { t -> has(t.title) || has(t.note) || t.subtasks.any { has(it.title) } }
                 .sortedBy { it.position }
@@ -61,7 +56,7 @@ object Search {
                     val end = when (t.state(store.today())) {
                         TaskState.Done -> "Done"
                         TaskState.Archive -> "Archived"
-                        else -> t.deadline?.format(dayMonth).orEmpty()
+                        else -> t.deadline?.let { Formats.dateNear(it, store.today()) }.orEmpty()
                     }
                     SearchHit(where, t.id, t.title, sub?.title ?: listOfNotNull(area, t.progress).joinToString(" · "), end)
                 }

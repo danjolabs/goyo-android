@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.today.logic
 
+import com.danjolabs.goyo.ui.Formats
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
@@ -16,7 +17,7 @@ object TodayCalendar {
     const val MONTH_ROWS = 6
 
     /** The Sunday that starts [day]'s week. */
-    fun weekStart(day: LocalDate): LocalDate = com.danjolabs.goyo.ui.Formats.weekStart(day)
+    fun weekStart(day: LocalDate): LocalDate = Formats.weekStart(day)
 
     /** The seven days of [day]'s week, Sunday first. */
     fun week(day: LocalDate): List<LocalDate> = weekStart(day).let { s -> List(7) { s.plusDays(it.toLong()) } }

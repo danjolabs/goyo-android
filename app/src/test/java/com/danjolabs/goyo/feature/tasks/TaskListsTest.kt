@@ -35,7 +35,7 @@ class TaskListsTest {
     @Test fun dueHasOverdueOnTopThenDeadlineDays() {
         val gs = groups(TaskTab.Due)
         assertEquals(
-            listOf("Overdue · 2", "Today", "Tomorrow", "Fri 11 Dec · in 8 days", "Fri 18 Dec · in 15 days"),
+            listOf("Overdue · 2", "Today", "Tomorrow", "Dec 11th (Fri) · in 8 days", "Dec 18th (Fri) · in 15 days"),
             gs.map { it.label },
         )
         assertTrue(gs[0].late)
@@ -45,7 +45,7 @@ class TaskListsTest {
 
     @Test fun noTodaySectionWhenNothingIsDueToday() {
         val gs = groups(TaskTab.Due, area = sampleId(1)) // Personal has nothing due today
-        assertEquals(listOf("Overdue · 1", "Tomorrow", "Fri 11 Dec · in 8 days"), gs.map { it.label })
+        assertEquals(listOf("Overdue · 1", "Tomorrow", "Dec 11th (Fri) · in 8 days"), gs.map { it.label })
     }
 
     @Test fun openAndDueEndWithAnAddRow() {
@@ -54,7 +54,7 @@ class TaskListsTest {
 
     @Test fun doneIsGroupedByCompletionDayNewestFirst() {
         val gs = groups(TaskTab.Done)
-        assertEquals(listOf("Today", "Yesterday", "Mon 30 Nov"), gs.map { it.label })
+        assertEquals(listOf("Today", "Yesterday", "Nov 30th (Mon)"), gs.map { it.label })
         assertEquals(listOf("Pay the electricity bill", "Prepare the sprint demo"), titles(gs[1]))
     }
 
@@ -103,12 +103,10 @@ class TaskListsTest {
         val d = LocalDate.of(2026, 12, 3)
         assertEquals("1 day late", TaskLists.lateText(d.minusDays(1), d))
         assertEquals("3 days late", TaskLists.lateText(d.minusDays(3), d))
-        assertEquals("Sat 5 Dec · in 2 days", TaskLists.dueDayLabel(d.plusDays(2), d))
-        assertEquals("Fri 1 Jan 2027 · in 29 days", TaskLists.dueDayLabel(LocalDate.of(2027, 1, 1), d))
-        assertEquals("archived 12 Oct", TaskLists.archivedText(LocalDateTime.of(2026, 10, 12, 9, 0), d))
-        assertEquals("archived 12 Oct 2025", TaskLists.archivedText(LocalDateTime.of(2025, 10, 12, 9, 0), d))
-        assertEquals("Due Fri 11 Dec", TaskLists.deadlineChip(d.plusDays(8), d))
-        assertEquals("Due Fri 11 Dec · 17:00", TaskLists.deadlineChip(d.plusDays(8), d, LocalTime.of(17, 0)))
+        assertEquals("Dec 5th (Sat) · in 2 days", TaskLists.dueDayLabel(d.plusDays(2), d))
+        assertEquals("Jan 1st, 2027 (Fri) · in 29 days", TaskLists.dueDayLabel(LocalDate.of(2027, 1, 1), d))
+        assertEquals("Archived Oct 12th", TaskLists.archivedText(LocalDateTime.of(2026, 10, 12, 9, 0), d))
+        assertEquals("Archived Oct 12th, 2025", TaskLists.archivedText(LocalDateTime.of(2025, 10, 12, 9, 0), d))
         assertEquals("1 h 30 min", TaskLists.duration(90))
     }
 

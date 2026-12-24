@@ -57,13 +57,12 @@ import com.danjolabs.goyo.feature.today.logic.DayMarks
 import com.danjolabs.goyo.feature.today.logic.TodayCalendar
 import com.danjolabs.goyo.feature.today.logic.TodayState
 import com.danjolabs.goyo.feature.today.logic.WeekDots
+import com.danjolabs.goyo.ui.Formats
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.theme.AreaColor
 import com.danjolabs.goyo.ui.theme.Goyo
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
@@ -71,7 +70,6 @@ private val ROW_HEIGHT = 44.dp
 
 /** Release speed (per second) above which a pull counts as a flick and goes the way it was flung. */
 private val FLICK_SPEED = 125.dp
-private val dayName = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
 
 /**
  * `.hweek`: the week strip, Sunday first, with a grab handle under it. Pull it down to open the month, push it up (or pick a day) to close it; the rows
@@ -218,7 +216,7 @@ private fun WeekRow(
         week.forEach { d ->
             val inMonth = YearMonth.from(d) == month
             DayCell(
-                d, inMonth = inMonth, isToday = d == today, isSelected = d == selected,
+                d, today = today, inMonth = inMonth, isSelected = d == selected,
                 marks = marks[d]?.takeIf { inMonth },
                 onClick = { onPick(d) }, modifier = Modifier.weight(1f),
             )
@@ -232,14 +230,15 @@ private fun WeekRow(
 @Composable
 private fun DayCell(
     day: LocalDate,
+    today: LocalDate,
     inMonth: Boolean,
-    isToday: Boolean,
     isSelected: Boolean,
     marks: DayMarks?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = Goyo.colors
+    val isToday = day == today
     val fill = when {
         isSelected && isToday -> c.todayFill
         isSelected -> c.foreground
@@ -266,7 +265,7 @@ private fun DayCell(
                 onClick = onClick,
             )
             .semantics {
-                contentDescription = day.format(dayName) + if (isToday) ", today" else ""
+                contentDescription = Formats.weekdayDate(day, today) + if (isToday) ", today" else ""
                 selected = isSelected
                 WeekDots.description(marks)?.let { stateDescription = it }
             },

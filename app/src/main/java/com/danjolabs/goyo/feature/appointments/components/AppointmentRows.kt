@@ -31,6 +31,7 @@ import com.danjolabs.goyo.data.appointments.AppointmentCategory
 import com.danjolabs.goyo.data.appointments.AppointmentGroup
 import com.danjolabs.goyo.feature.appointments.dragged
 import com.danjolabs.goyo.feature.appointments.logic.AppointmentFormats
+import com.danjolabs.goyo.ui.Formats
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.GoyoMenu
 import com.danjolabs.goyo.ui.components.GoyoMenuDivider
@@ -133,7 +134,7 @@ internal fun CategoryMenu(
         }
         GoyoMenuDivider()
         GoyoMenuItem("Rename category", { onDismiss(); onRename() }, icon = GoyoIcons.Edit)
-        GoyoMenuItem("Delete category", { onDismiss(); onDelete() }, icon = GoyoIcons.Delete, danger = true)
+        GoyoMenuItem("Delete", { onDismiss(); onDelete() }, icon = GoyoIcons.Delete, danger = true)
     }
 }
 
@@ -168,8 +169,8 @@ internal fun GroupRow(
             }
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                VisitColumn("Last", last?.let { AppointmentFormats.day(it.date, today) }, last?.let { AppointmentFormats.relative(it.date, today) }, "No visits yet", false, Modifier.weight(1f))
-                VisitColumn("Next", next?.let { AppointmentFormats.dayTime(it, today) }, next?.let { AppointmentFormats.relative(it.date, today) }, "Not scheduled", true, Modifier.weight(1f))
+                VisitColumn("Last", last?.let { Formats.weekdayDate(it.date, today) }, last?.let { AppointmentFormats.relative(it.date, today) }, "No visits yet", false, Modifier.weight(1f))
+                VisitColumn("Next", next?.let { Formats.weekdayDate(it.date, today) }, next?.let { AppointmentFormats.timeAndRelative(it, today) }, "Not scheduled", true, Modifier.weight(1f))
             }
         }
         Hairline()

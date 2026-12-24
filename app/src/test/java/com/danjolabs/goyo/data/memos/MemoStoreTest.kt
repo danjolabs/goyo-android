@@ -24,11 +24,11 @@ class MemoStoreTest {
         assertEquals(
             listOf(
                 Triple("Bank account", "Bank: Shinhan", "2 days"),
-                Triple("Home address", "12-3 Yeonnam-ro, Mapo-gu", "last week"),
-                Triple("Wi-Fi passwords", "Home: goyo-home / ••••••", "yesterday"),
+                Triple("Home address", "12-3 Yeonnam-ro, Mapo-gu", "Last week"),
+                Triple("Wi-Fi passwords", "Home: goyo-home / ••••••", "Yesterday"),
                 Triple("Packing list", "☐ Charger", "Mon"),
-                Triple("Gift ideas", "Minji: tea set", "28 Nov"),
-                Triple("부산 정보", "주소: 부산광역시 해운대구", "12 Nov"),
+                Triple("Gift ideas", "Minji: tea set", "Nov 28th"),
+                Triple("부산 정보", "주소: 부산광역시 해운대구", "Nov 12th"),
             ),
             rows,
         )
@@ -36,13 +36,13 @@ class MemoStoreTest {
 
     @Test fun lastUsedWording() {
         val now = LocalDateTime.of(2026, 12, 3, 10, 0)
-        assertEquals("today", MemoFormats.lastUsed(now.minusHours(2), now))
-        assertEquals("yesterday", MemoFormats.lastUsed(now.minusDays(1), now))
+        assertEquals("Today", MemoFormats.lastUsed(now.minusHours(2), now))
+        assertEquals("Yesterday", MemoFormats.lastUsed(now.minusDays(1), now))
         assertEquals("2 days", MemoFormats.lastUsed(now.minusDays(2), now))
         assertEquals("Mon", MemoFormats.lastUsed(now.minusDays(3), now))
-        assertEquals("28 Nov", MemoFormats.lastUsed(now.minusDays(5), now))
-        assertEquals("last week", MemoFormats.lastUsed(now.minusDays(9), now))
-        assertEquals("28 Nov 2025", MemoFormats.lastUsed(LocalDateTime.of(2025, 11, 28, 9, 0), now))
+        assertEquals("Nov 28th", MemoFormats.lastUsed(now.minusDays(5), now))
+        assertEquals("Last week", MemoFormats.lastUsed(now.minusDays(9), now))
+        assertEquals("Nov 28th, 2025", MemoFormats.lastUsed(LocalDateTime.of(2025, 11, 28, 9, 0), now))
     }
 
     @Test fun addFromTextParses() {

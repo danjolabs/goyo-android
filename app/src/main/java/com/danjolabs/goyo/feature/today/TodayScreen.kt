@@ -37,7 +37,6 @@ import com.danjolabs.goyo.feature.today.components.DayColumn
 import com.danjolabs.goyo.feature.today.components.TodayCarousel
 import com.danjolabs.goyo.feature.today.components.WeekStrip
 import com.danjolabs.goyo.feature.today.logic.TodayAppointments
-import com.danjolabs.goyo.feature.today.logic.TodayFormats
 import com.danjolabs.goyo.feature.today.logic.TodayState
 import com.danjolabs.goyo.feature.today.logic.TodayTasks
 import com.danjolabs.goyo.feature.today.logic.WeekDots
@@ -46,6 +45,7 @@ import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.navigation.OpenRequest
+import com.danjolabs.goyo.ui.Formats
 import com.danjolabs.goyo.ui.components.DestinationScaffold
 import com.danjolabs.goyo.ui.components.GoyoFab
 import com.danjolabs.goyo.ui.components.GoyoIconButton
@@ -95,7 +95,7 @@ fun TodayScreen(state: TodayState = rememberTodayState()) {
         inboxCount = store.inbox.count,
         header = {
             TodayHeader(
-                title = TodayFormats.title(day, today),
+                title = Formats.dayTitle(day, today),
                 awayFromToday = day != today,
                 onBackToToday = { scope.launch { state.pick(today) } },
             )

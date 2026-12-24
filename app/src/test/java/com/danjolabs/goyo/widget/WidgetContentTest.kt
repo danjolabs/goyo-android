@@ -69,7 +69,7 @@ class WidgetContentTest {
         setContext(context)
         provideComposable { AppointmentsWidgetContent(store) }
         onNode(hasText("Dentist")).assertExists()
-        onNode(hasText("Fri 4 Dec · 15:00")).assertExists()
+        onNode(hasText("Dec 4th (Fri) · 15:00")).assertExists()
     }
 
     @Test fun memosShowEveryMemoWithAnOpenButton() = runGlanceAppWidgetUnitTest {
