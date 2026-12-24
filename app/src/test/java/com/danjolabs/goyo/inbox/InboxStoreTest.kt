@@ -49,7 +49,7 @@ class InboxStoreTest {
         assertEquals(3, inbox.count)
         val task = store.tasks.items.last()
         assertEquals("Call the dentist", task.title)
-        assertEquals(sampleId(3), task.personaId)
+        assertEquals(sampleId(3), task.areaId)
         assertEquals(LocalDate.of(2026, 12, 4), task.deadline)
         assertTrue(task.description.startsWith("Ask whether the 3pm slot"))
         undo()
@@ -77,7 +77,7 @@ class InboxStoreTest {
         val id = empty.inbox.add("Dentist").id
         val undo = empty.inbox.moveToAppointment(id, "Dentist", categoryId = null, newCategory = "병원")
         assertEquals(listOf("병원"), empty.appointments.categories.map { it.name })
-        assertEquals(empty.tasks.defaultPersona.id, empty.appointments.categories.single().personaId)
+        assertEquals(empty.tasks.defaultArea.id, empty.appointments.categories.single().areaId)
         undo()
         assertTrue(empty.appointments.categories.isEmpty())
         assertEquals(1, empty.inbox.count)

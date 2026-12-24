@@ -15,7 +15,7 @@ import java.time.LocalTime
  */
 
 /**
- * A root task: the tree that carries the persona and the deadline (concept.md). Its state is derived,
+ * A root task: the tree that carries the area and the deadline (concept.md). Its state is derived,
  * never stored; see [state].
  *
  * Subtasks are kept as data and structure apart, so editing a subtask and rearranging the tree change different
@@ -31,7 +31,7 @@ data class Task(
     /** Plain text under the title. Files written before it was renamed call it `note`. */
     @JsonNames("note")
     val description: String = "",
-    val personaId: Id,
+    val areaId: Id,
     /** End of this day is the commitment. Null = no deadline. */
     val deadline: LocalDate? = null,
     /**

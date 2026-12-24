@@ -75,13 +75,13 @@ class GoyoPersistenceTest {
             "inbox": [{"id": 11, "title": "i", "body": "", "capturedAt": "2026-12-01T09:00"}]}"""
         tmp.root.resolve(GoyoPersistence.FILE_NAME).writeText(v2)
         val data = GoyoPersistence(tmp.root.resolve(GoyoPersistence.FILE_NAME)) { _, e -> throw AssertionError(e) }.load()!!
-        val persona = data.personas.single().id
-        assertTrue(Ids.isValid(persona))
-        assertEquals(persona, data.tasks.single().personaId)
-        assertEquals(persona, data.appointmentCategories.single().personaId)
+        val area = data.areas.single().id
+        assertTrue(Ids.isValid(area))
+        assertEquals(area, data.tasks.single().areaId)
+        assertEquals(area, data.appointmentCategories.single().areaId)
         assertEquals(data.appointmentCategories.single().id, data.appointmentGroups.single().categoryId)
         assertEquals(data.appointmentGroups.single().id, data.appointments.single().groupId)
-        val all = listOf(persona, data.tasks.single().id, data.inbox.single().id) + data.tasks.single().subtasks.map { it.id }
+        val all = listOf(area, data.tasks.single().id, data.inbox.single().id) + data.tasks.single().subtasks.map { it.id }
         assertEquals(all.size, all.toSet().size)
         assertEquals(GoyoData.VERSION, data.version)
     }
@@ -216,15 +216,15 @@ class GoyoPersistenceTest {
         assertNull(p.load())
     }
 
-    @Test fun emptyStoreHasOnlyTheDefaultPersona() {
+    @Test fun emptyStoreHasOnlyTheDefaultArea() {
         val store = GoyoStore.empty(GoyoStore.CanvasClock)
-        assertEquals(listOf(TaskStore.DEFAULT_PERSONA_NAME), store.tasks.personas.map { it.name })
-        assertEquals(Ids.DEFAULT_PERSONA, store.tasks.defaultPersona.id) // the same on every device
-        // Adds and Move to need the default persona.
+        assertEquals(listOf(TaskStore.DEFAULT_AREA_NAME), store.tasks.areas.map { it.name })
+        assertEquals(Ids.DEFAULT_AREA, store.tasks.defaultArea.id) // the same on every device
+        // Adds and Move to need the default area.
         val task = store.tasks.addFromText("First task")
-        assertEquals(store.tasks.defaultPersona.id, task.personaId)
+        assertEquals(store.tasks.defaultArea.id, task.areaId)
         store.inbox.add("Dentist")
-        store.inbox.moveToTask(store.inbox.items.single().id, "Dentist", store.tasks.defaultPersona.id, null)
+        store.inbox.moveToTask(store.inbox.items.single().id, "Dentist", store.tasks.defaultArea.id, null)
         assertEquals(2, store.tasks.items.size)
     }
 
@@ -242,29 +242,29 @@ class GoyoPersistenceTest {
         assertEquals("Captured now", store.inbox.items.last().title)
         assertEquals(samples.appointments.items.size, store.appointments.items.size)
         // Personal joins the existing default; the rest are added. One default.
-        assertEquals(samples.tasks.personas.map { it.name }.toSet(), store.tasks.personas.map { it.name }.toSet())
-        assertEquals(1, store.tasks.personas.count(store.tasks::isDefault))
+        assertEquals(samples.tasks.areas.map { it.name }.toSet(), store.tasks.areas.map { it.name }.toSet())
+        assertEquals(1, store.tasks.areas.count(store.tasks::isDefault))
         // Every id is unique and every reference resolves.
         val d = store.toData()
-        val ids = d.personas.map { it.id } + d.tasks.flatMap { t -> listOf(t.id) + t.subtasks.map { it.id } } +
+        val ids = d.areas.map { it.id } + d.tasks.flatMap { t -> listOf(t.id) + t.subtasks.map { it.id } } +
             d.memos.map { it.id } + d.appointmentCategories.map { it.id } + d.appointmentGroups.map { it.id } +
             d.appointments.map { it.id } + d.inbox.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
-        assertTrue(d.tasks.all { t -> store.tasks.persona(t.personaId) != null })
-        assertTrue(d.appointmentCategories.all { store.tasks.persona(it.personaId) != null })
+        assertTrue(d.tasks.all { t -> store.tasks.area(t.areaId) != null })
+        assertTrue(d.appointmentCategories.all { store.tasks.area(it.areaId) != null })
         assertTrue(d.appointmentGroups.all { store.appointments.category(it.categoryId) != null })
         assertTrue(d.appointments.all { store.appointments.group(it.groupId) != null })
         assertTrue(store.tasks.items.drop(1).all { it.position > mine.position })
         assertEquals(store.inbox.items.sortedBy { it.capturedAt }, store.inbox.items.toList())
     }
 
-    @Test fun clearAllLeavesTheDefaultPersona() {
+    @Test fun clearAllLeavesTheDefaultArea() {
         val store = GoyoStore.withSamples(GoyoStore.CanvasClock)
         store.clearAll()
         val d = store.toData()
         assertTrue(d.tasks.isEmpty() && d.memos.isEmpty() && d.inbox.isEmpty() && d.appointments.isEmpty() && d.appointmentGroups.isEmpty())
-        assertEquals(1, d.personas.size)
-        assertEquals(d.settings.defaultPersonaId, d.personas.single().id)
+        assertEquals(1, d.areas.size)
+        assertEquals(d.settings.defaultAreaId, d.areas.single().id)
     }
 
     @Test fun version7DefaultFlagBecomesASetting() {
@@ -274,8 +274,26 @@ class GoyoPersistenceTest {
               {"id": "b", "name": "Personal", "color": "Blue", "isDefault": true}]}""",
         ).jsonObject
         val data = GoyoPersistence.JSON.decodeFromJsonElement(GoyoData.serializer(), GoyoMigrations.migrate(v7))
-        assertEquals("b", data.settings.defaultPersonaId)
+        assertEquals("b", data.settings.defaultAreaId)
         val store = GoyoStore.empty(GoyoStore.CanvasClock).apply { restore(data) }
-        assertEquals("Personal", store.tasks.defaultPersona.name)
+        assertEquals("Personal", store.tasks.defaultArea.name)
+    }
+
+    @Test fun version8PersonasBecomeAreas() {
+        val store = GoyoStore.withSamples(GoyoStore.CanvasClock)
+        val work = store.tasks.areas.first { !store.tasks.isDefault(it) }
+        val data = store.toData().let { it.copy(settings = it.settings.copy(defaultAreaId = work.id)) }
+        val p = persistence()
+        p.save(data)
+        val v8 = p.file.readText()
+            .replace("\"version\": ${GoyoData.VERSION}", "\"version\": 8")
+            .replace("\"areas\":", "\"personas\":")
+            .replace("\"areaId\":", "\"personaId\":")
+            .replace("\"defaultAreaId\":", "\"defaultPersonaId\":")
+        assertFalse(v8.contains("rea\":") || v8.contains("reaId\":") || v8.contains("reas\":"))
+        p.file.writeText(v8)
+
+        assertEquals(data, p.load())
+        assertTrue(logged.isEmpty())
     }
 }

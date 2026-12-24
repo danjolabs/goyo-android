@@ -93,7 +93,7 @@ fun TasksScreen(
 }
 
 /**
- * The persona chips (the app-wide persona filter, as on Appointments) over the state tabs, whose lists sit side by
+ * The area chips (the app-wide area filter, as on Appointments) over the state tabs, whose lists sit side by
  * side in a pager: tap a tab or swipe the list sideways. Archived is the pager's last page, behind an icon.
  * Multi-select (`03-mobile-multi-select-*`): long-press a row and let go; on Open in Custom order, long-press and
  * move drags instead;
@@ -113,7 +113,7 @@ private fun TaskListScreen(
     val pager = rememberPagerState(initialPage = initialTab.ordinal) { TaskTab.entries.size }
     val tab = TaskTab.entries[pager.currentPage]
     var sort by rememberSaveable { mutableStateOf(SortMode.Custom) }
-    val personaId = store.personaFilter
+    val areaId = store.areaFilter
     var sortMenu by remember { mutableStateOf(false) }
     val today = store.today()
     val scope = rememberCoroutineScope()
@@ -125,8 +125,8 @@ private fun TaskListScreen(
     }
 
     val add = rememberInlineAddState { title ->
-        // Into the persona the list is filtered to, so the new task stays in view; All adds to the default.
-        store.tasks.add(title, deadline = if (tab == TaskTab.Due) today else null, personaId = personaId)
+        // Into the area the list is filtered to, so the new task stays in view; All adds to the default.
+        store.tasks.add(title, deadline = if (tab == TaskTab.Due) today else null, areaId = areaId)
     }
     LaunchedEffect(tab) { add.cancel(); selection.clear() }
     val selecting = selection.active
@@ -147,7 +147,7 @@ private fun TaskListScreen(
         inboxCount = store.inbox.count,
         header = {
             if (selecting) {
-                val groups = TaskLists.groups(store.tasks.items, tab, sort, personaId, today)
+                val groups = TaskLists.groups(store.tasks.items, tab, sort, areaId, today)
                 SelectionHeader(selection.count, selection::clear, { selection.selectAll(groups.flatMap { g -> g.tasks.map { it.id } }) })
             } else {
                 PageHeader("Tasks")
@@ -158,9 +158,9 @@ private fun TaskListScreen(
         fab = { NewItemFab(visible = !selecting && !add.editing) },
     ) {
         TaskFilterBar(
-            personas = store.tasks.personas,
-            personaId = personaId,
-            onPersona = { store.personaFilter = it },
+            areas = store.tasks.areas,
+            areaId = areaId,
+            onArea = { store.areaFilter = it },
             chipScroll = chipScroll,
         )
         TaskTabRow(
@@ -181,7 +181,7 @@ private fun TaskListScreen(
             TaskTabPage(
                 tab = TaskTab.entries[page],
                 sort = sort,
-                personaId = personaId,
+                areaId = areaId,
                 selection = selection,
                 add = add,
                 onOpen = onOpen,
@@ -195,7 +195,7 @@ private fun TaskListScreen(
 private fun TaskTabPage(
     tab: TaskTab,
     sort: SortMode,
-    personaId: Id?,
+    areaId: Id?,
     selection: Selection,
     add: InlineAddState,
     onOpen: (Id) -> Unit,
@@ -204,7 +204,7 @@ private fun TaskTabPage(
     val toaster = LocalToaster.current
     val today = store.today()
     val selecting = selection.active
-    val groups = TaskLists.groups(store.tasks.items, tab, sort, personaId, today)
+    val groups = TaskLists.groups(store.tasks.items, tab, sort, areaId, today)
     val listState = rememberLazyListState()
     val drag = remember(listState) { ListDrag(listState) }
     val scope = rememberCoroutineScope()
@@ -300,7 +300,7 @@ private fun TaskListRow(
     }
     TaskRow(
         title = task.title,
-        persona = store.tasks.persona(task.personaId),
+        area = store.tasks.area(task.areaId),
         meta = meta,
         kind = kind,
         onClick = onOpen,

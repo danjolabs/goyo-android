@@ -57,13 +57,13 @@ object Search {
                 .sortedBy { it.position }
                 .map { t ->
                     val sub = t.subtasks.firstOrNull { has(it.title) && !has(t.title) }
-                    val persona = store.tasks.persona(t.personaId)?.name.orEmpty()
+                    val area = store.tasks.area(t.areaId)?.name.orEmpty()
                     val end = when (t.state(store.today())) {
                         TaskState.Done -> "Done"
                         TaskState.Archive -> "Archived"
                         else -> t.deadline?.format(dayMonth).orEmpty()
                     }
-                    SearchHit(where, t.id, t.title, sub?.title ?: listOfNotNull(persona, t.progress).joinToString(" · "), end)
+                    SearchHit(where, t.id, t.title, sub?.title ?: listOfNotNull(area, t.progress).joinToString(" · "), end)
                 }
             SearchStore.Inbox -> store.inbox.items.filter { has(it.title) || has(it.body) }.asReversed().map { i ->
                 SearchHit(where, i.id, i.title, InboxFormats.firstLine(i.body), Formats.listTime(i.capturedAt.toLocalDateTime(), now))

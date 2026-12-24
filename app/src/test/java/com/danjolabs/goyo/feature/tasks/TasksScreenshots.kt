@@ -13,14 +13,14 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.data.model.Persona
+import com.danjolabs.goyo.data.model.Area
 import com.danjolabs.goyo.screenshot.PHONE
 import com.danjolabs.goyo.screenshot.PHONE_DARK
 import com.danjolabs.goyo.screenshot.canvasStore
 import com.danjolabs.goyo.screenshot.setGoyo
 import com.danjolabs.goyo.screenshot.shoot
 import com.danjolabs.goyo.ui.components.Toaster
-import com.danjolabs.goyo.ui.theme.PersonaColor
+import com.danjolabs.goyo.ui.theme.AreaColor
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -70,19 +70,19 @@ class TasksScreenshots {
         rule.shoot("03-mobile-state-tabs-e")
     }
 
-    @Test fun stateTabsF_manyPersonas() {
+    @Test fun stateTabsF_manyAreas() {
         val store = canvasStore().apply {
-            tasks.personas.addAll(
+            tasks.areas.addAll(
                 listOf(
-                    Persona(sampleId(4), "Health", PersonaColor.Green),
-                    Persona(sampleId(5), "Side project", PersonaColor.Purple),
-                    Persona(sampleId(6), "Volunteering", PersonaColor.Blue),
+                    Area(sampleId(4), "Health", AreaColor.Green),
+                    Area(sampleId(5), "Side project", AreaColor.Purple),
+                    Area(sampleId(6), "Volunteering", AreaColor.Blue),
                 ),
             )
             val health = tasks.addFromText("Book a health check-up")
-            tasks.update(health.id) { it.copy(personaId = sampleId(4)) }
+            tasks.update(health.id) { it.copy(areaId = sampleId(4)) }
             val app = tasks.addFromText("Ship the recipe app beta")
-            tasks.update(app.id) { it.copy(personaId = sampleId(5)) }
+            tasks.update(app.id) { it.copy(areaId = sampleId(5)) }
             repeat(9) { i -> val s = tasks.addSubtask(app.id, "Step ${i + 1}"); if (i < 3) tasks.toggleSubtask(app.id, s.id) }
             tasks.reorder(health.id, sampleId(103))
             tasks.reorder(app.id, sampleId(103))

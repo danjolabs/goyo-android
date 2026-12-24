@@ -2,14 +2,14 @@ package com.danjolabs.goyo.data
 
 import com.danjolabs.goyo.data.model.Id
 import com.danjolabs.goyo.data.model.Ids
-import com.danjolabs.goyo.data.model.Persona
+import com.danjolabs.goyo.data.model.Area
 import com.danjolabs.goyo.data.model.Positions
 import com.danjolabs.goyo.data.model.Subtask
 import com.danjolabs.goyo.data.model.Task
 import com.danjolabs.goyo.data.model.sampleId
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
-import com.danjolabs.goyo.ui.theme.PersonaColor
+import com.danjolabs.goyo.ui.theme.AreaColor
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -17,35 +17,35 @@ import java.time.ZonedDateTime
 
 /** Owned by the tasks branch. Keep [addFromText] and [remove]: the inbox's Move to uses them. */
 class TaskStore(private val store: GoyoStore) {
-    val personas: SnapshotStateList<Persona> = mutableStateListOf()
+    val areas: SnapshotStateList<Area> = mutableStateListOf()
     val items: SnapshotStateList<Task> = mutableStateListOf()
 
     /** Deleted tasks with their subtasks ([trashWithUndo]), kept until Delete forever or Empty trash. */
     val trash: SnapshotStateList<Task> = mutableStateListOf()
 
-    fun persona(id: Id): Persona? = personas.firstOrNull { it.id == id }
-    val defaultPersona: Persona get() = personas.first { it.id == store.settings.defaultPersonaId }
+    fun area(id: Id): Area? = areas.firstOrNull { it.id == id }
+    val defaultArea: Area get() = areas.first { it.id == store.settings.defaultAreaId }
 
-    fun isDefault(p: Persona): Boolean = p.id == store.settings.defaultPersonaId
+    fun isDefault(p: Area): Boolean = p.id == store.settings.defaultAreaId
 
     fun get(id: Id): Task? = items.firstOrNull { it.id == id }
 
     /** After every task, live or in the trash (a restored task keeps its place). */
     private fun nextPosition(): String = Positions.after((items + trash).maxOfOrNull { it.position })
 
-    /** A new task with no deadline in the default persona, at the end of the custom order. */
+    /** A new task with no deadline in the default area, at the end of the custom order. */
     fun addFromText(title: String, description: String = ""): Task = add(title, description, deadline = null)
 
     /**
-     * A new task with [deadline] (Due's "Add task due today" passes today) in [personaId] (the persona the list is
-     * filtered to), or the default persona when that is null or no longer exists.
+     * A new task with [deadline] (Due's "Add task due today" passes today) in [areaId] (the area the list is
+     * filtered to), or the default area when that is null or no longer exists.
      */
-    fun add(title: String, description: String = "", deadline: LocalDate?, personaId: Id? = null): Task =
+    fun add(title: String, description: String = "", deadline: LocalDate?, areaId: Id? = null): Task =
         Task(
             id = store.nextId(),
             title = title,
             description = description,
-            personaId = personaId?.let(::persona)?.id ?: defaultPersona.id,
+            areaId = areaId?.let(::area)?.id ?: defaultArea.id,
             deadline = deadline,
             zone = store.clock.zone.id,
             createdAt = store.moment(),
@@ -63,10 +63,10 @@ class TaskStore(private val store: GoyoStore) {
     fun deleteAll(ids: Collection<Id>): () -> Unit =
         items.trashWithUndo(trash, store.deleteMoment(), { t, at -> t.copy(deletedAt = at) }) { it.id in ids }
 
-    /** Trash → Restore. It keeps its place in the custom order. A persona that is gone becomes the default. */
+    /** Trash → Restore. It keeps its place in the custom order. An area that is gone becomes the default. */
     fun restoreFromTrash(id: Id) {
         items.restoreFrom(trash, { t, at -> t.copy(deletedAt = at) }) { it.id == id }.forEach { t ->
-            if (persona(t.personaId) == null) update(t.id) { it.copy(personaId = defaultPersona.id) }
+            if (area(t.areaId) == null) update(t.id) { it.copy(areaId = defaultArea.id) }
         }
     }
 
@@ -110,7 +110,7 @@ class TaskStore(private val store: GoyoStore) {
     fun edit(id: Id, title: String, description: String): () -> Unit =
         if (title.isBlank()) ({}) else update(id) { it.copy(title = title.trim(), description = description.trimEnd()) }
 
-    fun setPersona(id: Id, personaId: Id): () -> Unit = update(id) { it.copy(personaId = personaId) }
+    fun setArea(id: Id, areaId: Id): () -> Unit = update(id) { it.copy(areaId = areaId) }
 
     /** Moves [id] to [targetId]'s place in the custom order: above it when moving up, below it when moving down. */
     fun reorder(id: Id, targetId: Id) {
@@ -143,23 +143,23 @@ class TaskStore(private val store: GoyoStore) {
     }
 
     /**
-     * Adds the default persona if there is none: the app needs exactly one ([defaultPersona], task adds, Move to).
-     * An existing persona is promoted first; otherwise a new one is made like the samples' default.
+     * Adds the default area if there is none: the app needs exactly one ([defaultArea], task adds, Move to).
+     * An existing area is promoted first; otherwise a new one is made like the samples' default.
      */
-    internal fun ensureDefaultPersona() {
-        if (personas.any(::isDefault)) return
-        val p = personas.firstOrNull()
-            ?: Persona(Ids.DEFAULT_PERSONA, DEFAULT_PERSONA_NAME, DEFAULT_PERSONA_COLOR).also { personas.add(it) }
-        store.settings = store.settings.copy(defaultPersonaId = p.id)
+    internal fun ensureDefaultArea() {
+        if (areas.any(::isDefault)) return
+        val p = areas.firstOrNull()
+            ?: Area(Ids.DEFAULT_AREA, DEFAULT_AREA_NAME, DEFAULT_AREA_COLOR).also { areas.add(it) }
+        store.settings = store.settings.copy(defaultAreaId = p.id)
     }
 
     /** The canvas's task samples (web-canvas.html, `03-mobile-*`), relative to the store's today. */
     internal fun seed() {
-        personas.addAll(
+        areas.addAll(
             listOf(
-                Persona(sampleId(1), DEFAULT_PERSONA_NAME, DEFAULT_PERSONA_COLOR),
-                Persona(sampleId(2), "Work", PersonaColor.Gray),
-                Persona(sampleId(3), "Family", PersonaColor.Brown),
+                Area(sampleId(1), DEFAULT_AREA_NAME, DEFAULT_AREA_COLOR),
+                Area(sampleId(2), "Work", AreaColor.Gray),
+                Area(sampleId(3), "Family", AreaColor.Brown),
             ),
         )
         val now = store.now()
@@ -176,11 +176,11 @@ class TaskStore(private val store: GoyoStore) {
         val F = sampleId(3)
         val positions = Positions.sequence(100).iterator()
         fun t(
-            id: Int, title: String, persona: Id, deadline: LocalDate? = null, tree: List<List<Subtask>> = emptyList(),
+            id: Int, title: String, area: Id, deadline: LocalDate? = null, tree: List<List<Subtask>> = emptyList(),
             completedAt: ZonedDateTime? = null, archivedAt: ZonedDateTime? = null, createdDaysAgo: Long = 10,
             dueTime: LocalTime? = null, description: String = "",
         ) = Task(
-            sampleId(id), title, description = description, personaId = persona, deadline = deadline, dueTime = dueTime, completedAt = completedAt, archivedAt = archivedAt,
+            sampleId(id), title, description = description, areaId = area, deadline = deadline, dueTime = dueTime, completedAt = completedAt, archivedAt = archivedAt,
             zone = store.clock.zone.id, createdAt = created(createdDaysAgo), position = positions.next(),
         ).withTree(tree)
 
@@ -250,8 +250,8 @@ class TaskStore(private val store: GoyoStore) {
     }
 
     companion object {
-        /** The samples' default persona, also the one an empty store starts with. */
-        const val DEFAULT_PERSONA_NAME = "Personal"
-        val DEFAULT_PERSONA_COLOR = PersonaColor.Blue
+        /** The samples' default area, also the one an empty store starts with. */
+        const val DEFAULT_AREA_NAME = "Personal"
+        val DEFAULT_AREA_COLOR = AreaColor.Blue
     }
 }

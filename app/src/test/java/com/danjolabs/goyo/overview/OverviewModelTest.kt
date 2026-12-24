@@ -7,7 +7,7 @@ import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.model.Task
 import com.danjolabs.goyo.feature.overview.BlockLine
 import com.danjolabs.goyo.feature.overview.BlockText
-import com.danjolabs.goyo.feature.appointments.personaColor
+import com.danjolabs.goyo.feature.appointments.areaColor
 import com.danjolabs.goyo.feature.overview.DAY_TASK_LAYOUT
 import com.danjolabs.goyo.feature.overview.DayAppointments
 import com.danjolabs.goyo.feature.overview.DayGridLayout
@@ -21,7 +21,7 @@ import com.danjolabs.goyo.feature.overview.OverviewState
 import com.danjolabs.goyo.feature.overview.OverviewTasks
 import com.danjolabs.goyo.feature.overview.TASK_ROW_DP
 import com.danjolabs.goyo.feature.overview.WeekDots
-import com.danjolabs.goyo.ui.theme.PersonaColor
+import com.danjolabs.goyo.ui.theme.AreaColor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -112,7 +112,7 @@ class OverviewModelTest {
     // Appointments (samples: 피부과 Fri 11 Dec 10:30–11:15, 머리 Sat 12 Dec 11:00–12:00, 치과 Tue 15 Dec
     // 15:00–16:00; 병원 is Health, green; 미용 is Personal, blue).
     private val appts = store.appointments
-    private val colorOf = { g: AppointmentGroup -> personaColor(store, appts.category(g.categoryId)) }
+    private val colorOf = { g: AppointmentGroup -> areaColor(store, appts.category(g.categoryId)) }
     private fun on(day: LocalDate, now: LocalDateTime = store.now()): DayAppointments =
         OverviewAppointments.on(appts.items.toList(), appts::group, colorOf, day, now)
 
@@ -120,8 +120,8 @@ class OverviewModelTest {
         val dec11 = on(d(11))
         assertEquals(emptyList<Any>(), dec11.allDay)
         assertEquals(listOf("피부과 - DDD 피부과"), dec11.timed.map { it.title })
-        assertEquals(PersonaColor.Green, dec11.timed.single().color)
-        assertEquals(PersonaColor.Blue, on(d(12)).timed.single().color)
+        assertEquals(AreaColor.Green, dec11.timed.single().color)
+        assertEquals(AreaColor.Blue, on(d(12)).timed.single().color)
 
         appts.addVisit(sampleId(312), d(11), note = "Drops")
         appts.addVisit(sampleId(315), d(11), LocalTime.of(9, 0))
@@ -199,11 +199,11 @@ class OverviewModelTest {
         assertTrue(on(d(27)).timed.isEmpty() && on(d(27)).allDay.isEmpty())
         // Each day it covers gets its dot.
         store.tasks.items.clear()
-        val days = WeekDots.marks(appts.items.toList(), appts::group, colorOf, emptyList()) { PersonaColor.Gray }
+        val days = WeekDots.marks(appts.items.toList(), appts::group, colorOf, emptyList()) { AreaColor.Gray }
         assertEquals(listOf(20, 21, 22, 23, 26).map { d(it) }.toSet(), days.keys.filter { it >= d(20) }.toSet())
     }
 
-    private val taskColor = { t: Task -> store.tasks.persona(t.personaId)!!.color }
+    private val taskColor = { t: Task -> store.tasks.area(t.areaId)!!.color }
     private fun marks() = WeekDots.marks(appts.items.toList(), appts::group, colorOf, tasks, taskColor)
 
     @Test fun dotsMarkAppointmentDaysOnePerColour() {
@@ -211,19 +211,19 @@ class OverviewModelTest {
         appts.addVisit(sampleId(315), d(11)) // date-only 머리 (blue) comes before 피부과 (green) at 10:30
         appts.addVisit(sampleId(312), d(11), LocalTime.of(16, 0)) // 안과, green again: no second green dot
         val days = marks()
-        assertEquals(DayMarks(listOf(PersonaColor.Blue, PersonaColor.Green), 3, 0), days[d(11)])
-        assertEquals(DayMarks(listOf(PersonaColor.Blue), 1, 0), days[d(12)])
-        assertEquals(DayMarks(listOf(PersonaColor.Green), 1, 0), days[d(15)])
+        assertEquals(DayMarks(listOf(AreaColor.Blue, AreaColor.Green), 3, 0), days[d(11)])
+        assertEquals(DayMarks(listOf(AreaColor.Blue), 1, 0), days[d(12)])
+        assertEquals(DayMarks(listOf(AreaColor.Green), 1, 0), days[d(15)])
         assertFalse(today in days)
     }
 
     @Test fun dotsAddTheColoursOfOpenTasksDueAfterTheAppointments() {
-        // Personas: Personal (blue, default), Work (gray), Family (brown), Health (green).
-        val (personal, work, family) = store.tasks.personas.take(3).map { it.id }
+        // Areas: Personal (blue, default), Work (gray), Family (brown), Health (green).
+        val (personal, work, family) = store.tasks.areas.take(3).map { it.id }
         store.tasks.items.clear()
-        fun task(title: String, persona: Id, day: LocalDate, at: LocalTime? = null) =
+        fun task(title: String, area: Id, day: LocalDate, at: LocalTime? = null) =
             store.tasks.add(title, deadline = day).also { t ->
-                store.tasks.update(t.id) { it.copy(personaId = persona, dueTime = at) }
+                store.tasks.update(t.id) { it.copy(areaId = area, dueTime = at) }
             }
         // The 11th: 피부과 (green) at 10:30; a Family task untimed, a Work task at 18:00, a Personal one.
         task("Untimed family", family, d(11))
@@ -237,28 +237,28 @@ class OverviewModelTest {
         val days = marks()
         // Appointments first, then tasks: timed first, then the custom order. No cap.
         assertEquals(
-            DayMarks(listOf(PersonaColor.Green, PersonaColor.Gray, PersonaColor.Brown, PersonaColor.Blue), 1, 3),
+            DayMarks(listOf(AreaColor.Green, AreaColor.Gray, AreaColor.Brown, AreaColor.Blue), 1, 3),
             days[d(11)],
         )
-        assertEquals(DayMarks(listOf(PersonaColor.Gray), 0, 1), days[d(7)])
+        assertEquals(DayMarks(listOf(AreaColor.Gray), 0, 1), days[d(7)])
         assertFalse(d(5) in days) // completed tasks don't count
         assertFalse(d(6) in days) // nor archived ones
         // A colour shared by an appointment and a task is one dot.
         task("Blue on the 12th", personal, d(12))
-        assertEquals(DayMarks(listOf(PersonaColor.Blue), 1, 1), marks()[d(12)])
+        assertEquals(DayMarks(listOf(AreaColor.Blue), 1, 1), marks()[d(12)])
         // All five colours: five dots.
         appts.addVisit(sampleId(311), d(11)) // green again
-        val purple = store.tasks.personas.first().copy(id = sampleId(99), name = "Purple", color = PersonaColor.Purple)
-        store.tasks.personas.add(purple)
+        val purple = store.tasks.areas.first().copy(id = sampleId(99), name = "Purple", color = AreaColor.Purple)
+        store.tasks.areas.add(purple)
         task("Purple", purple.id, d(11))
         assertEquals(5, marks()[d(11)]!!.colors.size)
     }
 
     @Test fun dotsDescribeWhatIsOnTheDay() {
-        assertEquals("Has 2 appointments and 3 tasks due", WeekDots.description(DayMarks(listOf(PersonaColor.Blue), 2, 3)))
-        assertEquals("Has 1 appointment", WeekDots.description(DayMarks(listOf(PersonaColor.Blue), 1, 0)))
-        assertEquals("Has 1 task due", WeekDots.description(DayMarks(listOf(PersonaColor.Blue), 0, 1)))
-        assertEquals("Has 1 appointment and 1 task due", WeekDots.description(DayMarks(listOf(PersonaColor.Blue), 1, 1)))
+        assertEquals("Has 2 appointments and 3 tasks due", WeekDots.description(DayMarks(listOf(AreaColor.Blue), 2, 3)))
+        assertEquals("Has 1 appointment", WeekDots.description(DayMarks(listOf(AreaColor.Blue), 1, 0)))
+        assertEquals("Has 1 task due", WeekDots.description(DayMarks(listOf(AreaColor.Blue), 0, 1)))
+        assertEquals("Has 1 appointment and 1 task due", WeekDots.description(DayMarks(listOf(AreaColor.Blue), 1, 1)))
         assertNull(WeekDots.description(null))
     }
 

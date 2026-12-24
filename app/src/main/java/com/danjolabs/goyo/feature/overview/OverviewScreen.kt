@@ -33,7 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.model.AppointmentGroup
 import com.danjolabs.goyo.data.LocalGoyoStore
-import com.danjolabs.goyo.feature.appointments.personaColor
+import com.danjolabs.goyo.feature.appointments.areaColor
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.ui.components.DestinationScaffold
 import com.danjolabs.goyo.ui.components.GoyoFab
@@ -44,7 +44,7 @@ import com.danjolabs.goyo.navigation.OpenRequest
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
-import com.danjolabs.goyo.ui.theme.PersonaColor
+import com.danjolabs.goyo.ui.theme.AreaColor
 import kotlinx.coroutines.launch
 
 /**
@@ -72,7 +72,7 @@ fun OverviewScreen(state: OverviewState = rememberOverviewState()) {
     val day = state.selected
     val tasks = store.tasks.items
     val appts = store.appointments
-    val colorOf = { g: AppointmentGroup -> personaColor(store, appts.category(g.categoryId)) }
+    val colorOf = { g: AppointmentGroup -> areaColor(store, appts.category(g.categoryId)) }
 
     BackHandler(enabled = state.monthOpen) { scope.launch { state.settle(open = false) } }
     val reselects = remember { nav.reselectCount }
@@ -97,7 +97,7 @@ fun OverviewScreen(state: OverviewState = rememberOverviewState()) {
             state, today,
             marks = WeekDots.marks(
                 appts.items, appts::group, colorOf,
-                tasks, taskColor = { t -> store.tasks.persona(t.personaId)?.color ?: PersonaColor.Gray },
+                tasks, taskColor = { t -> store.tasks.area(t.areaId)?.color ?: AreaColor.Gray },
             ),
         )
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -143,7 +143,7 @@ fun OverviewScreen(state: OverviewState = rememberOverviewState()) {
                             state,
                             tasks = OverviewTasks.page(tasks, day, today),
                             inbox = store.inbox.items,
-                            persona = store.tasks::persona,
+                            area = store.tasks::area,
                             now = now,
                             onOpenTask = openTask,
                             onToggleTask = { t ->

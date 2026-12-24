@@ -360,9 +360,9 @@ internal fun EditGroupDialog(group: AppointmentGroup, onSave: (String, Id?) -> U
                 GoyoTextField(title, { title = it }, Modifier.fillMaxWidth(), placeholder = "Title", maxLength = TITLE_MAX_LENGTH)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     store.appointments.categories.forEach { cat ->
-                        GoyoChip(cat.name, cat.id == categoryId, { categoryId = cat.id }, leading = { CategoryDot(personaColor(store, cat)) })
+                        GoyoChip(cat.name, cat.id == categoryId, { categoryId = cat.id }, leading = { CategoryDot(areaColor(store, cat)) })
                     }
-                    GoyoChip(NO_CATEGORY_NAME, categoryId == null, { categoryId = null }, leading = { CategoryDot(personaColor(store, null)) })
+                    GoyoChip(NO_CATEGORY_NAME, categoryId == null, { categoryId = null }, leading = { CategoryDot(areaColor(store, null)) })
                 }
             }
         },

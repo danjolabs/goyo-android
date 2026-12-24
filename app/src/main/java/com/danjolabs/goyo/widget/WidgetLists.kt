@@ -22,9 +22,9 @@ object WidgetLists {
     /** Newest first: the widget shows what was just captured at the top. */
     fun inbox(store: GoyoStore): List<InboxItem> = store.inbox.items.asReversed().take(MAX_ROWS)
 
-    /** The Tasks Due tab with every persona: Overdue, then each deadline day. */
+    /** The Tasks Due tab with every area: Overdue, then each deadline day. */
     fun tasks(store: GoyoStore): List<TaskGroup> =
-        TaskLists.groups(store.tasks.items, TaskTab.Due, SortMode.Custom, personaId = null, today = store.today())
+        TaskLists.groups(store.tasks.items, TaskTab.Due, SortMode.Custom, areaId = null, today = store.today())
 
     /** Appointments that haven't passed, soonest first. */
     fun appointments(store: GoyoStore): List<UpcomingVisit> {

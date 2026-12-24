@@ -27,11 +27,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.danjolabs.goyo.data.model.Persona
+import com.danjolabs.goyo.data.model.Area
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.HGap
 import com.danjolabs.goyo.ui.components.Hairline
-import com.danjolabs.goyo.ui.components.PersonaDot
+import com.danjolabs.goyo.ui.components.AreaDot
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
@@ -43,7 +43,7 @@ data class MetaPart(val text: String, val late: Boolean = false)
 enum class TaskRowKind { Open, Done, Archived }
 
 /**
- * `.mtask`: check · title over persona dot + persona · meta, with an optional [end] (done time, Restore).
+ * `.mtask`: check · title over area dot + area · meta, with an optional [end] (done time, Restore).
  * Min height 64; the check keeps a 48 dp target. [gesture] goes on the row after its click handler, so a
  * long-press drag can swallow the tap. [lifted] draws the row raised while it is dragged.
  *
@@ -54,7 +54,7 @@ enum class TaskRowKind { Open, Done, Archived }
 @Composable
 fun TaskRow(
     title: String,
-    persona: Persona?,
+    area: Area?,
     meta: List<MetaPart>,
     kind: TaskRowKind,
     onClick: () -> Unit,
@@ -119,7 +119,7 @@ fun TaskRow(
                     title, style = Goyo.type.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = if (kind == TaskRowKind.Open) c.foreground else c.mutedForeground,
                 )
-                MetaLine(persona, meta)
+                MetaLine(area, meta)
             }
             if (end != null && picked == null) {
                 HGap(12.dp)
@@ -130,19 +130,19 @@ fun TaskRow(
     }
 }
 
-/** `.mtask .m`: persona dot + name, then each part after a "·". */
+/** `.mtask .m`: area dot + name, then each part after a "·". */
 @Composable
-private fun MetaLine(persona: Persona?, meta: List<MetaPart>) {
+private fun MetaLine(area: Area?, meta: List<MetaPart>) {
     val c = Goyo.colors
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (persona != null) {
+        if (area != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                PersonaDot(persona.color)
-                Text(persona.name, style = Goyo.type.rowMeta, color = c.mutedForeground, maxLines = 1)
+                AreaDot(area.color)
+                Text(area.name, style = Goyo.type.rowMeta, color = c.mutedForeground, maxLines = 1)
             }
         }
         meta.forEachIndexed { i, part ->
-            if (i > 0 || persona != null) Text("·", style = Goyo.type.rowMeta, color = c.mutedForeground)
+            if (i > 0 || area != null) Text("·", style = Goyo.type.rowMeta, color = c.mutedForeground)
             Text(
                 part.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = if (part.late) Goyo.type.rowMeta.copy(fontWeight = FontWeight.Medium) else Goyo.type.rowMeta,

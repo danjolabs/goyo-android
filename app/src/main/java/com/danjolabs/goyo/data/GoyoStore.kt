@@ -77,14 +77,14 @@ class GoyoStore(val clock: Clock = DeviceClock) {
     /** The user's settings ([UserSettings]), saved and (later) synced with the data. */
     var settings by mutableStateOf(UserSettings())
 
-    /** The drawer's persona filter (null = All). The Tasks chips show and set the same filter. */
-    var personaFilter by mutableStateOf<Id?>(null)
+    /** The drawer's area filter (null = All). The Tasks chips show and set the same filter. */
+    var areaFilter by mutableStateOf<Id?>(null)
 
 
     /** What is saved between launches (see [GoyoData]). Reads every list, so a snapshotFlow over it sees each change. */
     fun toData(): GoyoData = GoyoData(
         settings = settings,
-        personas = tasks.personas.toList(),
+        areas = tasks.areas.toList(),
         tasks = tasks.items + tasks.trash,
         memos = memos.items + memos.trash,
         appointmentCategories = appointments.categories + appointments.trashedCategories,
@@ -97,7 +97,7 @@ class GoyoStore(val clock: Clock = DeviceClock) {
     fun restore(data: GoyoData) {
         clearLists()
         settings = data.settings
-        tasks.personas.addAll(data.personas)
+        tasks.areas.addAll(data.areas)
         data.tasks.splitInto(tasks.items, tasks.trash) { it.deletedAt }
         data.memos.splitInto(memos.items, memos.trash) { it.deletedAt }
         data.appointmentCategories.splitInto(appointments.categories, appointments.trashedCategories) { it.deletedAt }
@@ -106,18 +106,18 @@ class GoyoStore(val clock: Clock = DeviceClock) {
         data.inbox.splitInto(inbox.items, inbox.trash) { it.deletedAt }
         memos.sort()
         appointments.sort()
-        tasks.ensureDefaultPersona()
+        tasks.ensureDefaultArea()
     }
 
-    /** Settings → Clear all data: everything goes, leaving the one default persona the app needs. */
+    /** Settings → Clear all data: everything goes, leaving the one default area the app needs. */
     fun clearAll() {
         clearLists()
-        personaFilter = null
-        tasks.ensureDefaultPersona()
+        areaFilter = null
+        tasks.ensureDefaultArea()
     }
 
     private fun clearLists() {
-        tasks.personas.clear()
+        tasks.areas.clear()
         listOf(
             tasks.items, tasks.trash, memos.items, memos.trash, inbox.items, inbox.trash,
             appointments.categories, appointments.trashedCategories, appointments.groups, appointments.trashedGroups,
@@ -193,18 +193,18 @@ class GoyoStore(val clock: Clock = DeviceClock) {
 
     /**
      * Settings → Load sample data: adds the canvas samples to what is already here, with fresh ids so nothing
-     * clashes. Sample personas join an existing persona with the same name; the existing default stays the default.
+     * clashes. Sample areas join an existing area with the same name; the existing default stays the default.
      * Tasks go after the existing ones in the custom order; inbox items fall in by capture time.
      */
     fun addSamples() {
         val s = withSamples(clock)
-        val personaIds = s.tasks.personas.associate { p ->
-            val existing = tasks.personas.firstOrNull { it.name == p.name }
-            p.id to (existing?.id ?: nextId().also { id -> tasks.personas.add(p.copy(id = id)) })
+        val areaIds = s.tasks.areas.associate { p ->
+            val existing = tasks.areas.firstOrNull { it.name == p.name }
+            p.id to (existing?.id ?: nextId().also { id -> tasks.areas.add(p.copy(id = id)) })
         }
-        tasks.ensureDefaultPersona()
+        tasks.ensureDefaultArea()
         val categoryIds = s.appointments.categories.associate { c ->
-            c.id to appointments.addCategory(c.name, personaIds.getValue(c.personaId)).id
+            c.id to appointments.addCategory(c.name, areaIds.getValue(c.areaId)).id
         }
         val groupIds = s.appointments.groups.associate { g ->
             g.id to appointments.addGroup(g.categoryId?.let(categoryIds::getValue), g.title).id
@@ -216,7 +216,7 @@ class GoyoStore(val clock: Clock = DeviceClock) {
             tasks.items.add(
                 t.copy(
                     id = nextId(),
-                    personaId = personaIds.getValue(t.personaId),
+                    areaId = areaIds.getValue(t.areaId),
                     position = position!!,
                 ).withTree(t.tree.map { g -> g.map { it.copy(id = nextId()) } }),
             )
@@ -242,8 +242,8 @@ class GoyoStore(val clock: Clock = DeviceClock) {
             ZoneId.of("Asia/Seoul"),
         )
 
-        /** The app's starting point when nothing is saved: no data, just the default persona. */
-        fun empty(clock: Clock = DeviceClock): GoyoStore = GoyoStore(clock).apply { tasks.ensureDefaultPersona() }
+        /** The app's starting point when nothing is saved: no data, just the default area. */
+        fun empty(clock: Clock = DeviceClock): GoyoStore = GoyoStore(clock).apply { tasks.ensureDefaultArea() }
 
         /** A store filled with the canvas sample data. */
         fun withSamples(clock: Clock = DeviceClock): GoyoStore =

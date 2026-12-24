@@ -15,8 +15,8 @@ import java.time.LocalTime
 class TaskListsTest {
     private val store = GoyoStore.withSamples(GoyoStore.CanvasClock)
     private val today = store.today()
-    private fun groups(tab: TaskTab, sort: SortMode = SortMode.Custom, persona: Id? = null) =
-        TaskLists.groups(store.tasks.items, tab, sort, persona, today)
+    private fun groups(tab: TaskTab, sort: SortMode = SortMode.Custom, area: Id? = null) =
+        TaskLists.groups(store.tasks.items, tab, sort, area, today)
     private fun titles(g: TaskGroup) = g.tasks.map { it.title }
 
     @Test fun noDeadlineIsOneListInCustomOrder() {
@@ -40,7 +40,7 @@ class TaskListsTest {
     }
 
     @Test fun noTodaySectionWhenNothingIsDueToday() {
-        val gs = groups(TaskTab.Due, persona = sampleId(1)) // Personal has nothing due today
+        val gs = groups(TaskTab.Due, area = sampleId(1)) // Personal has nothing due today
         assertEquals(listOf("Overdue · 1", "Tomorrow", "Fri 11 Dec · in 8 days"), gs.map { it.label })
     }
 
@@ -68,8 +68,8 @@ class TaskListsTest {
         assertEquals("Kitchen renovation quotes", overdue.tasks.first().title) // 5 days late: the latest
     }
 
-    @Test fun personaFilter() {
-        assertEquals(listOf("Clean up the shared drive"), titles(groups(TaskTab.Open, persona = sampleId(2)).single()))
+    @Test fun areaFilter() {
+        assertEquals(listOf("Clean up the shared drive"), titles(groups(TaskTab.Open, area = sampleId(2)).single()))
     }
 
     @Test fun sortByAddedTime() {
@@ -108,9 +108,9 @@ class TaskListsTest {
         assertEquals("1 h 30 min", TaskLists.duration(90))
     }
 
-    @Test fun addFromTextStillMakesAnOpenTaskInTheDefaultPersona() {
+    @Test fun addFromTextStillMakesAnOpenTaskInTheDefaultArea() {
         val t: Task = store.tasks.addFromText("From the inbox", "note")
-        assertEquals(sampleId(1), t.personaId)
+        assertEquals(sampleId(1), t.areaId)
         assertEquals("From the inbox", titles(groups(TaskTab.Open).single()).last())
         store.tasks.remove(t.id)
         assertNull(store.tasks.get(t.id))

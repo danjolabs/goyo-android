@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.feature.appointments
 
-import com.danjolabs.goyo.data.model.Persona
+import com.danjolabs.goyo.data.model.Area
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.danjolabs.goyo.R
 import com.danjolabs.goyo.ui.components.EmptyListMessage
@@ -77,7 +77,7 @@ import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
-import com.danjolabs.goyo.ui.theme.PersonaColor
+import com.danjolabs.goyo.ui.theme.AreaColor
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -107,12 +107,12 @@ fun AppointmentsScreen() {
 }
 
 /**
- * The list (`05-mobile-list-a`, `-b`): the Tasks persona bar without its sort button (it sets the app-wide persona
- * filter, so a persona shows only its categories), then each category (`.vcat`: persona-colour dot, name, group
+ * The list (`05-mobile-list-a`, `-b`): the Tasks area bar without its sort button (it sets the app-wide area
+ * filter, so an area shows only its categories), then each category (`.vcat`: area-colour dot, name, group
  * count, + to add a group) with its group rows (`.vrow`: Last | Next). "+ Add category" ends the list and sticks
  * above the nav on a long list ([AddRowList]). A category's + opens an inline "Add group" row at the end of
- * its groups. A category's ⋮ holds its persona, Rename and Delete; a deleted category's groups move to "No category",
- * which follows the categories while it has groups, whatever the persona filter.
+ * its groups. A category's ⋮ holds its area, Rename and Delete; a deleted category's groups move to "No category",
+ * which follows the categories while it has groups, whatever the area filter.
  *
  * Long-press and drag a category header to move the category among the others, or a group row to move it within its
  * category; No category's header stays where it is. There is no multi-select here, so a long-press let go does nothing.
@@ -128,8 +128,8 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
     var groupTarget by remember { mutableStateOf<Id?>(null) }
     var menuFor by remember { mutableStateOf(initialMenuFor) }
     var renameFor by rememberSaveable { mutableStateOf<Id?>(null) }
-    val filter = store.personaFilter
-    val cats = appts.categories.filter { filter == null || it.personaId == filter }
+    val filter = store.areaFilter
+    val cats = appts.categories.filter { filter == null || it.areaId == filter }
     val groupAdding = rememberInlineAddState { title ->
         groupTarget?.let { appts.addGroup(it.takeUnless { it == NO_CATEGORY }, title) }
     }
@@ -140,7 +140,7 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
         1 + appts.groupsIn(id.takeUnless { it == NO_CATEGORY }).size + if (groupAdding.editing && groupTarget == id) 1 else 0
     } + 1
     val catAdding = rememberInlineAddState { name ->
-        appts.addCategory(name, filter ?: store.tasks.defaultPersona.id)
+        appts.addCategory(name, filter ?: store.tasks.defaultArea.id)
         scope.launch { listState.animateScrollToItem(addIndex + 1) }
     }
     val today = store.today()
@@ -194,9 +194,9 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
         fab = { NewItemFab(visible = !groupAdding.editing && !catAdding.editing) },
     ) {
         TaskFilterBar(
-            personas = store.tasks.personas,
-            personaId = filter,
-            onPersona = { store.personaFilter = it },
+            areas = store.tasks.areas,
+            areaId = filter,
+            onArea = { store.areaFilter = it },
         )
         AddRowList(
             "Add category", catAdding, listState,
@@ -206,7 +206,7 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
             if (cats.isEmpty() && !showLoose && !catAdding.editing) {
                 item(key = "empty") {
                     EmptyListMessage(
-                        if (filter == null) "No appointments yet" else "No appointments for this persona",
+                        if (filter == null) "No appointments yet" else "No appointments for this area",
                         illustration = R.drawable.empty_appointments,
                     )
                 }
@@ -215,7 +215,7 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
                 val groups = appts.groupsIn(cat.id)
                 item(key = catKey(cat.id), contentType = "category") {
                     CategoryHeader(
-                        cat.name, groups.size, personaColor(store, cat),
+                        cat.name, groups.size, areaColor(store, cat),
                         onAdd = {
                             catAdding.cancel()
                             groupAdding.cancel()
@@ -256,7 +256,7 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
             if (showLoose) {
                 item(key = "cat:none", contentType = "category") {
                     CategoryHeader(
-                        NO_CATEGORY_NAME, loose.size, personaColor(store, null),
+                        NO_CATEGORY_NAME, loose.size, areaColor(store, null),
                         onAdd = {
                             catAdding.cancel()
                             groupAdding.cancel()
@@ -308,16 +308,16 @@ internal const val NO_CATEGORY_NAME = "No category"
 /** [AppointmentList]'s add-group target for the groups in no category; no id is empty. */
 private const val NO_CATEGORY: Id = ""
 
-internal fun personaColor(store: GoyoStore, cat: AppointmentCategory?): PersonaColor =
-    cat?.let { store.tasks.persona(it.personaId)?.color } ?: PersonaColor.Gray
+internal fun areaColor(store: GoyoStore, cat: AppointmentCategory?): AreaColor =
+    cat?.let { store.tasks.area(it.areaId)?.color } ?: AreaColor.Gray
 
 /**
- * The category's round persona-colour dot (`.vcat i`, `cdot`): the chip dot's shape at 10 px. The canvas CSS
+ * The category's round area-colour dot (`.vcat i`, `cdot`): the chip dot's shape at 10 px. The canvas CSS
  * rounds it to a 3 px square; the design README asks for the chip dot's (round) shape.
  */
 @Composable
-internal fun CategoryDot(color: PersonaColor, modifier: Modifier = Modifier) {
-    Box(modifier.size(10.dp).clip(CircleShape).background(Goyo.colors.persona(color)))
+internal fun CategoryDot(color: AreaColor, modifier: Modifier = Modifier) {
+    Box(modifier.size(10.dp).clip(CircleShape).background(Goyo.colors.area(color)))
 }
 
 /**
@@ -329,7 +329,7 @@ internal fun CategoryDot(color: PersonaColor, modifier: Modifier = Modifier) {
 private fun CategoryHeader(
     name: String,
     count: Int,
-    color: PersonaColor,
+    color: AreaColor,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
     onMenu: (() -> Unit)? = null,
@@ -378,7 +378,7 @@ private fun HeaderButton(icon: ImageVector, label: String, onClick: () -> Unit) 
 }
 
 /**
- * A category's menu (⋮): its persona (the category takes its colour), then Rename category
+ * A category's menu (⋮): its area (the category takes its colour), then Rename category
  * and Delete category.
  */
 @Composable
@@ -391,9 +391,9 @@ private fun CategoryMenu(
     onDelete: () -> Unit,
 ) {
     GoyoMenu(expanded, onDismiss) {
-        GoyoMenuGroup("Persona")
-        store.tasks.personas.forEach { p ->
-            GoyoMenuItem(p.name, { onDismiss(); store.appointments.setCategoryPersona(cat.id, p.id) }, selected = p.id == cat.personaId)
+        GoyoMenuGroup("Area")
+        store.tasks.areas.forEach { p ->
+            GoyoMenuItem(p.name, { onDismiss(); store.appointments.setCategoryArea(cat.id, p.id) }, selected = p.id == cat.areaId)
         }
         GoyoMenuDivider()
         GoyoMenuItem("Rename category", { onDismiss(); onRename() }, icon = GoyoIcons.Edit)

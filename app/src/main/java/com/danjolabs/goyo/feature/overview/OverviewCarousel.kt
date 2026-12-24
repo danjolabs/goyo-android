@@ -40,14 +40,14 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.data.model.InboxItem
-import com.danjolabs.goyo.data.model.Persona
+import com.danjolabs.goyo.data.model.Area
 import com.danjolabs.goyo.data.model.Task
 import com.danjolabs.goyo.feature.tasks.TaskLists
 import com.danjolabs.goyo.ui.Formats
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.GoyoIconButton
 import com.danjolabs.goyo.ui.components.PagerDots
-import com.danjolabs.goyo.ui.components.PersonaDot
+import com.danjolabs.goyo.ui.components.AreaDot
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
@@ -67,7 +67,7 @@ fun OverviewCarousel(
     state: OverviewState,
     tasks: OverviewTaskPage,
     inbox: List<InboxItem>,
-    persona: (Id) -> Persona?,
+    area: (Id) -> Area?,
     now: LocalDateTime,
     onOpenTask: (Id) -> Unit,
     onToggleTask: (Task) -> Unit,
@@ -95,7 +95,7 @@ fun OverviewCarousel(
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.Top) { i ->
             when (CarouselPage.entries[i]) {
                 CarouselPage.Tasks -> TasksPage(
-                    tasks, persona, now.toLocalDate(), onOpenTask, onToggleTask,
+                    tasks, area, now.toLocalDate(), onOpenTask, onToggleTask,
                     if (pager.currentPageOffsetFraction != 0f) Modifier.pageEdge() else Modifier,
                 )
                 CarouselPage.Inbox -> InboxPage(inbox, now, onOpenInboxItem)
@@ -155,7 +155,7 @@ private fun Modifier.pageEdge(): Modifier {
 @Composable
 private fun TasksPage(
     page: OverviewTaskPage,
-    persona: (Id) -> Persona?,
+    area: (Id) -> Area?,
     today: LocalDate,
     onOpen: (Id) -> Unit,
     onToggle: (Task) -> Unit,
@@ -166,7 +166,7 @@ private fun TasksPage(
             item(key = "h:overdue") { SideSection("Overdue", late = true) }
             items(page.overdue, key = { "o:${it.id}" }) { t ->
                 SideTaskRow(
-                    t, persona(t.personaId), late = TaskLists.lateText(t.deadline!!, today),
+                    t, area(t.areaId), late = TaskLists.lateText(t.deadline!!, today),
                     onClick = { onOpen(t.id) }, onCheck = { onToggle(t) },
                 )
             }
@@ -174,7 +174,7 @@ private fun TasksPage(
         if (page.due.isNotEmpty()) {
             item(key = "h:due") { SideSection("Due") }
             items(page.due, key = { "d:${it.id}" }) { t ->
-                SideTaskRow(t, persona(t.personaId), onClick = { onOpen(t.id) }, onCheck = { onToggle(t) })
+                SideTaskRow(t, area(t.areaId), onClick = { onOpen(t.id) }, onCheck = { onToggle(t) })
             }
         }
         if (page.overdue.isEmpty() && page.due.isEmpty()) {
@@ -222,20 +222,20 @@ private fun SideSection(text: String, late: Boolean = false) {
 }
 
 /**
- * `.hmr`: a task row. Circle, the title on one line cut with "…", then persona dot · persona · meta (how late,
+ * `.hmr`: a task row. Circle, the title on one line cut with "…", then area dot · area · meta (how late,
  * the due time, subtask progress). Tapping the circle completes the task ([onCheck]; ticked once done, and "Mark as
  * not done" reopens it); tapping the rest of the row opens the task's tree.
  */
 @Composable
-private fun SideTaskRow(task: Task, persona: Persona?, late: String? = null, onClick: () -> Unit, onCheck: () -> Unit) {
+private fun SideTaskRow(task: Task, area: Area?, late: String? = null, onClick: () -> Unit, onCheck: () -> Unit) {
     val done = task.completedAt != null
     SideRow(task.title, done, check = if (done) GoyoIcons.Done else GoyoIcons.NotDone, onCheck = onCheck, onClick = onClick) {
         val c = Goyo.colors
-        if (persona != null) PersonaDot(persona.color)
+        if (area != null) AreaDot(area.color)
         val parts = listOfNotNull(task.dueTime?.let(OverviewFormats::time), task.progress)
         Text(
             buildAnnotatedString {
-                append(persona?.name.orEmpty())
+                append(area?.name.orEmpty())
                 if (late != null) {
                     append(" · ")
                     withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(late) }

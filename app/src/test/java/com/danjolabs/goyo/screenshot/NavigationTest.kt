@@ -59,16 +59,16 @@ class NavigationTest {
         assertEquals(listOf(SearchStore.Tasks, SearchStore.Inbox), Search.everywhere(store, "dentist").map { it.first })
     }
 
-    @Test fun drawerPersonaFiltersTasksAndTrashOpens() {
+    @Test fun drawerAreaFiltersTasksAndTrashOpens() {
         app(Destination.Tasks)
         rule.onNodeWithContentDescription("Open menu").performClick()
         rule.onAllNodesWithText("Work").onLast().performClick() // the drawer draws over the chips
-        assertEquals(sampleId(2), store.personaFilter)
+        assertEquals(sampleId(2), store.areaFilter)
         rule.onNodeWithText("Fix the bike's back brake").assertDoesNotExist()
         rule.onNodeWithText("Clean up the shared drive").assertExists()
         rule.onNodeWithContentDescription("Open menu").performClick()
         rule.onAllNodesWithText("All").onLast().performClick()
-        assertNull(store.personaFilter)
+        assertNull(store.areaFilter)
         rule.onNodeWithContentDescription("Open menu").performClick()
         rule.onNodeWithText("Trash").performClick()
         rule.onNodeWithText("Nothing in the trash").assertExists()

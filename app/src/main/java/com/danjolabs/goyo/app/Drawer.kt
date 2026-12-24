@@ -1,6 +1,6 @@
 package com.danjolabs.goyo.app
 
-import com.danjolabs.goyo.data.model.Persona
+import com.danjolabs.goyo.data.model.Area
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.activity.compose.BackHandler
@@ -47,14 +47,14 @@ import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.navigation.LocalAppNavigator
-import com.danjolabs.goyo.ui.components.PersonaDot
+import com.danjolabs.goyo.ui.components.AreaDot
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
 /**
- * The ☰ drawer (`12-mobile-drawer-and-search-a`): over the screen with a scrim, 300 wide, no logo. Personas filter
- * the lists (All, then each persona, then Manage personas); then Trash (replacing the canvas's Archived tasks: the
+ * The ☰ drawer (`12-mobile-drawer-and-search-a`): over the screen with a scrim, 300 wide, no logo. Areas filter
+ * the lists (All, then each area, then Manage areas); then Trash (replacing the canvas's Archived tasks: the
  * Tasks screen has an Archived tab) and Sync (faint until sync exists); Settings
  * at the foot. Tapping the scrim, an item or Back closes it.
  */
@@ -90,21 +90,21 @@ fun NavDrawer() {
                     .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                // Personas, Trash and Sync scroll (many personas, large text, landscape); Settings stays at the foot.
+                // Areas, Trash and Sync scroll (many areas, large text, landscape); Settings stays at the foot.
                 Column(
                     Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    DrawerSection("Personas")
-                    DrawerItem("All", GoyoIcons.Tasks, on = store.personaFilter == null) { store.personaFilter = null; close() }
-                    store.tasks.personas.forEach { p ->
-                        DrawerItem(p.name, leading = { PersonaDot(p.color) }, on = store.personaFilter == p.id) {
-                            store.personaFilter = p.id
+                    DrawerSection("Areas")
+                    DrawerItem("All", GoyoIcons.Tasks, on = store.areaFilter == null) { store.areaFilter = null; close() }
+                    store.tasks.areas.forEach { p ->
+                        DrawerItem(p.name, leading = { AreaDot(p.color) }, on = store.areaFilter == p.id) {
+                            store.areaFilter = p.id
                             close()
                         }
                     }
-                    // Manage personas and Sync have nothing behind them yet (their Settings rows are faint too).
-                    DrawerItem("Manage personas", GoyoIcons.Add, onClick = null)
+                    // Manage areas and Sync have nothing behind them yet (their Settings rows are faint too).
+                    DrawerItem("Manage areas", GoyoIcons.Add, onClick = null)
                     DrawerRule()
                     DrawerItem(
                         "Trash", GoyoIcons.Delete,

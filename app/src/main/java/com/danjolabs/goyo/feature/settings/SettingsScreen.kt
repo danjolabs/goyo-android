@@ -56,9 +56,9 @@ fun SettingsScreen(onBack: () -> Unit, version: String = "v${BuildConfig.VERSION
     BackHandler(onBack = onBack)
     PageScaffold(header = { BackHeader(onBack, title = "Settings") }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            val personas = store.tasks.personas.joinToString(" · ") { if (store.tasks.isDefault(it)) "${it.name} (default)" else it.name }
+            val areas = store.tasks.areas.joinToString(" · ") { if (store.tasks.isDefault(it)) "${it.name} (default)" else it.name }
             SettingsCard("Account", listOf(Setting("Account and devices", NOT_YET)))
-            SettingsCard("Organise", listOf(Setting("Personas", personas)))
+            SettingsCard("Organise", listOf(Setting("Areas", areas)))
             SettingsCard("Appearance", listOf(Setting("Theme and language", "System · English · Sunday")))
             SettingsCard(
                 "Data",

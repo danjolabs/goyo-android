@@ -6,7 +6,7 @@ import com.danjolabs.goyo.data.model.AppointmentGroup
 import com.danjolabs.goyo.data.model.GroupView
 import com.danjolabs.goyo.data.model.GroupVisits
 import com.danjolabs.goyo.data.model.Id
-import com.danjolabs.goyo.data.model.Persona
+import com.danjolabs.goyo.data.model.Area
 import com.danjolabs.goyo.data.model.Positions
 import com.danjolabs.goyo.data.model.sampleId
 import androidx.compose.runtime.getValue
@@ -14,7 +14,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
-import com.danjolabs.goyo.ui.theme.PersonaColor
+import com.danjolabs.goyo.ui.theme.AreaColor
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -48,8 +48,8 @@ class AppointmentStore(private val store: GoyoStore) {
     /** The group's visits split into upcoming and past at the store's now. */
     fun visits(groupId: Id): GroupVisits = GroupVisits.of(items.filter { it.groupId == groupId }, store.now())
 
-    fun addCategory(name: String, personaId: Id): AppointmentCategory =
-        AppointmentCategory(store.nextId(), name, personaId, Positions.after(categories.lastOrNull()?.position))
+    fun addCategory(name: String, areaId: Id): AppointmentCategory =
+        AppointmentCategory(store.nextId(), name, areaId, Positions.after(categories.lastOrNull()?.position))
             .also { categories.add(it) }
 
     /** The position after every group in [categoryId]. */
@@ -61,9 +61,9 @@ class AppointmentStore(private val store: GoyoStore) {
         if (i >= 0 && name.isNotBlank()) categories[i] = categories[i].copy(name = name.trim())
     }
 
-    fun setCategoryPersona(id: Id, personaId: Id) {
+    fun setCategoryArea(id: Id, areaId: Id) {
         val i = categories.indexOfFirst { it.id == id }
-        if (i >= 0) categories[i] = categories[i].copy(personaId = personaId)
+        if (i >= 0) categories[i] = categories[i].copy(areaId = areaId)
     }
 
     /**
@@ -243,15 +243,15 @@ class AppointmentStore(private val store: GoyoStore) {
      * A trimmed set: 병원 (치과, 안과, 피부과) and 미용 (머리 only); the canvas's 검진 and 네일 are left out.
      * 병원's groups have at most one past and one upcoming visit, one group per case: 치과 has a last and a next,
      * 안과 only a last, 피부과 only a next. 머리 keeps its full history, for the group's Timeline view.
-     * Adds the canvas's Health persona (green), which owns 병원; 미용 belongs to Personal. The canvas has no end
+     * Adds the canvas's Health area (green), which owns 병원; 미용 belongs to Personal. The canvas has no end
      * times; the timed visits get plausible ones on their own day (scaling an hour, a first dermatology visit
      * 45 minutes, a cut an hour).
      */
     internal fun seed() {
-        val personas = store.tasks.personas
-        val health = personas.firstOrNull { it.name == "Health" }
-            ?: Persona(sampleId(4), "Health", PersonaColor.Green).also { personas.add(it) }
-        val personal = personas.firstOrNull { it.name == "Personal" } ?: store.tasks.defaultPersona
+        val areas = store.tasks.areas
+        val health = areas.firstOrNull { it.name == "Health" }
+            ?: Area(sampleId(4), "Health", AreaColor.Green).also { areas.add(it) }
+        val personal = areas.firstOrNull { it.name == "Personal" } ?: store.tasks.defaultArea
         val shift = ChronoUnit.DAYS.between(CANVAS_TODAY, store.today())
         fun d(y: Int, m: Int, day: Int): LocalDate = LocalDate.of(y, m, day).plusDays(shift)
 

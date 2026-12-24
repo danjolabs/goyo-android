@@ -6,7 +6,7 @@ import com.danjolabs.goyo.data.model.AppointmentGroup
 import com.danjolabs.goyo.data.model.Ids
 import com.danjolabs.goyo.data.model.InboxItem
 import com.danjolabs.goyo.data.model.Memo
-import com.danjolabs.goyo.data.model.Persona
+import com.danjolabs.goyo.data.model.Area
 import com.danjolabs.goyo.data.model.Positions
 import com.danjolabs.goyo.data.model.Task
 import com.danjolabs.goyo.data.model.UserSettings
@@ -51,7 +51,7 @@ import java.time.format.DateTimeFormatter
 data class GoyoData(
     val version: Int = VERSION,
     val settings: UserSettings = UserSettings(),
-    val personas: List<Persona> = emptyList(),
+    val areas: List<Area> = emptyList(),
     val tasks: List<Task> = emptyList(),
     val memos: List<Memo> = emptyList(),
     val appointmentCategories: List<AppointmentCategory> = emptyList(),
@@ -69,9 +69,10 @@ data class GoyoData(
          *    `order` number or a place in the list.
          * 6: a task's subtasks are `subtaskById` (content) and `layout` (structure, as ids) instead of one `tree`.
          * 7: `groupView` moved out to [DevicePrefs]: it belongs to the device, not the user's data.
-         * 8: the default persona is `settings.defaultPersonaId` ([UserSettings]) instead of a persona's `isDefault`.
+         * 8: the default persona is `settings.defaultPersonaId` instead of a persona's `isDefault`.
+         * 9: personas are areas: `areas`, `areaId` and `settings.defaultAreaId`.
          */
-        const val VERSION = 8
+        const val VERSION = 9
     }
 }
 
@@ -91,7 +92,20 @@ internal object GoyoMigrations {
         if (version < 6) json = subtasksApart(json)
         if (version < 7) json = withVersion(JsonObject(json - "groupView"), 7)
         if (version < 8) json = defaultPersonaToSettings(json)
+        if (version < 9) json = personasToAreas(json)
         return json
+    }
+
+    /** Version 8 → 9: `personas`, `personaId` and `settings.defaultPersonaId` take their new names. */
+    private fun personasToAreas(root: JsonObject): JsonObject {
+        fun renamed(o: JsonObject, from: String, to: String) =
+            JsonObject(o.entries.associate { (k, v) -> (if (k == from) to else k) to v })
+        fun list(key: String): Pair<String, JsonElement>? = (root[key] as? JsonArray)?.let { a ->
+            key to JsonArray(a.map { (it as? JsonObject)?.let { o -> renamed(o, "personaId", "areaId") } ?: it })
+        }
+        val settings = (root["settings"] as? JsonObject)?.let { "settings" to renamed(it, "defaultPersonaId", "defaultAreaId") }
+        val changed = listOfNotNull(list("tasks"), list("appointmentCategories"), settings)
+        return withVersion(renamed(JsonObject(root + changed), "personas", "areas"), 9)
     }
 
     /** Version 7 → 8: the persona marked `isDefault` (else the first) becomes `settings.defaultPersonaId`. */

@@ -6,7 +6,7 @@ import com.danjolabs.goyo.data.model.AppointmentGroup
 import com.danjolabs.goyo.data.model.Task
 import com.danjolabs.goyo.data.model.TaskState
 import com.danjolabs.goyo.feature.appointments.AppointmentFormats
-import com.danjolabs.goyo.ui.theme.PersonaColor
+import com.danjolabs.goyo.ui.theme.AreaColor
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -134,14 +134,14 @@ object OverviewTasks {
 
 /**
  * An appointment as the day column draws it on one day: with its [group] (whose title it shows) and its category's
- * persona [color]; [passed] ones are muted (IA: "passed ones dimmed"). A timed one's block runs from [startMinute]
+ * area [color]; [passed] ones are muted (IA: "passed ones dimmed"). A timed one's block runs from [startMinute]
  * to [endMinute] (minutes from that day's midnight): an appointment running over several days starts at 0 on the
  * days after its first and ends at 24:00 on the days before its last.
  */
 data class DayAppointment(
     val appointment: Appointment,
     val group: AppointmentGroup,
-    val color: PersonaColor,
+    val color: AreaColor,
     val passed: Boolean,
     val startMinute: Int = 0,
     val endMinute: Int = MINUTES_PER_DAY,
@@ -186,7 +186,7 @@ object OverviewAppointments {
     fun on(
         items: List<Appointment>,
         group: (Id) -> AppointmentGroup?,
-        color: (AppointmentGroup) -> PersonaColor,
+        color: (AppointmentGroup) -> AreaColor,
         day: LocalDate,
         now: LocalDateTime,
     ): DayAppointments {
@@ -203,7 +203,7 @@ object OverviewAppointments {
         )
     }
 
-    private fun dayAppointment(a: Appointment, g: AppointmentGroup, color: PersonaColor, day: LocalDate, now: LocalDateTime) =
+    private fun dayAppointment(a: Appointment, g: AppointmentGroup, color: AreaColor, day: LocalDate, now: LocalDateTime) =
         span(a, day).let { (from, to) -> DayAppointment(a, g, color, a.hasPassed(now), from, to) }
 
     /**
@@ -436,27 +436,27 @@ object BlockText {
 }
 
 /**
- * What marks a day in the week strip: the distinct persona [colors] of its appointments and its tasks due, in that
+ * What marks a day in the week strip: the distinct area [colors] of its appointments and its tasks due, in that
  * order (one dot each), and how many [appointments] and [tasks] there are, for a screen reader.
  */
-data class DayMarks(val colors: List<PersonaColor>, val appointments: Int, val tasks: Int)
+data class DayMarks(val colors: List<AreaColor>, val appointments: Int, val tasks: Int)
 
 /** The dots under a day in the week strip. Plain Kotlin, so it is unit tested. */
 object WeekDots {
     /**
-     * The marks of every day with something on it. Every appointment and every task belongs to a persona, so each
-     * dot is a persona colour: first those of the day's appointments ([Appointment.days]: each day it covers;
+     * The marks of every day with something on it. Every appointment and every task belongs to an area, so each
+     * dot is an area colour: first those of the day's appointments ([Appointment.days]: each day it covers;
      * date-only ones first, then by start), then those of its tasks due (timed ones by time, then the rest in the
      * custom order), each colour once. Tasks count when they are open: archived and completed ones are left out (a
      * done task needs no attention). Appointments whose group is gone are left out. No cap: there are at most as many
-     * dots as persona colours.
+     * dots as area colours.
      */
     fun marks(
         appointments: List<Appointment>,
         group: (Id) -> AppointmentGroup?,
-        appointmentColor: (AppointmentGroup) -> PersonaColor,
+        appointmentColor: (AppointmentGroup) -> AreaColor,
         tasks: List<Task>,
-        taskColor: (Task) -> PersonaColor,
+        taskColor: (Task) -> AreaColor,
     ): Map<LocalDate, DayMarks> {
         val appts = appointments
             .mapNotNull { a -> group(a.groupId)?.let { a to it } }

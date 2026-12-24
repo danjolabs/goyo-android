@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.theme.Goyo
-import com.danjolabs.goyo.ui.theme.PersonaColor
+import com.danjolabs.goyo.ui.theme.AreaColor
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -75,7 +75,7 @@ private val dayName = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
  * between come in faded while pulling. Swipe it sideways for the next or previous week (a month when open).
  *
  * Today's number is red; the picked day is filled (red when it is today). Dots under a day ([marks], see
- * [WeekDots.marks]) mark what is on it: one per persona colour of its appointments (spec §5.4), then of its open
+ * [WeekDots.marks]) mark what is on it: one per area colour of its appointments (spec §5.4), then of its open
  * tasks due, each colour once.
  * Days outside the picked day's month are greyed (`.out`); while the month shows, the picked day's week is banded
  * (`.wr.cur`).
@@ -290,7 +290,7 @@ private val DISC_TO_DOTS = 3.dp
  * the gaps first, then shrinks the dots, so every dot still shows.
  */
 @Composable
-private fun DayDots(colors: List<PersonaColor>) {
+private fun DayDots(colors: List<AreaColor>) {
     val c = Goyo.colors
     BoxWithConstraints(Modifier.fillMaxWidth().height(DOT), contentAlignment = Alignment.Center) {
         val n = colors.size
@@ -299,7 +299,7 @@ private fun DayDots(colors: List<PersonaColor>) {
         val dot = minOf(DOT, room / n)
         val gap = if (n > 1) ((room - dot * n) / (n - 1)).coerceIn(0.dp, DOT_GAP) else 0.dp
         Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
-            colors.forEach { color -> Box(Modifier.size(dot).background(c.persona(color), CircleShape)) }
+            colors.forEach { color -> Box(Modifier.size(dot).background(c.area(color), CircleShape)) }
         }
     }
 }

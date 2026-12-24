@@ -51,17 +51,17 @@ class InboxStore(private val store: GoyoStore) {
 
     /** Move to with defaults (handoff §4: the Move to panels aren't designed yet). Returns an undo. */
     /**
-     * Move to → Task, from the Move to form: [title] (prefilled with the item's), [personaId] and [deadline]. The
+     * Move to → Task, from the Move to form: [title] (prefilled with the item's), [areaId] and [deadline]. The
      * item's body becomes the task's note. Returns an undo for the toast.
      */
-    fun moveToTask(id: Id, title: String, personaId: Id, deadline: LocalDate?): () -> Unit = moveOut(id) { item ->
-        val t = store.tasks.add(title, item.body, deadline, personaId)
+    fun moveToTask(id: Id, title: String, areaId: Id, deadline: LocalDate?): () -> Unit = moveOut(id) { item ->
+        val t = store.tasks.add(title, item.body, deadline, areaId)
         return@moveOut { store.tasks.remove(t.id) }
     }
 
     /**
      * Move to → Appointment, from the Move to form: a new group [title] in [categoryId] (or in a new category named
-     * [newCategory], for the default persona), with a first visit on [date] if one was picked, its note [note]
+     * [newCategory], for the default area), with a first visit on [date] if one was picked, its note [note]
      * (prefilled with the item's body). Returns an undo for the toast, which also takes back a new category.
      */
     fun moveToAppointment(
@@ -73,7 +73,7 @@ class InboxStore(private val store: GoyoStore) {
         note: String = "",
     ): () -> Unit = moveOut(id) {
         val appts = store.appointments
-        val made = if (categoryId == null) appts.addCategory(newCategory?.trim().orEmpty().ifEmpty { "Appointments" }, store.tasks.defaultPersona.id) else null
+        val made = if (categoryId == null) appts.addCategory(newCategory?.trim().orEmpty().ifEmpty { "Appointments" }, store.tasks.defaultArea.id) else null
         val group = appts.addGroup(made?.id ?: categoryId!!, title)
         if (date != null) appts.addVisit(group.id, date, note = note)
         return@moveOut {

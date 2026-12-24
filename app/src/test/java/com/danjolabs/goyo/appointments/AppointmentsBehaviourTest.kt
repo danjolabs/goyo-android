@@ -64,14 +64,14 @@ class AppointmentsBehaviourTest {
         rule.onNodeWithText("안과 - BBB 안과").assertExists()
     }
 
-    @Test fun personaFilterShowsOnlyItsCategories() {
+    @Test fun areaFilterShowsOnlyItsCategories() {
         rule.setGoyo(store, toaster = toaster) { AppointmentsScreen() }
         rule.onNodeWithText("Personal").performClick()
-        assertEquals(sampleId(1), store.personaFilter)
+        assertEquals(sampleId(1), store.areaFilter)
         rule.onNodeWithText("머리 - CCC 헤어").assertExists()
         rule.onNodeWithText("치과 - AAA 치과").assertDoesNotExist()
         rule.onNodeWithText("Personal").performClick()
-        assertNull(store.personaFilter)
+        assertNull(store.areaFilter)
         rule.onNodeWithText("치과 - AAA 치과").assertExists()
     }
 
