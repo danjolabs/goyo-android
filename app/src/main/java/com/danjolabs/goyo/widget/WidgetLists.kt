@@ -1,14 +1,14 @@
 package com.danjolabs.goyo.widget
 
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.data.model.Appointment
-import com.danjolabs.goyo.data.model.AppointmentGroup
-import com.danjolabs.goyo.data.model.InboxItem
-import com.danjolabs.goyo.data.model.Memo
-import com.danjolabs.goyo.feature.tasks.SortMode
-import com.danjolabs.goyo.feature.tasks.TaskGroup
-import com.danjolabs.goyo.feature.tasks.TaskLists
-import com.danjolabs.goyo.feature.tasks.TaskTab
+import com.danjolabs.goyo.data.appointments.Appointment
+import com.danjolabs.goyo.data.appointments.AppointmentGroup
+import com.danjolabs.goyo.data.inbox.InboxItem
+import com.danjolabs.goyo.data.memos.Memo
+import com.danjolabs.goyo.feature.tasks.logic.SortMode
+import com.danjolabs.goyo.feature.tasks.logic.TaskGroup
+import com.danjolabs.goyo.feature.tasks.logic.TaskLists
+import com.danjolabs.goyo.feature.tasks.logic.TaskTab
 import java.time.LocalDateTime
 
 /** An upcoming appointment with the group whose title it shows. */

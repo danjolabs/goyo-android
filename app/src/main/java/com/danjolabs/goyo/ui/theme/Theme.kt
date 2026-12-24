@@ -18,12 +18,12 @@ import androidx.compose.ui.unit.dp
 val LocalGoyoColors = staticCompositionLocalOf { LightGoyoColors }
 val LocalGoyoTypography = staticCompositionLocalOf { GoyoTypography() }
 
-/** Spacing, radius and size tokens (tokens.css `--space-*`, `--radius-*`, canvas `--target-min`). */
+/** Spacing, radius and size tokens. */
 object GoyoDimens {
     /** How faint a control is drawn when it has nothing behind it yet (Settings rows, drawer items). */
     const val unavailableAlpha: Float = 0.4f
 
-    /** Smallest tap target (canvas `--target-min`, Android 48 dp). */
+    /** Smallest tap target. */
     val targetMin: Dp = 48.dp
     /** `--radius` (10). Buttons, inputs, toast, icon button shade. */
     val radius: Dp = 10.dp

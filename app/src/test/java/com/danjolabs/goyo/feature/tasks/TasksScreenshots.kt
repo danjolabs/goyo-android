@@ -1,6 +1,5 @@
 package com.danjolabs.goyo.feature.tasks
 
-import com.danjolabs.goyo.data.model.sampleId
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -13,12 +12,14 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.data.model.Area
-import com.danjolabs.goyo.screenshot.PHONE
-import com.danjolabs.goyo.screenshot.PHONE_DARK
-import com.danjolabs.goyo.screenshot.canvasStore
-import com.danjolabs.goyo.screenshot.setGoyo
-import com.danjolabs.goyo.screenshot.shoot
+import com.danjolabs.goyo.data.areas.Area
+import com.danjolabs.goyo.feature.tasks.logic.TaskTab
+import com.danjolabs.goyo.lib.sampleId
+import com.danjolabs.goyo.testing.PHONE
+import com.danjolabs.goyo.testing.PHONE_DARK
+import com.danjolabs.goyo.testing.canvasStore
+import com.danjolabs.goyo.testing.setGoyo
+import com.danjolabs.goyo.testing.shoot
 import com.danjolabs.goyo.ui.components.Toaster
 import com.danjolabs.goyo.ui.theme.AreaColor
 import kotlinx.coroutines.runBlocking
@@ -72,7 +73,7 @@ class TasksScreenshots {
 
     @Test fun stateTabsF_manyAreas() {
         val store = canvasStore().apply {
-            tasks.areas.addAll(
+            areas.items.addAll(
                 listOf(
                     Area(sampleId(4), "Health", AreaColor.Green, moment(), "4"),
                     Area(sampleId(5), "Side project", AreaColor.Purple, moment(), "5"),
@@ -198,4 +199,3 @@ class TasksScreenshots {
         const val PICK = "Pick up the passport"
     }
 }
-

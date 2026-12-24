@@ -5,7 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import com.danjolabs.goyo.data.model.Id
+import com.danjolabs.goyo.lib.Id
 
 /*
  * The navigation contract between the app shell (app/) and the screens (feature/): where you can go, what a
@@ -15,12 +15,12 @@ import com.danjolabs.goyo.data.model.Id
 
 /**
  * The five destinations, in the order the bottom nav shows them: Inbox, Tasks, Today (the centre home button),
- * Appointments, Memos. Appointments was Agenda (design README, "Appointments (was Agenda), mobile").
+ * Appointments, Memos.
  */
 enum class Destination(val label: String) {
     Inbox("Inbox"),
     Tasks("Tasks"),
-    Overview("Today"),
+    Today("Today"),
     Appointments("Appointments"),
     Memos("Memos"),
 }
@@ -117,4 +117,4 @@ class AppNavigator(initial: Destination, private val onChange: (Destination) -> 
     }
 }
 
-val LocalAppNavigator = staticCompositionLocalOf { AppNavigator(Destination.Overview) }
+val LocalAppNavigator = staticCompositionLocalOf { AppNavigator(Destination.Today) }

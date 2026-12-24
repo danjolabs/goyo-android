@@ -4,32 +4,31 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import com.danjolabs.goyo.feature.search.SearchScreen
-import com.danjolabs.goyo.feature.settings.AreasScreen
-import com.danjolabs.goyo.feature.settings.SettingsScreen
-import com.danjolabs.goyo.feature.trash.TrashScreen
-import androidx.compose.runtime.saveable.rememberSaveable
-import com.danjolabs.goyo.app.NavDrawer
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.feature.appointments.AppointmentsScreen
+import com.danjolabs.goyo.feature.areas.AreasScreen
 import com.danjolabs.goyo.feature.inbox.InboxScreen
 import com.danjolabs.goyo.feature.memos.MemosScreen
+import com.danjolabs.goyo.feature.search.SearchScreen
+import com.danjolabs.goyo.feature.settings.SettingsScreen
 import com.danjolabs.goyo.feature.tasks.TasksScreen
-import com.danjolabs.goyo.feature.overview.OverviewScreen
-import androidx.compose.runtime.LaunchedEffect
+import com.danjolabs.goyo.feature.today.TodayScreen
+import com.danjolabs.goyo.feature.trash.TrashScreen
 import com.danjolabs.goyo.navigation.AppNavigator
 import com.danjolabs.goyo.navigation.DeepLink
 import com.danjolabs.goyo.navigation.Destination
@@ -65,14 +64,14 @@ private fun ClockTicks(store: GoyoStore) {
 
 /**
  * The app shell: provides the store, the navigator and the toaster, and shows the current destination.
- * Landing is Today (design README Q13). Back from any other destination returns to Today.
+ * Landing is Today. Back from any other destination returns to Today.
  * Each destination keeps its own saved state while you switch between them, or while Settings or search covers it.
  * The ☰ drawer draws over everything. A [link] from outside the app is followed once, then [onLinkFollowed] clears it.
  */
 @Composable
 fun GoyoApp(
     store: GoyoStore,
-    start: Destination = Destination.Overview,
+    start: Destination = Destination.Today,
     navigator: AppNavigator = rememberSaveable(saver = AppNavigator.saver()) { AppNavigator(start) },
     link: DeepLink? = null,
     onLinkFollowed: () -> Unit = {},
@@ -99,14 +98,14 @@ fun GoyoApp(
                 navigator.trashOpen -> TrashScreen(onBack = { navigator.trashOpen = false })
                 searchFrom != null -> SearchScreen(searchFrom, onClose = { navigator.searchFrom = null })
                 else -> {
-                    BackHandler(enabled = navigator.current != Destination.Overview) { navigator.select(Destination.Overview) }
+                    BackHandler(enabled = navigator.current != Destination.Today) { navigator.select(Destination.Today) }
                     val d = navigator.current
                     states.SaveableStateProvider(d.name) {
                         when (d) {
                             Destination.Inbox -> InboxScreen()
                             Destination.Tasks -> TasksScreen()
                             Destination.Memos -> MemosScreen()
-                            Destination.Overview -> OverviewScreen()
+                            Destination.Today -> TodayScreen()
                             Destination.Appointments -> AppointmentsScreen()
                         }
                     }

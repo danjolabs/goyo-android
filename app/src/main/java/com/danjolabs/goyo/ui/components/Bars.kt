@@ -1,9 +1,7 @@
 package com.danjolabs.goyo.ui.components
 
-import androidx.compose.ui.semantics.heading
-import com.danjolabs.goyo.navigation.Destination
-import com.danjolabs.goyo.navigation.LocalAppNavigator
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -20,9 +19,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.border
-import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,19 +30,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.danjolabs.goyo.navigation.Destination
+import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
-
 
 /**
  * `.mhead`: a top-level screen's top bar. 56 tall: ☰ (opens the drawer), the 22 bold title, and search on the
@@ -141,8 +140,8 @@ fun BackHeader(
 }
 
 /**
- * `.badge-count`: the inbox count on the Inbox icon's top-right corner. Neutral fill, never red
- * (IA §1 principle 4); a 2 px ring in the colour behind it ([ring]).
+ * `.badge-count`: the inbox count on the Inbox icon's top-right corner. Neutral fill, never red,
+ * with a 2 px ring in the colour behind it ([ring]).
  */
 @Composable
 fun CountBadge(count: Int, ring: Color, modifier: Modifier = Modifier) {
@@ -201,7 +200,7 @@ fun BottomNav(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (d == Destination.Overview) {
+                    if (d == Destination.Today) {
                         HomeButton(on)
                     } else {
                         val pillBg = if (on) c.muted else Color.Transparent
@@ -305,7 +304,7 @@ fun SplitButton(
 private fun Destination.icon(): ImageVector = when (this) {
     Destination.Inbox -> GoyoIcons.Inbox
     Destination.Tasks -> GoyoIcons.Tasks
-    Destination.Overview -> GoyoIcons.Today
+    Destination.Today -> GoyoIcons.Today
     Destination.Appointments -> GoyoIcons.Appointments
     Destination.Memos -> GoyoIcons.Memos
 }

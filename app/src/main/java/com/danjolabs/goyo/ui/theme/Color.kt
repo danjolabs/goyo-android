@@ -4,8 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 /*
- * Colours from goyo design/tokens.css (semantic layer) and the canvas-only tokens in web-canvas.html
- * (area colours, --today). Names follow the CSS: `--muted-foreground` is `mutedForeground`.
+ * Names follow the CSS: `--muted-foreground` is `mutedForeground`.
  * Colours are shadcn-neutral stand-ins until the visual identity lands.
  */
 
@@ -50,7 +49,7 @@ data class GoyoColors(
     val ring: Color,
     val ringSoft: Color,
     val overlay: Color,
-    /** Calendar "today" red (canvas `--today`). Calendar only, never for counts. */
+    /** Calendar "today" red. Calendar only, never for counts. */
     val today: Color,
     /** The today red as a fill (the now pill, today selected in the week strip) and the text on it, 4.5:1 or more. */
     val todayFill: Color,

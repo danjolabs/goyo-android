@@ -1,16 +1,20 @@
 package com.danjolabs.goyo.feature.tasks
 
-import com.danjolabs.goyo.data.model.Id
-import com.danjolabs.goyo.data.model.sampleId
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.data.model.Task
+import com.danjolabs.goyo.data.tasks.Task
+import com.danjolabs.goyo.feature.tasks.logic.SortMode
+import com.danjolabs.goyo.feature.tasks.logic.TaskGroup
+import com.danjolabs.goyo.feature.tasks.logic.TaskLists
+import com.danjolabs.goyo.feature.tasks.logic.TaskTab
+import com.danjolabs.goyo.lib.Id
+import com.danjolabs.goyo.lib.sampleId
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
 
 class TaskListsTest {
     private val store = GoyoStore.withSamples(GoyoStore.CanvasClock)

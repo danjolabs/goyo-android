@@ -1,8 +1,5 @@
 package com.danjolabs.goyo.app
 
-import com.danjolabs.goyo.data.model.Area
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -25,8 +22,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -44,18 +43,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.data.LocalGoyoStore
-import com.danjolabs.goyo.ui.components.GoyoIcon
-import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.AreaDot
+import com.danjolabs.goyo.ui.components.GoyoIcon
+import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
 /**
- * The ☰ drawer (`12-mobile-drawer-and-search-a`): over the screen with a scrim, 300 wide, no logo. Areas filter
- * the lists (All, then each area, then Manage areas); then Trash (replacing the canvas's Archived tasks: the
- * Tasks screen has an Archived tab) and Sync (faint until sync exists); Settings
+ * The ☰ drawer: over the screen with a scrim, 300 wide, no logo. Areas filter
+ * the lists (All, then each area, then Manage areas); then Trash and Sync (faint until sync exists); Settings
  * at the foot. Tapping the scrim, an item or Back closes it.
  */
 @Composable
@@ -97,7 +95,7 @@ fun NavDrawer() {
                 ) {
                     DrawerSection("Areas")
                     DrawerItem("All", GoyoIcons.Tasks, on = store.areaFilter == null) { store.areaFilter = null; close() }
-                    store.tasks.areas.forEach { p ->
+                    store.areas.items.forEach { p ->
                         DrawerItem(p.name, leading = { AreaDot(p.color) }, on = store.areaFilter == p.id) {
                             store.areaFilter = p.id
                             close()

@@ -2,8 +2,8 @@ package com.danjolabs.goyo.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -20,8 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,16 +42,16 @@ import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /** An action revealed under a row by a swipe (`.mrow .under`). */
 data class SwipeAction(val label: String, val icon: ImageVector, val destructive: Boolean, val onTrigger: () -> Unit)
 
 /**
- * A row that reveals [startAction] when swiped right (the canvas: Edit, primary fill) and [endAction] when swiped
- * left (Delete, destructive fill). Releasing past 128 dp (the canvas's reveal width) triggers the action;
+ * A row that reveals [startAction] when swiped right and [endAction] when swiped
+ * left (Delete, destructive fill). Releasing past 128 dp triggers the action;
  * otherwise the row springs back. The actions are also exposed as accessibility actions.
  */
 @Composable
@@ -204,7 +204,7 @@ fun CompactRow(
             HGap(12.dp)
             Column(horizontalAlignment = Alignment.End) {
                 if (onMenu != null && picked == null) Box {
-                    // Lays out 22 tall in the grid but takes touches over 48 × 48 (the canvas's negative margins).
+                    // Lays out 22 tall in the grid but takes touches over 48 × 48.
                     Box(
                         Modifier
                             .layout { m, cs ->

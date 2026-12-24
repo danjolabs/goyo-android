@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.settings
 
+import com.danjolabs.goyo.data.samples.addSamples
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,16 +34,14 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.BuildConfig
-import com.danjolabs.goyo.data.GoyoBackup
 import com.danjolabs.goyo.data.GoyoData
 import com.danjolabs.goyo.data.LocalGoyoStore
+import com.danjolabs.goyo.data.backup.GoyoBackup
 import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.ConfirmDialog
-import com.danjolabs.goyo.ui.components.ButtonVariant
-import com.danjolabs.goyo.ui.components.GoyoButton
 import com.danjolabs.goyo.ui.components.GoyoIcon
-import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.Hairline
+import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.PageScaffold
 import com.danjolabs.goyo.ui.components.SectionLabel
 import com.danjolabs.goyo.ui.icons.GoyoIcons
@@ -53,7 +52,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Settings (`12-mobile-drawer-and-search-c`), opened from the drawer's foot: a back screen with no bottom bar.
+ * Settings, opened from the drawer's foot: a back screen with no bottom bar.
  * Sections Account, Organise, Appearance, Data and About. Most rows are placeholders in this prototype, drawn faint
  * ([Setting.unavailable]); Data exports to and imports from a file the user picks, and has Load sample data and
  * Clear all data. All but the export ask first. Trash is in the drawer.
@@ -69,7 +68,7 @@ fun SettingsScreen(onBack: () -> Unit, onAreas: () -> Unit = {}, version: String
     BackHandler(onBack = onBack)
     PageScaffold(header = { BackHeader(onBack, title = "Settings") }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            val areas = store.tasks.areas.joinToString(" · ") { if (store.tasks.isDefault(it)) "${it.name} (default)" else it.name }
+            val areas = store.areas.items.joinToString(" · ") { if (store.areas.isDefault(it)) "${it.name} (default)" else it.name }
             SettingsCard("Account", listOf(Setting("Account and devices", NOT_YET)))
             SettingsCard("Organise", listOf(Setting("Areas", areas, onClick = onAreas)))
             SettingsCard("Appearance", listOf(Setting("Theme and language", "System · English · Sunday")))

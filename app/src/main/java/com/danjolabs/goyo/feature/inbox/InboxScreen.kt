@@ -1,56 +1,59 @@
 package com.danjolabs.goyo.feature.inbox
 
-import com.danjolabs.goyo.R
-import com.danjolabs.goyo.ui.components.EmptyListMessage
-import com.danjolabs.goyo.ui.components.EditDeleteSwipe
-import com.danjolabs.goyo.ui.components.NewItemFab
-import com.danjolabs.goyo.ui.components.FabClearance
-import com.danjolabs.goyo.data.model.Memo
-import com.danjolabs.goyo.ui.components.jsonSaver
-import com.danjolabs.goyo.data.model.Id
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.danjolabs.goyo.data.model.InboxItem
+import com.danjolabs.goyo.R
 import com.danjolabs.goyo.data.LocalGoyoStore
-import com.danjolabs.goyo.data.model.MoveTarget
-import com.danjolabs.goyo.data.indexAfterRemoval
-import com.danjolabs.goyo.feature.memos.MemoEditorScreen
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
+import com.danjolabs.goyo.data.inbox.InboxItem
+import com.danjolabs.goyo.data.inbox.MoveTarget
+import com.danjolabs.goyo.data.inbox.indexAfterRemoval
+import com.danjolabs.goyo.data.memos.Memo
+import com.danjolabs.goyo.feature.inbox.components.MoveToAppointmentDialog
+import com.danjolabs.goyo.feature.inbox.components.MoveToTaskDialog
+import com.danjolabs.goyo.feature.inbox.logic.InboxFormats
+import com.danjolabs.goyo.feature.memos.MemoEditScreen
+import com.danjolabs.goyo.lib.Id
+import com.danjolabs.goyo.navigation.Destination
+import com.danjolabs.goyo.navigation.LocalAppNavigator
+import com.danjolabs.goyo.navigation.OpenRequest
 import com.danjolabs.goyo.ui.Formats
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.CompactRow
-import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.ui.components.DestinationScaffold
+import com.danjolabs.goyo.ui.components.EditDeleteSwipe
+import com.danjolabs.goyo.ui.components.EmptyListMessage
+import com.danjolabs.goyo.ui.components.FabClearance
 import com.danjolabs.goyo.ui.components.GoyoMenu
 import com.danjolabs.goyo.ui.components.GoyoMenuDivider
 import com.danjolabs.goyo.ui.components.GoyoMenuGroup
 import com.danjolabs.goyo.ui.components.GoyoMenuItem
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
-import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.LocalToaster
-import com.danjolabs.goyo.navigation.OpenRequest
+import com.danjolabs.goyo.ui.components.NewItemFab
 import com.danjolabs.goyo.ui.components.PageHeader
 import com.danjolabs.goyo.ui.components.Selection
 import com.danjolabs.goyo.ui.components.SelectionBar
 import com.danjolabs.goyo.ui.components.SelectionHeader
 import com.danjolabs.goyo.ui.components.count
+import com.danjolabs.goyo.ui.components.jsonSaver
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.components.rememberSelection
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import kotlinx.coroutines.launch
 
 /**
- * Inbox (canvas `02-mobile-list-*`, `02-mobile-item-page-*`, `02-mobile-multi-select-*`). Shows the list, the
+ * Inbox. Shows the list, the
  * full-screen item page for [pageId], or the edit screen for [editId]. Back from the page or the edit screen returns
  * to where it came from. [initialPageId] and [initialEditId] open straight on the page or the edit screen
  * (screenshot tests).
@@ -103,7 +106,7 @@ fun InboxScreen(initialPageId: Id? = null, initialEditId: Id? = null) {
     when {
         moving != null && movingTarget == MoveTarget.Memo -> {
             val draft = rememberSaveable(moving.id, saver = jsonSaver(Memo.serializer())) { store.memos.draft(moving.title, moving.body) }
-            MemoEditorScreen(
+            MemoEditScreen(
                 memo = draft,
                 onCancel = ::endMove,
                 onSave = { memo -> moved(MoveTarget.Memo, store.inbox.moveToMemo(moving.id, memo)) },
@@ -117,7 +120,7 @@ fun InboxScreen(initialPageId: Id? = null, initialEditId: Id? = null) {
                 editId = null
             },
         )
-        pageId != null -> InboxItemPage(
+        pageId != null -> InboxItemScreen(
             startId = pageId!!,
             onCurrentChange = { pageId = it },
             onEdit = { editId = it },
@@ -136,11 +139,11 @@ fun InboxScreen(initialPageId: Id? = null, initialEditId: Id? = null) {
 }
 
 /**
- * `02-mobile-list-a…f`: compact rows, ⋮ menu, both swipes, Undo toast and the inline add row. Oldest first, so the
+ * Compact rows, ⋮ menu, both swipes, Undo toast and the inline add row. Oldest first, so the
  * newest items sit right above "+ Add item". The add row follows the last item, and sticks above the nav when the
  * list is longer than the screen ([AddRowList]). The list opens scrolled to the end and follows each new item.
  *
- * Multi-select (`02-mobile-multi-select-*`): long-press a row to pick it; the header becomes "N selected", rows show
+ * Multi-select: long-press a row to pick it; the header becomes "N selected", rows show
  * checkboxes instead of ⋮, swipes and "+ Add item" go away, and the nav gives way to the Delete bar.
  */
 @Composable
@@ -250,7 +253,7 @@ private fun InboxRow(
     }
 }
 
-/** The "Move to" group of the row menu and the item bar's ▾ menu (`rowMenu` on the canvas). */
+/** The "Move to" group of the row menu and the item bar's ▾ menu. */
 @Composable
 internal fun MoveToItems(onMove: (MoveTarget) -> Unit) {
     GoyoMenuGroup("Move to")
