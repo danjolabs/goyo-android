@@ -70,6 +70,7 @@ Use JDK 21 or later; Android Studio's bundled JBR works.
 ./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest            # unit tests
 ./gradlew :app:recordRoborazziDebug         # screenshot tests -> app/build/screenshots/*.png
+./gradlew spotlessApply                     # formats the Kotlin code; spotlessCheck only checks it
 ```
 
 The screenshot tests run on Robolectric at 390 × 844 dp, the canvas phone size. See `testing/Screenshots.kt` in the tests.

@@ -6,4 +6,17 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.room) apply false
     alias(libs.plugins.roborazzi) apply false
+    alias(libs.plugins.spotless)
+}
+
+spotless {
+    val ktlint = libs.versions.ktlint.get()
+    kotlin {
+        target("app/src/**/*.kt")
+        ktlint(ktlint)
+    }
+    kotlinGradle {
+        target("*.gradle.kts", "app/*.gradle.kts")
+        ktlint(ktlint)
+    }
 }
