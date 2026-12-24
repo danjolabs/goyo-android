@@ -1,5 +1,8 @@
 package com.danjolabs.goyo.feature.inbox
 
+import com.danjolabs.goyo.data.model.TASK_DESCRIPTION_MAX_LENGTH
+import com.danjolabs.goyo.data.model.VISIT_NOTE_MAX_LENGTH
+import com.danjolabs.goyo.ui.components.LimitNote
 import com.danjolabs.goyo.data.model.AppointmentCategory
 import com.danjolabs.goyo.data.model.Area
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +61,7 @@ internal fun MoveToTaskDialog(item: InboxItem, onMove: (undo: () -> Unit) -> Uni
     var picking by rememberSaveable { mutableStateOf(false) }
     MoveDialog(
         title = "Move to Tasks",
-        canMove = title.isNotBlank(),
+        canMove = title.isNotBlank() && item.body.length <= TASK_DESCRIPTION_MAX_LENGTH,
         onMove = { onMove(store.inbox.moveToTask(item.id, title.trim(), areaId, deadline)) },
         onDismiss = onDismiss,
     ) {
@@ -72,6 +75,13 @@ internal fun MoveToTaskDialog(item: InboxItem, onMove: (undo: () -> Unit) -> Uni
             "Due", deadline?.let { TaskLists.deadlineChip(it, today) } ?: "No deadline", muted = deadline == null,
             onClear = deadline?.let { { deadline = null } },
         ) { picking = true }
+        if (item.body.length > TASK_DESCRIPTION_MAX_LENGTH) {
+            Text(
+                "The text is %,d characters, and a task holds %,d. Shorten it first, or move it to Memos."
+                    .format(item.body.length, TASK_DESCRIPTION_MAX_LENGTH),
+                style = Goyo.type.caption, color = Goyo.colors.destructive,
+            )
+        }
     }
     if (picking) {
         DeadlineDialog(deadline ?: today, { deadline = it; picking = false }, { picking = false })
@@ -99,7 +109,8 @@ internal fun MoveToAppointmentDialog(item: InboxItem, onMove: (undo: () -> Unit)
     val needsCategory = appts.categories.isEmpty()
     MoveDialog(
         title = "Move to Appointments",
-        canMove = title.isNotBlank() && (if (needsCategory) newCategory.isNotBlank() else categoryId != null),
+        canMove = title.isNotBlank() && (if (needsCategory) newCategory.isNotBlank() else categoryId != null) &&
+            (date == null || note.trim().length <= VISIT_NOTE_MAX_LENGTH),
         onMove = {
             onMove(
                 store.inbox.moveToAppointment(
@@ -125,7 +136,8 @@ internal fun MoveToAppointmentDialog(item: InboxItem, onMove: (undo: () -> Unit)
             onClear = date?.let { { date = null } },
         ) { picking = true }
         if (date != null) {
-            GoyoTextField(note, { note = it }, Modifier.fillMaxWidth(), placeholder = "Note", singleLine = false)
+            GoyoTextField(note, { note = it }, Modifier.fillMaxWidth(), placeholder = "Note", singleLine = false, maxLength = VISIT_NOTE_MAX_LENGTH)
+            LimitNote(note.length, VISIT_NOTE_MAX_LENGTH)
         } else if (item.body.isNotBlank()) {
             Text("Pick a visit date to keep the note with it.", style = Goyo.type.rowMeta, color = Goyo.colors.mutedForeground)
         }

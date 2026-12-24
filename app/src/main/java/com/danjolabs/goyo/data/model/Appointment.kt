@@ -24,6 +24,8 @@ data class AppointmentCategory(
     val areaId: Id,
     /** Place in the custom order ([Positions]). */
     val position: String = Positions.FIRST,
+    /** When it was made; null when that was before it was kept. */
+    val createdAt: ZonedDateTime? = null,
     /** When it was put in the trash; null while it is live ([trashWithUndo]). */
     val deletedAt: ZonedDateTime? = null,
 )
@@ -39,6 +41,8 @@ data class AppointmentGroup(
     val categoryId: Id?,
     /** Place among its category's groups ([Positions]). */
     val position: String = Positions.FIRST,
+    /** When it was made; null when that was before it was kept. */
+    val createdAt: ZonedDateTime? = null,
     /** When it was put in the trash; null while it is live ([trashWithUndo]). */
     val deletedAt: ZonedDateTime? = null,
 )
@@ -65,6 +69,8 @@ data class Appointment(
      * the wall-clock values as they are; converting between zones comes with sync.
      */
     val zone: String? = null,
+    /** When it was made; null when that was before it was kept. */
+    val createdAt: ZonedDateTime? = null,
     /** When it was put in the trash; null while it is live ([trashWithUndo]). */
     val deletedAt: ZonedDateTime? = null,
 ) {

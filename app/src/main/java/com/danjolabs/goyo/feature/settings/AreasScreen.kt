@@ -39,7 +39,7 @@ import androidx.compose.ui.zIndex
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.model.Area
 import com.danjolabs.goyo.data.model.Id
-import com.danjolabs.goyo.data.model.TITLE_MAX_LENGTH
+import com.danjolabs.goyo.data.model.AREA_NAME_MAX_LENGTH
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.AreaDot
 import com.danjolabs.goyo.ui.components.BackHeader
@@ -78,7 +78,7 @@ fun AreasScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val drag = remember(listState) { ListDrag(listState) }
-    val adding = rememberInlineAddState { tasks.addArea(it.take(TITLE_MAX_LENGTH)) }
+    val adding = rememberInlineAddState(AREA_NAME_MAX_LENGTH) { tasks.addArea(it) }
     var menuFor by remember { mutableStateOf<Id?>(null) }
     var editing by rememberSaveable { mutableStateOf<Id?>(null) }
     var deleting by rememberSaveable { mutableStateOf<Id?>(null) }
@@ -214,7 +214,7 @@ private fun EditAreaDialog(area: Area, onSave: (String, AreaColor) -> Unit, onDi
         title = { Text("Edit area", style = Goyo.type.backTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                GoyoTextField(name, { name = it }, Modifier.fillMaxWidth(), placeholder = "Name", maxLength = TITLE_MAX_LENGTH)
+                GoyoTextField(name, { name = it }, Modifier.fillMaxWidth(), placeholder = "Name", maxLength = AREA_NAME_MAX_LENGTH)
                 ColorPicker(code, { code = it })
             }
         },

@@ -211,7 +211,7 @@ class GoyoStore(val clock: Clock = DeviceClock) {
         val s = withSamples(clock)
         val areaIds = s.tasks.areas.associate { p ->
             val existing = tasks.areas.firstOrNull { it.name == p.name }
-            p.id to (existing?.id ?: nextId().also { id -> tasks.areas.add(p.copy(id = id)) })
+            p.id to (existing?.id ?: nextId().also { id -> tasks.areas.add(p.copy(id = id, createdAt = moment())) })
         }
         tasks.ensureDefaultArea()
         val categoryIds = s.appointments.categories.associate { c ->
@@ -220,7 +220,7 @@ class GoyoStore(val clock: Clock = DeviceClock) {
         val groupIds = s.appointments.groups.associate { g ->
             g.id to appointments.addGroup(g.categoryId?.let(categoryIds::getValue), g.title).id
         }
-        s.appointments.items.forEach { a -> appointments.items.add(a.copy(id = nextId(), groupId = groupIds.getValue(a.groupId))) }
+        s.appointments.items.forEach { a -> appointments.items.add(a.copy(id = nextId(), groupId = groupIds.getValue(a.groupId), createdAt = moment())) }
         var position = (tasks.items + tasks.trash).maxOfOrNull { it.position }
         s.tasks.items.sortedBy { it.position }.forEach { t ->
             position = Positions.after(position)
@@ -229,12 +229,12 @@ class GoyoStore(val clock: Clock = DeviceClock) {
                     id = nextId(),
                     areaId = areaIds.getValue(t.areaId),
                     position = position!!,
-                ).withTree(t.tree.map { g -> g.map { it.copy(id = nextId()) } }),
+                ).withTree(t.tree.map { g -> g.map { it.copy(id = nextId(), createdAt = moment()) } }),
             )
         }
         s.memos.items.forEach { m ->
             val part = if (m.pinned) memos.pinned else memos.others
-            memos.items.add(m.copy(id = nextId(), position = Positions.after(part.lastOrNull()?.position)))
+            memos.items.add(m.copy(id = nextId(), createdAt = moment(), position = Positions.after(part.lastOrNull()?.position)))
             memos.sort()
         }
         // The inbox is oldest first, so the samples go in by capture time rather than at the end.

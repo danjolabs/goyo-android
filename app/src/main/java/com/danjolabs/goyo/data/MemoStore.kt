@@ -34,7 +34,7 @@ class MemoStore(private val store: GoyoStore) {
     /** A memo made from [title] and [body] (parsed once, spec §6.7) that isn't in the list yet: Move to's editor. */
     fun draft(title: String, body: String): Memo {
         val parsed = MemoParser.parse(body)
-        return Memo(store.nextId(), title, parsed.fields, parsed.description, lastUsed = store.moment())
+        return Memo(store.nextId(), title, parsed.fields, parsed.description, lastUsed = store.moment(), createdAt = store.moment())
     }
 
     /** Adds [memo] at the end of its part (pinned or not). */

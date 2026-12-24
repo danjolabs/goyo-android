@@ -72,8 +72,10 @@ data class GoyoData(
          * 8: the default persona is `settings.defaultPersonaId` instead of a persona's `isDefault`.
          * 9: personas are areas: `areas`, `areaId` and `settings.defaultAreaId`.
          * 10: an area's `color` is a code ("#2563eb") instead of one of five names.
+         * 11: areas, subtasks, memos and appointment rows have `createdAt`, and subtasks `doneAt`. Older rows have
+         *     none, as nothing says when it was.
          */
-        const val VERSION = 10
+        const val VERSION = 11
     }
 }
 
@@ -95,6 +97,7 @@ internal object GoyoMigrations {
         if (version < 8) json = defaultPersonaToSettings(json)
         if (version < 9) json = personasToAreas(json)
         if (version < 10) json = colorsToCodes(json)
+        if (version < 11) json = withVersion(json, 11)
         return json
     }
 

@@ -68,12 +68,16 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.danjolabs.goyo.data.model.MEMO_TEXT_MAX_LENGTH
 import com.danjolabs.goyo.data.model.Memo
+import com.danjolabs.goyo.data.model.TITLE_MAX_LENGTH
+import com.danjolabs.goyo.data.model.limitEdit
 import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.GoyoTextField
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.components.KeyboardBar
+import com.danjolabs.goyo.ui.components.LimitNote
 import com.danjolabs.goyo.ui.components.PageScaffold
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
@@ -124,17 +128,19 @@ internal fun MemoEditorScreen(
                     state.title, { state.title = it },
                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp),
                     placeholder = "Title",
-                    maxLength = com.danjolabs.goyo.data.model.TITLE_MAX_LENGTH,
+                    maxLength = TITLE_MAX_LENGTH,
                     textStyle = Goyo.type.detailTitle.copy(fontSize = 19.sp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )
                 FieldsCard(state)
+                LimitNote(state.fieldsLength, MEMO_TEXT_MAX_LENGTH, Modifier.padding(horizontal = 16.dp))
                 val min = with(density) { (viewport - descTop.toDp() - 12.dp) }.coerceAtLeast(96.dp)
                 DescriptionEditor(
                     state,
                     Modifier.heightIn(min = min).onGloballyPositioned { descTop = it.positionInParent().y },
                 )
+                LimitNote(state.description.text.length, MEMO_TEXT_MAX_LENGTH, Modifier.padding(horizontal = 16.dp))
             }
         }
     }
@@ -370,12 +376,12 @@ private fun FieldRow(state: MemoEditorState, f: EditField, sub: Boolean, modifie
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PlainField(
-            f.label, { f.label = it },
+            f.label, { f.label = limitEdit(f.label, it, minOf(TITLE_MAX_LENGTH, state.fieldRoom(f.label))) },
             Modifier.width(if (sub) 82.dp else 96.dp).padding(end = 8.dp).focusFor(state, f.key),
             MemoType.fieldKey.copy(color = c.mutedForeground), "Label",
         )
         PlainField(
-            f.value, { f.value = it },
+            f.value, { f.value = limitEdit(f.value, it, state.fieldRoom(f.value)) },
             Modifier.weight(1f),
             Goyo.type.label.copy(color = c.foreground), "Value",
         )
@@ -400,7 +406,7 @@ private fun GroupRow(state: MemoEditorState, g: EditEntry.Group, modifier: Modif
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PlainField(
-            g.name, { g.name = it },
+            g.name, { g.name = limitEdit(g.name, it, minOf(TITLE_MAX_LENGTH, state.fieldRoom(g.name))) },
             Modifier.weight(1f).focusFor(state, g.key) { focused = it },
             if (focused) Goyo.type.label.copy(color = c.foreground) else MemoType.group.copy(color = c.mutedForeground),
             "Group name",

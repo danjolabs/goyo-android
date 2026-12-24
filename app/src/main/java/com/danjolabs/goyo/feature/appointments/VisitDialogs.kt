@@ -1,5 +1,7 @@
 package com.danjolabs.goyo.feature.appointments
 
+import com.danjolabs.goyo.data.model.VISIT_NOTE_MAX_LENGTH
+import com.danjolabs.goyo.ui.components.LimitNote
 import com.danjolabs.goyo.data.model.AppointmentCategory
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.danjolabs.goyo.data.model.Id
@@ -198,9 +200,10 @@ internal fun VisitDialog(
                 Spacer(Modifier.padding(top = 4.dp))
                 GoyoTextField(
                     note, { note = it }, Modifier.fillMaxWidth().heightIn(min = 88.dp),
-                    placeholder = "Note", singleLine = false,
+                    placeholder = "Note", singleLine = false, maxLength = VISIT_NOTE_MAX_LENGTH,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )
+                LimitNote(note.length, VISIT_NOTE_MAX_LENGTH)
             }
         },
         confirmButton = {

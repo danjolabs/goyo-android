@@ -51,7 +51,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.danjolabs.goyo.data.model.TITLE_MAX_LENGTH
+import com.danjolabs.goyo.data.model.limitEdit
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import com.danjolabs.goyo.ui.theme.AreaColor
@@ -250,7 +250,7 @@ fun GoyoTextField(
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
     /** Draw the box over the field's full height (the edit screen's body), with text from the top. */
     fillHeight: Boolean = false,
-    /** Longer input is cut to this many characters (titles: [TITLE_MAX_LENGTH]). */
+    /** What is typed or pasted past this many characters is cut ([limitEdit]). */
     maxLength: Int? = null,
 ) {
     val c = Goyo.colors
@@ -259,7 +259,7 @@ fun GoyoTextField(
     val focused by interaction.collectIsFocusedAsState()
     BasicTextField(
         value = value,
-        onValueChange = { onValueChange(if (maxLength != null) it.take(maxLength) else it) },
+        onValueChange = { onValueChange(if (maxLength != null) limitEdit(value, it, maxLength) else it) },
         modifier = modifier,
         interactionSource = interaction,
         textStyle = textStyle.copy(color = c.foreground),
@@ -281,6 +281,14 @@ fun GoyoTextField(
             }
         },
     )
+}
+
+/** Under a long text's input: says why typing stopped, or how much too long the text already was. Else nothing. */
+@Composable
+fun LimitNote(length: Int, max: Int, modifier: Modifier = Modifier) {
+    if (length < max) return
+    val text = if (length == max) "That's the most that fits: %,d characters".format(max) else "%,d characters, and %,d fit".format(length, max)
+    Text(text, modifier, style = Goyo.type.caption, color = if (length > max) Goyo.colors.destructive else Goyo.colors.mutedForeground)
 }
 
 /** A flexible gap, for rows. */

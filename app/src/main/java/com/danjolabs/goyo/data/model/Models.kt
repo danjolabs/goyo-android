@@ -7,9 +7,6 @@ import kotlinx.serialization.UseSerializers
 import com.danjolabs.goyo.ui.theme.AreaColor
 import java.time.ZonedDateTime
 
-/** Titles are 1–255 characters (functional spec §1, Text). Inputs cut longer text. */
-const val TITLE_MAX_LENGTH = 255
-
 /*
  * The prototype's model, after quite-task-tracker/docs/concept.md and goyo-spec spec/functional-spec.md.
  * Everything lives in memory (GoyoStore) and is saved to one JSON file (GoyoPersistence). There is no sync.
@@ -39,4 +36,6 @@ data class Area(
     val id: Id,
     val name: String,
     val color: AreaColor,
+    /** When it was made; null when that was before it was kept. */
+    val createdAt: ZonedDateTime? = null,
 )

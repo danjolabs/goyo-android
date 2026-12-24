@@ -7,10 +7,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import com.danjolabs.goyo.data.model.MEMO_TEXT_MAX_LENGTH
 import com.danjolabs.goyo.data.model.Memo
 import com.danjolabs.goyo.data.model.MemoField
 import com.danjolabs.goyo.data.model.MemoParser
 import com.danjolabs.goyo.data.model.MemoText
+import com.danjolabs.goyo.data.model.limitEdit
 import java.util.concurrent.atomic.AtomicLong
 
 private val keys = AtomicLong()
@@ -206,8 +208,27 @@ class MemoEditorState(memo: Memo, draft: Memo = memo) {
      */
     fun onDescriptionChange(value: TextFieldValue) {
         val old = description
-        description = enterOnCheck(old, value) ?: value
+        description = enterOnCheck(old, value) ?: limited(old, value)
     }
+
+    private fun limited(old: TextFieldValue, new: TextFieldValue): TextFieldValue {
+        val text = limitEdit(old.text, new.text, MEMO_TEXT_MAX_LENGTH)
+        if (text.length == new.text.length) return new
+        // The cut is just before the caret, which goes back by as much.
+        return TextFieldValue(text, TextRange((new.selection.end - (new.text.length - text.length)).coerceIn(0, text.length)))
+    }
+
+    /** The fields' text together, which has one limit ([MEMO_TEXT_MAX_LENGTH]). */
+    val fieldsLength: Int
+        get() = entries.sumOf { e ->
+            when (e) {
+                is EditEntry.Single -> e.field.label.length + e.field.value.length
+                is EditEntry.Group -> e.name.length + e.fields.sumOf { it.label.length + it.value.length }
+            }
+        }
+
+    /** How long [text], one of the fields' texts, can get with the others as they are. */
+    fun fieldRoom(text: String): Int = (MEMO_TEXT_MAX_LENGTH - (fieldsLength - text.length)).coerceAtLeast(0)
 
     private fun enterOnCheck(old: TextFieldValue, new: TextFieldValue): TextFieldValue? {
         val at = old.selection.start

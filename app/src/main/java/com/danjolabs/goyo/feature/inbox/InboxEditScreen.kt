@@ -1,5 +1,6 @@
 package com.danjolabs.goyo.feature.inbox
 
+import com.danjolabs.goyo.data.model.INBOX_BODY_MAX_LENGTH
 import com.danjolabs.goyo.ui.components.DiscardChangesDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -62,7 +63,7 @@ internal fun InboxEditScreen(item: InboxItem, onDone: (InboxItem?) -> Unit) {
     ) {
         TitleBodyEditor(
             title = title, onTitleChange = { title = it },
-            body = body, onBodyChange = { body = it },
+            body = body, onBodyChange = { body = it }, bodyMaxLength = INBOX_BODY_MAX_LENGTH,
             modifier = Modifier.weight(1f),
             titleFocus = titleFocus,
         )

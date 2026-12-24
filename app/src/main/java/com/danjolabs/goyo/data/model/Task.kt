@@ -115,4 +115,8 @@ data class Subtask(
     val title: String,
     val done: Boolean = false,
     val durationMinutes: Int? = null,
+    /** When it was done; null while it isn't, or when that was before it was kept. */
+    val doneAt: ZonedDateTime? = null,
+    /** When it was made; null when that was before it was kept. */
+    val createdAt: ZonedDateTime? = null,
 )
