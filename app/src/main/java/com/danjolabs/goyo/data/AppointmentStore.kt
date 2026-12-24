@@ -121,27 +121,6 @@ class AppointmentStore(private val store: GoyoStore) {
         sort()
     }
 
-    /**
-     * Gives the item [id] of [part] (a run of this list, in order) a position at [targetId]'s index among the rest.
-     * When its new neighbours share a position, the whole part gets fresh positions instead.
-     */
-    private fun <T> SnapshotStateList<T>.moveTo(
-        part: List<T>,
-        id: Id,
-        targetId: Id,
-        idOf: (T) -> Id,
-        positionOf: (T) -> String,
-        withPosition: (T, String) -> T,
-    ) {
-        val from = part.indexOfFirst { idOf(it) == id }
-        val to = part.indexOfFirst { idOf(it) == targetId }
-        if (from < 0 || to < 0 || from == to) return
-        val others = part.filterIndexed { i, _ -> i != from }
-        val fresh = Positions.at(others.map(positionOf), to)?.let { mapOf(id to it) }
-            ?: others.toMutableList().apply { add(to, part[from]) }.map(idOf).zip(Positions.sequence(part.size)).toMap()
-        for (i in indices) fresh[idOf(this[i])]?.let { this[i] = withPosition(this[i], it) }
-    }
-
     /** Keeps [categories] and [groups] in position order (groups by category, then position). */
     internal fun sort() {
         val cats = categories.sortedBy { it.position }
@@ -168,12 +147,15 @@ class AppointmentStore(private val store: GoyoStore) {
         time: LocalTime? = null,
         note: String = "",
         end: LocalDateTime? = null,
-    ): Appointment = Appointment(store.nextId(), groupId, date, time, note, end, zone = store.clock.zone.id, createdAt = store.moment()).withValidEnd().also { items.add(it) }
+    ): Appointment = Appointment(store.nextId(), groupId, date, time, note, end, createdAt = store.moment()).checked().also { items.add(it) }
+
+    /** Without an invalid end, and with a zone only when there is a time for it. */
+    private fun Appointment.checked() = withValidEnd().copy(zone = if (time == null) null else zone ?: store.clock.zone.id)
 
     /** Saves [a] over the visit with its id; an invalid end is dropped, as in [addVisit]. */
     fun updateVisit(a: Appointment) {
         val i = items.indexOfFirst { it.id == a.id }
-        if (i >= 0) items[i] = a.withValidEnd()
+        if (i >= 0) items[i] = a.checked()
     }
 
     /** Moves the appointment to the trash and returns the undo. */
@@ -254,31 +236,32 @@ class AppointmentStore(private val store: GoyoStore) {
      * 45 minutes, a cut an hour).
      */
     internal fun seed() {
+        val now = store.moment()
         val areas = store.tasks.areas
         val health = areas.firstOrNull { it.name == "Health" }
-            ?: Area(sampleId(4), "Health", AreaColor.Green).also { areas.add(it) }
+            ?: Area(sampleId(4), "Health", AreaColor.Green, now, Positions.after(areas.lastOrNull()?.position)).also { areas.add(it) }
         val personal = areas.firstOrNull { it.name == "Personal" } ?: store.tasks.defaultArea
         val shift = ChronoUnit.DAYS.between(CANVAS_TODAY, store.today())
         fun d(y: Int, m: Int, day: Int): LocalDate = LocalDate.of(y, m, day).plusDays(shift)
 
         categories.addAll(
             listOf(
-                AppointmentCategory(sampleId(301), "병원", health.id, "1"),
-                AppointmentCategory(sampleId(303), "미용", personal.id, "2"),
+                AppointmentCategory(sampleId(301), "병원", health.id, "1", now),
+                AppointmentCategory(sampleId(303), "미용", personal.id, "2", now),
             ),
         )
         groups.addAll(
             listOf(
-                AppointmentGroup(sampleId(311), "치과 - AAA 치과", sampleId(301), "1"),
-                AppointmentGroup(sampleId(312), "안과 - BBB 안과", sampleId(301), "2"),
-                AppointmentGroup(sampleId(313), "피부과 - DDD 피부과", sampleId(301), "3"),
-                AppointmentGroup(sampleId(315), "머리 - CCC 헤어", sampleId(303), "1"),
+                AppointmentGroup(sampleId(311), "치과 - AAA 치과", sampleId(301), "1", now),
+                AppointmentGroup(sampleId(312), "안과 - BBB 안과", sampleId(301), "2", now),
+                AppointmentGroup(sampleId(313), "피부과 - DDD 피부과", sampleId(301), "3", now),
+                AppointmentGroup(sampleId(315), "머리 - CCC 헤어", sampleId(303), "1", now),
             ),
         )
         sort()
         var id = 330L
         fun a(group: Int, date: LocalDate, note: String, time: LocalTime? = null, end: LocalTime? = null) =
-            Appointment(sampleId(++id), sampleId(group), date, time, note, end?.let(date::atTime), zone = store.clock.zone.id)
+            Appointment(sampleId(++id), sampleId(group), date, time, note, end?.let(date::atTime), createdAt = now).checked()
         items.addAll(
             listOf(
                 a(311, d(2026, 11, 12), "Filling, lower left"),

@@ -2,10 +2,8 @@
 
 package com.danjolabs.goyo.data.model
 
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-import kotlinx.serialization.json.JsonNames
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.LocalTime
@@ -23,14 +21,12 @@ import java.time.LocalTime
  * depth two, as ids: each entry is one subtask (a list of one) or a sequence of 2+ subtasks whose members happen in
  * order. Order is position. [tree] puts the two together.
  */
-@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Task(
     val id: Id,
     val title: String,
-    /** Plain text under the title. Files written before it was renamed call it `note`. */
-    @JsonNames("note")
-    val description: String = "",
+    /** Plain text under the title. */
+    val note: String = "",
     val areaId: Id,
     /** End of this day is the commitment. Null = no deadline. */
     val deadline: LocalDate? = null,
@@ -41,22 +37,23 @@ data class Task(
     val dueTime: LocalTime? = null,
     /**
      * The time zone [deadline] and [dueTime] are in (an IANA id such as "Asia/Seoul"), set to the device's zone
-     * when the task is made. Null would mean floating: the same wall-clock time in whatever zone the device is in.
-     * The app shows the wall-clock values as they are; converting between zones comes with sync.
+     * when the deadline was first set. Null without a deadline. The app shows the wall-clock values as they are.
      */
-    val zone: String? = null,
+    val deadlineZone: String? = null,
     val completedAt: ZonedDateTime? = null,
     /** When it was archived. Null = not archived. Never set together with [completedAt]. */
     val archivedAt: ZonedDateTime? = null,
     val createdAt: ZonedDateTime,
     /** Place in the custom order ([Positions]): a fractional index, so a move rewrites only this row. */
     val position: String = Positions.FIRST,
-    /** Each subtask's content, by id. */
+    /** Each subtask's content, by id, deleted ones too. */
     val subtaskById: Map<Id, Subtask> = emptyMap(),
     /** The structure, as subtask ids ([tree]). */
     val layout: List<List<Id>> = emptyList(),
     /** When it was put in the trash; null while it is live ([trashWithUndo]). */
     val deletedAt: ZonedDateTime? = null,
+    /** The row this one is a copy of, when two devices changed the same text and both versions were kept. */
+    val conflictOf: Id? = null,
 ) {
     val archived: Boolean get() = archivedAt != null
 
@@ -66,9 +63,11 @@ data class Task(
      */
     val tree: List<List<Subtask>>
         get() {
+            // Those deleted with the task share its moment and are still part of it.
+            val shown = subtaskById.filterValues { it.deletedAt == null || it.deletedAt == deletedAt }
             val seen = HashSet<Id>()
-            val placed = layout.map { g -> g.mapNotNull { id -> subtaskById[id]?.takeIf { seen.add(id) } } }.filter { it.isNotEmpty() }
-            return placed + subtaskById.values.filter { it.id !in seen }.map { listOf(it) }
+            val placed = layout.map { g -> g.mapNotNull { id -> shown[id]?.takeIf { seen.add(id) } } }.filter { it.isNotEmpty() }
+            return placed + shown.values.filter { it.id !in seen }.map { listOf(it) }
         }
 
     /** Every subtask in tree order. */
@@ -86,6 +85,14 @@ data class Task(
         deadline < today -> TaskState.Backlog
         else -> TaskState.Due
     }
+
+    /** The task deleted at [at] with its subtasks, or, when null, restored with those that were deleted with it. */
+    fun withDeletedAt(at: ZonedDateTime?): Task = copy(
+        deletedAt = at,
+        subtaskById = subtaskById.mapValues { (_, s) ->
+            if (s.deletedAt == if (at == null) deletedAt else null) s.copy(deletedAt = at) else s
+        },
+    )
 
     /** A new structure (ids of this task's subtasks, from `Sequences` in feature/tasks). Unknown ids are dropped. */
     fun withLayout(layout: List<List<Id>>): Task =
@@ -113,10 +120,14 @@ enum class TaskState { Open, Due, Backlog, Done, Archive }
 data class Subtask(
     val id: Id,
     val title: String,
-    val done: Boolean = false,
-    val durationMinutes: Int? = null,
-    /** When it was done; null while it isn't, or when that was before it was kept. */
+    val createdAt: ZonedDateTime,
+    /** When it was done; null while it isn't. */
     val doneAt: ZonedDateTime? = null,
-    /** When it was made; null when that was before it was kept. */
-    val createdAt: ZonedDateTime? = null,
-)
+    val durationMinutes: Int? = null,
+    /** When it was deleted, by itself or with its task; null while it is live. */
+    val deletedAt: ZonedDateTime? = null,
+    /** The row this one is a copy of, when two devices changed the same text and both versions were kept. */
+    val conflictOf: Id? = null,
+) {
+    val done: Boolean get() = doneAt != null
+}

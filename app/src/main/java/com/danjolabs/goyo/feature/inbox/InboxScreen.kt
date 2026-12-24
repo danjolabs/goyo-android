@@ -21,7 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.danjolabs.goyo.data.model.InboxItem
 import com.danjolabs.goyo.data.LocalGoyoStore
-import com.danjolabs.goyo.data.MoveTarget
+import com.danjolabs.goyo.data.model.MoveTarget
 import com.danjolabs.goyo.data.indexAfterRemoval
 import com.danjolabs.goyo.feature.memos.MemoEditorScreen
 import androidx.compose.runtime.mutableIntStateOf
@@ -232,7 +232,7 @@ private fun InboxRow(
         CompactRow(
             title = item.title,
             body = InboxFormats.firstLine(item.body),
-            time = Formats.listTime(item.capturedAt.toLocalDateTime(), store.now()),
+            time = Formats.listTime(item.createdAt.toLocalDateTime(), store.now()),
             onClick = onOpen,
             onMenu = { onMenu(true) },
             menuOpen = menuOpen,

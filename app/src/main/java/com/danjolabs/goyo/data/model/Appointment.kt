@@ -27,8 +27,7 @@ data class AppointmentCategory(
     val areaId: Id,
     /** Place in the custom order ([Positions]). */
     val position: String = Positions.FIRST,
-    /** When it was made; null when that was before it was kept. */
-    val createdAt: ZonedDateTime? = null,
+    val createdAt: ZonedDateTime,
     /** When it was put in the trash; null while it is live ([trashWithUndo]). */
     val deletedAt: ZonedDateTime? = null,
 )
@@ -45,19 +44,19 @@ data class AppointmentGroup(
     val categoryId: Id?,
     /** Place among its category's groups ([Positions]). */
     val position: String = Positions.FIRST,
-    /** When it was made; null when that was before it was kept. */
-    val createdAt: ZonedDateTime? = null,
+    val createdAt: ZonedDateTime,
     /** When it was put in the trash; null while it is live ([trashWithUndo]). */
     val deletedAt: ZonedDateTime? = null,
+    /** The row this one is a copy of, when two devices changed the same text and both versions were kept. */
+    val conflictOf: Id? = null,
 )
 
 /**
  * One appointment: a wall-clock date with an optional time and a note (spec §5.1). It never repeats and is never
- * completed: it happens or passes ([hasPassed]). A timed one may also have an [end], a date and time after its
+ * completed: it happens or passes ([hasPassed]). A timed one may also have an end ([endAt]), a date and time after its
  * [start], on the same day or a later one (an overnight or multi-day appointment); the spec gives appointments no
- * duration, so this is an addition of the prototype. [end] means nothing without [time] (the store drops it, see
- * [withValidEnd]). Files saved before ends existed load with none; files that saved an end time on the same day
- * (`endTime`, version 1) are migrated to [end] on load ([GoyoMigrations]).
+ * duration, so this is an addition of the prototype. An end means nothing without [time] (the store drops it, see
+ * [withValidEnd]).
  */
 @Entity(tableName = "appointments")
 @Serializable
@@ -67,35 +66,38 @@ data class Appointment(
     val date: LocalDate,
     val time: LocalTime? = null,
     val note: String = "",
-    val end: LocalDateTime? = null,
+    val endAt: LocalDateTime? = null,
     /**
-     * The time zone [date], [time] and [end] are in (an IANA id such as "Asia/Seoul"), set to the device's zone
-     * when the visit is added: a 15:00 visit in Seoul stays 15:00 Seoul time. Null would mean floating. The app shows
-     * the wall-clock values as they are; converting between zones comes with sync.
+     * The time zone [time] and [endAt] are in (an IANA id such as "Asia/Seoul"), the device's when the time was first
+     * set: a 15:00 visit in Seoul stays 15:00 Seoul time. Null without a time. The app shows the wall-clock values as
+     * they are.
      */
     val zone: String? = null,
-    /** When it was made; null when that was before it was kept. */
-    val createdAt: ZonedDateTime? = null,
+    val createdAt: ZonedDateTime,
     /** When it was put in the trash; null while it is live ([trashWithUndo]). */
     val deletedAt: ZonedDateTime? = null,
+    /** Minutes before the start to remind at. */
+    val remindBefore: Int? = null,
+    /** The row this one is a copy of, when two devices changed the same text and both versions were kept. */
+    val conflictOf: Id? = null,
 ) {
     /** When a timed appointment starts; null for a date-only one. */
     val start: LocalDateTime? get() = time?.let(date::atTime)
 
     /**
      * Spec §5.2: a date-only appointment passes at the end of its day; a timed one at its time. The spec has no
-     * duration; here a timed one with an [end] passes at its end instead, as it is still going on until then.
+     * duration; here a timed one with an end passes at its end instead, as it is still going on until then.
      */
     fun hasPassed(now: LocalDateTime): Boolean {
         val start = start ?: return date < now.toLocalDate()
         return !(validEnd ?: start).isAfter(now)
     }
 
-    /** [end] when it is valid ([isValidEnd]), else null. */
-    val validEnd: LocalDateTime? get() = end?.takeIf { isValidEnd(start, it) }
+    /** [endAt] when it is valid ([isValidEnd]), else null. */
+    val validEnd: LocalDateTime? get() = endAt?.takeIf { isValidEnd(start, it) }
 
     /** This appointment with an invalid end (no start, or not after it) dropped. */
-    fun withValidEnd(): Appointment = if (end == validEnd) this else copy(end = validEnd)
+    fun withValidEnd(): Appointment = if (endAt == validEnd) this else copy(endAt = validEnd)
 
     /** Sort key: date, then time (a date-only one first on its day). */
     internal val at: LocalDateTime get() = date.atTime(time ?: LocalTime.MIN)

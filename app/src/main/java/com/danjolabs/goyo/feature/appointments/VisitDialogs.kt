@@ -208,7 +208,7 @@ internal fun VisitDialog(
         },
         confirmButton = {
             DialogButton("Save", ButtonVariant.Primary, enabled = endValid) {
-                onSave(initial.copy(date = date, time = time, end = end, note = note.trim()))
+                onSave(initial.copy(date = date, time = time, endAt = end, note = note.trim()))
             }
         },
         dismissButton = {

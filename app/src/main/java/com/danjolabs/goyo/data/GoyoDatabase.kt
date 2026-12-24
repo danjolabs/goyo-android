@@ -20,11 +20,13 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import com.danjolabs.goyo.data.model.Appointment
 import com.danjolabs.goyo.data.model.AppointmentCategory
 import com.danjolabs.goyo.data.model.AppointmentGroup
+import com.danjolabs.goyo.data.model.Area
 import com.danjolabs.goyo.data.model.Id
 import com.danjolabs.goyo.data.model.InboxItem
 import com.danjolabs.goyo.data.model.Memo
 import com.danjolabs.goyo.data.model.MemoField
 import com.danjolabs.goyo.data.model.MemoLine
+import com.danjolabs.goyo.ui.theme.AreaColor
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.time.LocalDate
@@ -38,9 +40,9 @@ import java.time.format.DateTimeFormatter
  * database enforces that a reference exists: one bad reference in an imported file would otherwise stop every save.
  */
 @Database(
-    version = 1,
+    version = 2,
     entities = [
-        SettingRow::class, AreaRow::class, InboxItem::class, TaskRow::class, SubtaskRow::class, Memo::class,
+        SettingRow::class, Area::class, InboxItem::class, TaskRow::class, SubtaskRow::class, Memo::class,
         AppointmentCategory::class, AppointmentGroup::class, Appointment::class,
     ],
 )
@@ -62,6 +64,7 @@ abstract class GoyoDatabase : RoomDatabase() {
         fun open(context: Context): GoyoDatabase =
             Room.databaseBuilder(context, GoyoDatabase::class.java, FILE_NAME)
                 .openHelperFactory(KeepingCorruptFiles(context))
+                .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)
                 .build()
     }
 }
@@ -69,32 +72,23 @@ abstract class GoyoDatabase : RoomDatabase() {
 @Entity(tableName = "settings")
 internal data class SettingRow(@PrimaryKey val key: String, val value: String)
 
-@Entity(tableName = "areas")
-internal data class AreaRow(
-    @PrimaryKey val id: Id,
-    val name: String,
-    val color: String,
-    /** Its place in the list, from 0. */
-    val place: Int,
-    val createdAt: ZonedDateTime?,
-)
-
 /** A task without its subtasks' content, which is in [SubtaskRow]. */
 @Entity(tableName = "tasks")
 internal data class TaskRow(
     @PrimaryKey val id: Id,
     val title: String,
-    val description: String,
+    val note: String,
     val areaId: Id,
     val deadline: LocalDate?,
     val dueTime: LocalTime?,
-    val zone: String?,
+    val deadlineZone: String?,
     val completedAt: ZonedDateTime?,
     val archivedAt: ZonedDateTime?,
     val createdAt: ZonedDateTime,
     val position: String,
     val layout: List<List<Id>>,
     val deletedAt: ZonedDateTime?,
+    val conflictOf: Id?,
 )
 
 @Entity(tableName = "subtasks")
@@ -102,10 +96,11 @@ internal data class SubtaskRow(
     @PrimaryKey val id: Id,
     @ColumnInfo(index = true) val taskId: Id,
     val title: String,
-    val done: Boolean,
-    val durationMinutes: Int?,
+    val createdAt: ZonedDateTime,
     val doneAt: ZonedDateTime?,
-    val createdAt: ZonedDateTime?,
+    val durationMinutes: Int?,
+    val deletedAt: ZonedDateTime?,
+    val conflictOf: Id?,
 )
 
 internal interface RowDao<T> {
@@ -123,9 +118,9 @@ internal interface SettingDao : RowDao<SettingRow> {
 }
 
 @Dao
-internal interface AreaDao : RowDao<AreaRow> {
-    @Query("SELECT * FROM areas ORDER BY place")
-    suspend fun all(): List<AreaRow>
+internal interface AreaDao : RowDao<Area> {
+    @Query("SELECT * FROM areas ORDER BY position")
+    suspend fun all(): List<Area>
 }
 
 @Dao
@@ -183,6 +178,12 @@ internal class Converters {
 
     @TypeConverter fun moment(value: ZonedDateTime?): String? = value?.toString()
     @TypeConverter fun toMoment(text: String?): ZonedDateTime? = text?.let(ZonedDateTime::parse)
+
+    @TypeConverter fun color(value: AreaColor): String = value.toString()
+    @TypeConverter fun toColor(text: String): AreaColor = checkNotNull(AreaColor.parse(text))
+
+    @TypeConverter fun ids(value: List<Id>): String = Json.encodeToString(value)
+    @TypeConverter fun toIds(text: String): List<Id> = Json.decodeFromString(text)
 
     @TypeConverter fun layout(value: List<List<Id>>): String = Json.encodeToString(value)
     @TypeConverter fun toLayout(text: String): List<List<Id>> = Json.decodeFromString(text)

@@ -34,7 +34,7 @@ class MemoStore(private val store: GoyoStore) {
     /** A memo made from [title] and [body] (parsed once, spec §6.7) that isn't in the list yet: Move to's editor. */
     fun draft(title: String, body: String): Memo {
         val parsed = MemoParser.parse(body)
-        return Memo(store.nextId(), title, parsed.fields, parsed.description, lastUsed = store.moment(), createdAt = store.moment())
+        return Memo(store.nextId(), title, parsed.fields, parsed.description, lastUsedAt = store.moment(), createdAt = store.moment())
     }
 
     /** Adds [memo] at the end of its part (pinned or not). */
@@ -119,8 +119,8 @@ class MemoStore(private val store: GoyoStore) {
         }
     }
 
-    /** Marks the memo used now: it was opened or copied from (spec §6.1 `date_used`). */
-    fun touch(id: Id) = edit(id) { it.copy(lastUsed = store.moment()) }
+    /** Marks the memo used now: it was opened or copied from (spec §6.1). */
+    fun touch(id: Id) = edit(id) { it.copy(lastUsedAt = store.moment()) }
 
     /** Ticks or unticks the checkbox at [line] of the description (spec §6.4). */
     fun toggleCheck(id: Id, line: Int) = edit(id) { m ->
@@ -136,7 +136,7 @@ class MemoStore(private val store: GoyoStore) {
         items.addAll(
             listOf(
                 Memo(
-                    sampleId(201), "Bank account",
+                    sampleId(201), "Bank account", createdAt = now,
                     fields = listOf(
                         MemoField.Pair("Bank", "Shinhan"),
                         MemoField.Pair("Account", "110-123-456789"),
@@ -147,33 +147,33 @@ class MemoStore(private val store: GoyoStore) {
                         MemoLine.Check("Check the daily limit", true),
                         MemoLine.Check("OTP card in the drawer", false),
                     ),
-                    pinned = true, lastUsed = now.minusDays(2),
+                    pinned = true, lastUsedAt = now.minusDays(2),
                 ),
                 Memo(
-                    sampleId(202), "Home address",
+                    sampleId(202), "Home address", createdAt = now,
                     description = listOf(MemoLine.Text("12-3 Yeonnam-ro, Mapo-gu"), MemoLine.Text("Seoul 03991")),
-                    pinned = true, lastUsed = now.minusDays(9),
+                    pinned = true, lastUsedAt = now.minusDays(9),
                 ),
                 Memo(
-                    sampleId(203), "Wi-Fi passwords",
+                    sampleId(203), "Wi-Fi passwords", createdAt = now,
                     fields = listOf(
                         MemoField.Pair("Home", "goyo-home / ••••••"),
                         MemoField.Pair("Studio", "studio-5G / ••••••"),
                         MemoField.Pair("Parents", "parents-2G / ••••••"),
                     ),
-                    lastUsed = now.minusDays(1),
+                    lastUsedAt = now.minusDays(1),
                 ),
                 Memo(
-                    sampleId(204), "Packing list",
+                    sampleId(204), "Packing list", createdAt = now,
                     description = listOf("Charger", "Passport", "Adapter (type C)", "Sunscreen").map { MemoLine.Check(it, false) },
-                    lastUsed = now.minusDays(3),
+                    lastUsedAt = now.minusDays(3),
                 ),
                 Memo(
-                    sampleId(205), "Gift ideas",
+                    sampleId(205), "Gift ideas", createdAt = now,
                     fields = listOf(MemoField.Pair("Minji", "tea set"), MemoField.Pair("Dad", "hiking socks")),
-                    lastUsed = now.minusDays(5),
+                    lastUsedAt = now.minusDays(5),
                 ),
-                MemoParser.parse(KO_INBOX).let { Memo(sampleId(206), "부산 정보", it.fields, it.description, lastUsed = now.minusDays(21)) },
+                MemoParser.parse(KO_INBOX).let { Memo(sampleId(206), "부산 정보", it.fields, it.description, createdAt = now, lastUsedAt = now.minusDays(21)) },
             ).map { it.placed() },
         )
     }

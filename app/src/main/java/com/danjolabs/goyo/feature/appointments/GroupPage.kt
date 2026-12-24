@@ -117,7 +117,7 @@ internal fun GroupPage(
                 GroupView.Summary -> SummaryView(visits, today, onSlot, onVisit)
                 GroupView.Timeline -> TimelineView(visits, today, onSlot, onVisit)
             }
-            AddButtonRow("Add visit", { draft = Appointment(NEW_VISIT_ID, group.id, today) })
+            AddButtonRow("Add visit", { draft = Appointment(NEW_VISIT_ID, group.id, today, createdAt = store.moment()) })
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -134,7 +134,7 @@ internal fun GroupPage(
             initial = d,
             isNew = d.id == NEW_VISIT_ID,
             onSave = { a ->
-                if (a.id == NEW_VISIT_ID) appts.addVisit(group.id, a.date, a.time, a.note, a.end) else appts.updateVisit(a)
+                if (a.id == NEW_VISIT_ID) appts.addVisit(group.id, a.date, a.time, a.note, a.endAt) else appts.updateVisit(a)
                 draft = null
             },
             onDelete = {

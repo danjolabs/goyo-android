@@ -21,7 +21,7 @@ class MemoStoreTest {
 
     @Test fun canvasListOrderAndLabels() {
         val now = store.now()
-        val rows = (memos.pinned + memos.others).map { Triple(it.title, it.firstLine, MemoFormats.lastUsed(it.lastUsed.toLocalDateTime(), now)) }
+        val rows = (memos.pinned + memos.others).map { Triple(it.title, it.firstLine, MemoFormats.lastUsed(it.lastUsedAt.toLocalDateTime(), now)) }
         assertEquals(
             listOf(
                 Triple("Bank account", "Bank: Shinhan", "2 days"),
@@ -71,7 +71,7 @@ class MemoStoreTest {
         memos.toggleCheck(sampleId(201), 0) // a text line: nothing happens
         assertEquals(MemoLine.Text("Before transfers"), memos.get(sampleId(201))!!.description[0])
         memos.touch(sampleId(206))
-        assertEquals(store.moment(), memos.get(sampleId(206))!!.lastUsed)
+        assertEquals(store.moment(), memos.get(sampleId(206))!!.lastUsedAt)
     }
 
     @Test fun fixedOrderAndReorder() {

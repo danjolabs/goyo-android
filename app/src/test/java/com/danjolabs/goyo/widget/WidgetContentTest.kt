@@ -63,7 +63,7 @@ class WidgetContentTest {
         val category = store.appointments.addCategory("Health", store.tasks.defaultArea.id)
         val group = store.appointments.addGroup(category.id, "Dentist")
         store.appointments.items.add(
-            com.danjolabs.goyo.data.model.Appointment(store.nextId(), group.id, today.plusDays(1), java.time.LocalTime.of(15, 0)),
+            com.danjolabs.goyo.data.model.Appointment(store.nextId(), group.id, today.plusDays(1), java.time.LocalTime.of(15, 0), createdAt = store.moment()),
         )
         setAppWidgetSize(DpSize(300.dp, 250.dp))
         setContext(context)
@@ -103,7 +103,7 @@ class WidgetContentTest {
         CopyMemoAction().onAction(context, glanceId, actionParametersOf(CopyMemoAction.MemoId to memo.id))
         val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
         assertEquals(memo.copyAllText(), clipboard.primaryClip!!.getItemAt(0).text.toString())
-        assertTrue(app.store.memos.get(memo.id)!!.lastUsed >= memo.lastUsed)
+        assertTrue(app.store.memos.get(memo.id)!!.lastUsedAt >= memo.lastUsedAt)
         assertEquals(memo.id, savedData().memos.single().id)
     }
 }

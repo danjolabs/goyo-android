@@ -101,4 +101,32 @@ class TrashTest {
         assertEquals(1, store.purgeExpiredTrash())
         assertEquals(listOf(sampleId(203)), store.trash.map { it.id })
     }
+
+    @Test fun aMovedItemKeepsWhereItWentAndIsNotShown() {
+        val store = GoyoStore.empty(GoyoStore.CanvasClock)
+        val item = store.inbox.add("Dentist")
+        val undo = store.inbox.moveToTask(item.id, "Dentist", store.tasks.defaultArea.id, null)
+        val moved = store.inbox.trash.single()
+        assertEquals(com.danjolabs.goyo.data.model.MoveTarget.Task to store.tasks.items.single().id, moved.movedTo to moved.movedToId)
+        assertTrue(store.trash.isEmpty())
+        store.emptyTrash()
+        assertEquals(1, store.inbox.trash.size)
+        undo()
+        assertEquals(listOf(item), store.inbox.items.toList())
+        assertTrue(store.inbox.trash.isEmpty() && store.tasks.items.isEmpty() && store.tasks.trash.isEmpty())
+    }
+
+    @Test fun whatTheTrashDoesNotShowExpiresToo() {
+        val store = GoyoStore.empty(GoyoStore.CanvasClock)
+        store.tasks.deleteArea(store.tasks.addArea("Old").id)
+        store.inbox.moveToTask(store.inbox.add("Moved").id, "Moved", store.tasks.defaultArea.id, null)
+        val task = store.tasks.items.single().id
+        val step = store.tasks.addSubtask(task, "Step").id
+        store.tasks.update(task) { t -> t.updateSubtask(step) { it.copy(deletedAt = store.moment()) } }
+        assertEquals(1, store.toData().areas.count { it.deletedAt != null })
+        val later = GoyoStore(java.time.Clock.offset(GoyoStore.CanvasClock, java.time.Duration.ofDays(31))).apply { restore(store.toData()) }
+        assertEquals(0, later.purgeExpiredTrash())
+        assertTrue(later.tasks.trashedAreas.isEmpty() && later.inbox.trash.isEmpty())
+        assertTrue(later.tasks.items.single().subtaskById.isEmpty())
+    }
 }

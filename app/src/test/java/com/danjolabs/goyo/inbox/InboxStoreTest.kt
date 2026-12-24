@@ -22,7 +22,7 @@ class InboxStoreTest {
         )
         assertEquals(
             listOf("28 Nov", "Mon", "Yesterday", "09:41"),
-            inbox.items.map { Formats.listTime(it.capturedAt.toLocalDateTime(), store.now()) },
+            inbox.items.map { Formats.listTime(it.createdAt.toLocalDateTime(), store.now()) },
         )
     }
 
@@ -51,7 +51,7 @@ class InboxStoreTest {
         assertEquals("Call the dentist", task.title)
         assertEquals(sampleId(3), task.areaId)
         assertEquals(LocalDate.of(2026, 12, 4), task.deadline)
-        assertTrue(task.description.startsWith("Ask whether the 3pm slot"))
+        assertTrue(task.note.startsWith("Ask whether the 3pm slot"))
         undo()
         assertEquals(tasksBefore, store.tasks.items.size)
         assertEquals(sampleId(1), inbox.items.last().id)

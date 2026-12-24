@@ -20,7 +20,8 @@ class MemoEditorDragTest {
             MemoField.Pair("B", "4"),
         ),
         description = emptyList(),
-        lastUsed = LocalDateTime.of(2026, 12, 3, 10, 0).atZone(java.time.ZoneId.of("Asia/Seoul")),
+        createdAt = java.time.ZonedDateTime.parse("2026-12-01T09:00+09:00[Asia/Seoul]"),
+        lastUsedAt = LocalDateTime.of(2026, 12, 3, 10, 0).atZone(java.time.ZoneId.of("Asia/Seoul")),
     )
     private val state = MemoEditorState(memo)
     private val group get() = state.entries.filterIsInstance<EditEntry.Group>().single()

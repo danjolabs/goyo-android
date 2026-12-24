@@ -61,7 +61,7 @@ class TaskPageTest {
         rule.onNode(hasContentDescription("Edit") and hasClickAction()).assertExists()
         rule.onNodeWithText("Fix both brakes").assertExists()
         rule.onNodeWithText("Pads are in the garage").assertExists()
-        assertEquals("Pads are in the garage", store.tasks.get(sampleId(101))!!.description)
+        assertEquals("Pads are in the garage", store.tasks.get(sampleId(101))!!.note)
     }
 
     @Test fun saveNeedsATitle() {

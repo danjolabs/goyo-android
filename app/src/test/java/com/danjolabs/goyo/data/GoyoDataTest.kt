@@ -22,9 +22,8 @@ class GoyoDataTest {
         val store = GoyoStore.empty(GoyoStore.CanvasClock)
         val id = store.tasks.addFromText("From the inbox", "Bring the forms").id
         val saved = GoyoJson.encode(store.toData())
-        assertTrue(saved.contains("\"description\": \"Bring the forms\""))
-        val older = read(saved.replace("\"description\":", "\"note\":"))
-        assertEquals("Bring the forms", older.tasks.single { it.id == id }.description)
+        assertTrue(saved.contains("\"note\": \"Bring the forms\""))
+        assertEquals("Bring the forms", read(saved).tasks.single { it.id == id }.note)
     }
 
     @Test fun newIdsAreUniqueUuidV7s() {
@@ -66,12 +65,12 @@ class GoyoDataTest {
         )
         val a = data.appointments.single()
         assertEquals(LocalTime.of(11, 0), a.time)
-        assertNull(a.end)
+        assertNull(a.endAt)
         assertEquals(GoyoData.VERSION, data.version)
         // And an end, on a later day too, round-trips.
-        val withEnd = a.copy(end = LocalDateTime.of(2026, 12, 9, 1, 30))
+        val withEnd = a.copy(endAt = LocalDateTime.of(2026, 12, 9, 1, 30))
         val saved = GoyoJson.encode(GoyoData(appointments = listOf(withEnd)))
-        assertTrue(saved.contains("\"end\": \"2026-12-09T01:30\""))
+        assertTrue(saved.contains("\"endAt\": \"2026-12-09T01:30\""))
         assertEquals(withEnd, read(saved).appointments.single())
     }
 
@@ -89,11 +88,11 @@ class GoyoDataTest {
         )
         assertEquals(GoyoData.VERSION, data.version)
         val (scaling, noEnd, dateOnly) = data.appointments
-        assertEquals(LocalDateTime.of(2026, 12, 15, 16, 0), scaling.end)
+        assertEquals(LocalDateTime.of(2026, 12, 15, 16, 0), scaling.endAt)
         assertEquals(LocalTime.of(15, 0), scaling.time)
         assertEquals("Scaling", scaling.note)
-        assertNull(noEnd.end)
-        assertNull(dateOnly.end)
+        assertNull(noEnd.endAt)
+        assertNull(dateOnly.endAt)
         // The store keeps it, and saves it in the new form.
         val store = GoyoStore.empty(GoyoStore.CanvasClock).apply { restore(data) }
         assertEquals(LocalDateTime.of(2026, 12, 15, 16, 0), store.appointments.items.first { it.note == "Scaling" }.validEnd)
@@ -117,10 +116,10 @@ class GoyoDataTest {
         assertEquals(java.time.ZonedDateTime.of(2026, 12, 1, 9, 0, 0, 0, seoul), task.createdAt)
         assertEquals(java.time.ZonedDateTime.of(2026, 12, 2, 18, 30, 0, 0, seoul), task.completedAt)
         assertNull(task.archivedAt)
-        assertEquals("Asia/Seoul", task.zone)
+        assertEquals("Asia/Seoul", task.deadlineZone)
         assertEquals("Asia/Seoul", data.appointments.single().zone)
-        assertEquals(java.time.ZonedDateTime.of(2026, 12, 3, 8, 0, 0, 0, seoul), data.memos.single().lastUsed)
-        assertEquals(java.time.ZonedDateTime.of(2026, 12, 1, 9, 41, 0, 0, seoul), data.inbox.single().capturedAt)
+        assertEquals(java.time.ZonedDateTime.of(2026, 12, 3, 8, 0, 0, 0, seoul), data.memos.single().lastUsedAt)
+        assertEquals(java.time.ZonedDateTime.of(2026, 12, 1, 9, 41, 0, 0, seoul), data.inbox.single().createdAt)
         assertEquals(GoyoData.VERSION, data.version)
     }
 
@@ -145,7 +144,7 @@ class GoyoDataTest {
 
     @Test fun migrationLeavesNewerFilesAlone() {
         val json = GoyoJson.format.parseToJsonElement(
-            """{"version":${GoyoData.VERSION},"appointments":[{"id":"a","groupId":"g","date":"2026-12-15","end":"2026-12-16T01:00"}]}""",
+            """{"version":${GoyoData.VERSION},"appointments":[{"id":"a","groupId":"g","date":"2026-12-15","endAt":"2026-12-16T01:00"}]}""",
         ).jsonObject
         assertEquals(json, GoyoMigrations.migrate(json))
         // A file with no version is version 1.
@@ -154,7 +153,7 @@ class GoyoDataTest {
         ).jsonObject
         val migrated = GoyoMigrations.migrate(old)
         assertEquals(GoyoData.VERSION.toString(), migrated["version"].toString())
-        assertEquals("\"2026-12-15T09:30\"", migrated["appointments"]!!.jsonArray[0].jsonObject["end"].toString())
+        assertEquals("\"2026-12-15T09:30\"", migrated["appointments"]!!.jsonArray[0].jsonObject["endAt"].toString())
     }
 
     @Test fun newerVersionIsNotRead() {
@@ -200,7 +199,7 @@ class GoyoDataTest {
         assertTrue(d.appointmentGroups.all { store.appointments.category(it.categoryId) != null })
         assertTrue(d.appointments.all { store.appointments.group(it.groupId) != null })
         assertTrue(store.tasks.items.drop(1).all { it.position > mine.position })
-        assertEquals(store.inbox.items.sortedBy { it.capturedAt }, store.inbox.items.toList())
+        assertEquals(store.inbox.items.sortedBy { it.createdAt }, store.inbox.items.toList())
     }
 
     @Test fun clearAllLeavesTheDefaultArea() {

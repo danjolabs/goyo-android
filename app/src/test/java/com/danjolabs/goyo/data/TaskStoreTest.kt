@@ -26,13 +26,13 @@ class TaskStoreTest {
     @Test fun editTrimsAndKeepsATitle() {
         val undo = tasks.edit(sampleId(101), "  Fix both brakes ", "Pads are in the garage\n\n")
         assertEquals("Fix both brakes", tasks.get(sampleId(101))!!.title)
-        assertEquals("Pads are in the garage", tasks.get(sampleId(101))!!.description)
+        assertEquals("Pads are in the garage", tasks.get(sampleId(101))!!.note)
         tasks.edit(sampleId(101), " ", "Gone")
         assertEquals("Fix both brakes", tasks.get(sampleId(101))!!.title)
-        assertEquals("Pads are in the garage", tasks.get(sampleId(101))!!.description)
+        assertEquals("Pads are in the garage", tasks.get(sampleId(101))!!.note)
         undo()
         assertEquals("Fix the bike's back brake", tasks.get(sampleId(101))!!.title)
-        assertEquals("", tasks.get(sampleId(101))!!.description)
+        assertEquals("", tasks.get(sampleId(101))!!.note)
     }
 
     @Test fun changingTheDeadlineKeepsTheTime() {

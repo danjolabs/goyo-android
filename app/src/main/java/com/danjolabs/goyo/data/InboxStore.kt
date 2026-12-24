@@ -3,17 +3,19 @@ package com.danjolabs.goyo.data
 import com.danjolabs.goyo.data.model.Id
 import com.danjolabs.goyo.data.model.InboxItem
 import com.danjolabs.goyo.data.model.Memo
+import com.danjolabs.goyo.data.model.MoveTarget
 import com.danjolabs.goyo.data.model.sampleId
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZonedDateTime
 
 /** Owned by the inbox branch. Oldest first: new captures land at the bottom, next to "+ Add item". */
 class InboxStore(private val store: GoyoStore) {
     val items: SnapshotStateList<InboxItem> = mutableStateListOf()
 
-    /** Deleted items ([trashWithUndo]), kept until Delete forever or Empty trash. */
+    /** Deleted items ([trashWithUndo]), and moved ones, which the Trash screen leaves out. */
     val trash: SnapshotStateList<InboxItem> = mutableStateListOf()
 
     val count: Int get() = items.size
@@ -40,7 +42,7 @@ class InboxStore(private val store: GoyoStore) {
     /** Trash → Restore: back into the inbox at its place by capture time. */
     fun restoreFromTrash(id: Id) {
         items.restoreFrom(trash, { i, at -> i.copy(deletedAt = at) }) { it.id == id }
-        val sorted = items.sortedBy { it.capturedAt.toInstant() }
+        val sorted = items.sortedBy { it.createdAt.toInstant() }
         if (sorted != items.toList()) { items.clear(); items.addAll(sorted) }
     }
 
@@ -49,14 +51,13 @@ class InboxStore(private val store: GoyoStore) {
         trash.removeAll { it.id == id }
     }
 
-    /** Move to with defaults (handoff §4: the Move to panels aren't designed yet). Returns an undo. */
     /**
      * Move to → Task, from the Move to form: [title] (prefilled with the item's), [areaId] and [deadline]. The
      * item's body becomes the task's note. Returns an undo for the toast.
      */
-    fun moveToTask(id: Id, title: String, areaId: Id, deadline: LocalDate?): () -> Unit = moveOut(id) { item ->
+    fun moveToTask(id: Id, title: String, areaId: Id, deadline: LocalDate?): () -> Unit = moveOut(id, MoveTarget.Task) { item ->
         val t = store.tasks.add(title, item.body, deadline, areaId)
-        return@moveOut { store.tasks.remove(t.id) }
+        t.id to { store.tasks.remove(t.id) }
     }
 
     /**
@@ -71,28 +72,32 @@ class InboxStore(private val store: GoyoStore) {
         newCategory: String? = null,
         date: LocalDate? = null,
         note: String = "",
-    ): () -> Unit = moveOut(id) {
+    ): () -> Unit = moveOut(id, MoveTarget.Appointment) {
         val appts = store.appointments
         val made = if (categoryId == null) appts.addCategory(newCategory?.trim().orEmpty().ifEmpty { "Appointments" }, store.tasks.defaultArea.id) else null
         val group = appts.addGroup(made?.id ?: categoryId!!, title)
         if (date != null) appts.addVisit(group.id, date, note = note)
-        return@moveOut {
+        group.id to {
             appts.remove(group.id)
             made?.let { c -> appts.categories.removeAll { it.id == c.id } }
+            Unit
         }
     }
 
     /** Move to → Memo, saved from the memo editor: [memo] is the draft ([MemoStore.draft]). Returns an undo. */
-    fun moveToMemo(id: Id, memo: Memo): () -> Unit = moveOut(id) {
+    fun moveToMemo(id: Id, memo: Memo): () -> Unit = moveOut(id, MoveTarget.Memo) {
         val m = store.memos.add(memo)
-        return@moveOut { store.memos.remove(m.id) }
+        m.id to { store.memos.remove(m.id) }
     }
 
-    /** Takes the item out of the inbox (moved, not deleted: no trash), runs [create], and returns one undo for both. */
-    private fun moveOut(id: Id, create: (InboxItem) -> () -> Unit): () -> Unit {
+    /** Runs [create], marks the item as moved to the row it made, and returns one undo for both. */
+    private fun moveOut(id: Id, target: MoveTarget, create: (InboxItem) -> Pair<Id, () -> Unit>): () -> Unit {
         val item = get(id) ?: return {}
-        val restore = items.removeAllWithUndo { it.id == id }
-        val undoTarget = create(item)
+        val (targetId, undoTarget) = create(item)
+        val mark = { i: InboxItem, at: ZonedDateTime? ->
+            i.copy(deletedAt = at, movedTo = target.takeIf { at != null }, movedToId = targetId.takeIf { at != null })
+        }
+        val restore = items.trashWithUndo(trash, store.deleteMoment(), mark) { it.id == id }
         return { undoTarget(); restore() }
     }
 
@@ -133,8 +138,6 @@ class InboxStore(private val store: GoyoStore) {
         )
     }
 }
-
-enum class MoveTarget { Task, Appointment, Memo }
 
 /**
  * Which item the item page shows after the one at [removedIndex] was moved or deleted, given the inbox now has

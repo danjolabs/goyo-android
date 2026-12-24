@@ -10,7 +10,7 @@ import java.time.ZonedDateTime
 
 class SubtaskLayoutTest {
     private val at = ZonedDateTime.of(2026, 12, 3, 10, 0, 0, 0, ZoneId.of("Asia/Seoul"))
-    private fun s(id: String) = Subtask(id, id.uppercase())
+    private fun s(id: String) = Subtask(id, id.uppercase(), at)
     private val task = Task("t", "T", areaId = "p", createdAt = at)
         .withTree(listOf(listOf(s("a")), listOf(s("b"), s("c"))))
 
@@ -20,7 +20,7 @@ class SubtaskLayoutTest {
     }
 
     @Test fun editingASubtaskLeavesTheStructureAlone() {
-        val done = task.updateSubtask("b") { it.copy(done = true) }
+        val done = task.updateSubtask("b") { it.copy(doneAt = at) }
         assertEquals(task.layout, done.layout)
         assertEquals(1, done.doneCount)
     }
@@ -32,6 +32,15 @@ class SubtaskLayoutTest {
             layout = listOf(listOf("x", "a"), listOf("b", "a", "c")),
         )
         assertEquals(listOf(listOf("a"), listOf("b", "c"), listOf("d")), odd.tree.map { g -> g.map { it.id } })
+    }
+
+    @Test fun aDeletedSubtaskIsOnlyShownWithTheTaskItWasDeletedWith() {
+        val before = task.updateSubtask("a") { it.copy(deletedAt = at) }
+        assertEquals(listOf("b", "c"), before.subtasks.map { it.id })
+        val deleted = before.withDeletedAt(at.plusHours(1))
+        assertEquals(listOf("b", "c"), deleted.subtasks.map { it.id })
+        assertEquals(at.plusHours(1), deleted.subtaskById.getValue("b").deletedAt)
+        assertEquals(before, deleted.withDeletedAt(null))
     }
 
     @Test fun version5TreesSplitIntoDataAndLayout() {
