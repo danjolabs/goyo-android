@@ -55,6 +55,9 @@ class AppNavigator(initial: Destination, private val onChange: (Destination) -> 
 
     var settingsOpen by androidx.compose.runtime.mutableStateOf(false)
 
+    /** Areas, from the drawer or from Settings, which it then covers. */
+    var areasOpen by androidx.compose.runtime.mutableStateOf(false)
+
     /** The drawer's Trash, over the destinations like Settings. */
     var trashOpen by androidx.compose.runtime.mutableStateOf(false)
 
@@ -79,6 +82,7 @@ class AppNavigator(initial: Destination, private val onChange: (Destination) -> 
         drawerOpen = false
         searchFrom = null
         settingsOpen = false
+        areasOpen = false
         trashOpen = false
         val r = link.request
         if (r != null) open(link.destination, r) else select(link.destination)
@@ -95,17 +99,18 @@ class AppNavigator(initial: Destination, private val onChange: (Destination) -> 
 
     companion object {
         /**
-         * Keeps where the user is across rotation and process death: the destination, and whether search, Settings
-         * or Trash covers it. The drawer and a pending request are moments, not places, so they aren't kept.
+         * Keeps where the user is across rotation and process death: the destination, and whether search, Settings,
+         * Areas or Trash covers it. The drawer and a pending request are moments, not places, so they aren't kept.
          */
         fun saver(onChange: (Destination) -> Unit = {}): androidx.compose.runtime.saveable.Saver<AppNavigator, Any> =
             androidx.compose.runtime.saveable.listSaver(
-                save = { listOf(it.current.name, it.searchFrom?.name, it.settingsOpen, it.trashOpen) },
+                save = { listOf(it.current.name, it.searchFrom?.name, it.settingsOpen, it.trashOpen, it.areasOpen) },
                 restore = { v ->
                     AppNavigator(Destination.valueOf(v[0] as String), onChange).apply {
                         searchFrom = (v[1] as String?)?.let(Destination::valueOf)
                         settingsOpen = v[2] as Boolean
                         trashOpen = v[3] as Boolean
+                        areasOpen = v[4] as Boolean
                     }
                 },
             )

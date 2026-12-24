@@ -157,10 +157,10 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier, destructive: Boole
     )
 }
 
-/** `.pdot`: the 8 px area colour dot on chips and task rows. */
+/** `.pdot`: the area colour dot, 8 px on chips and task rows. */
 @Composable
-fun AreaDot(color: AreaColor, modifier: Modifier = Modifier) {
-    Box(modifier.size(8.dp).clip(CircleShape).background(Goyo.colors.area(color)))
+fun AreaDot(color: AreaColor, modifier: Modifier = Modifier, size: Dp = 8.dp) {
+    Box(modifier.size(size).clip(CircleShape).background(Goyo.colors.area(color)))
 }
 
 /** `.chip`: a pill with an optional leading dot. Selected is `.chip.on` (primary fill). */

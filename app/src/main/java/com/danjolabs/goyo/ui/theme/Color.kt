@@ -31,9 +31,6 @@ internal object Palette {
     val WhiteA30 = Color(0x4DFFFFFF)
 }
 
-/** Area colours (canvas `--area-*`; not in tokens.css yet). */
-enum class AreaColor { Blue, Gray, Brown, Green, Purple }
-
 @Immutable
 data class GoyoColors(
     val background: Color,
@@ -58,20 +55,9 @@ data class GoyoColors(
     /** The today red as a fill (the now pill, today selected in the week strip) and the text on it, 4.5:1 or more. */
     val todayFill: Color,
     val onToday: Color,
-    val areaBlue: Color,
-    val areaGray: Color,
-    val areaBrown: Color,
-    val areaGreen: Color,
-    val areaPurple: Color,
     val isDark: Boolean,
 ) {
-    fun area(color: AreaColor): Color = when (color) {
-        AreaColor.Blue -> areaBlue
-        AreaColor.Gray -> areaGray
-        AreaColor.Brown -> areaBrown
-        AreaColor.Green -> areaGreen
-        AreaColor.Purple -> areaPurple
-    }
+    fun area(color: AreaColor): Color = color.shade(isDark)
 
     // Component tokens (tokens.css §3) that only alias a semantic colour.
     val badgeCountBg get() = primary
@@ -104,11 +90,6 @@ val LightGoyoColors = GoyoColors(
     today = Color(0xFFDC2626),
     todayFill = Color(0xFFDC2626),
     onToday = Color.White,
-    areaBlue = Color(0xFF2563EB),
-    areaGray = Color(0xFF737373),
-    areaBrown = Color(0xFF92400E),
-    areaGreen = Color(0xFF16A34A),
-    areaPurple = Color(0xFF9333EA),
     isDark = false,
 )
 
@@ -132,10 +113,5 @@ val DarkGoyoColors = GoyoColors(
     today = Color(0xFFEF4444),
     todayFill = Color(0xFFDC2626),
     onToday = Color.White,
-    areaBlue = Color(0xFF60A5FA),
-    areaGray = Color(0xFFA3A3A3),
-    areaBrown = Color(0xFFC2884F),
-    areaGreen = Color(0xFF4ADE80),
-    areaPurple = Color(0xFFC084FC),
     isDark = true,
 )

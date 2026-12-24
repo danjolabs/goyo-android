@@ -296,4 +296,17 @@ class GoyoPersistenceTest {
         assertEquals(data, p.load())
         assertTrue(logged.isEmpty())
     }
+
+    @Test fun version9ColourNamesBecomeCodes() {
+        val v9 = """{"version": 9, "settings": {"defaultAreaId": "a"}, "areas": [
+              {"id": "a", "name": "Personal", "color": "Blue"}, {"id": "b", "name": "Health", "color": "Green"}]}"""
+        val p = persistence()
+        p.file.writeText(v9)
+        val data = p.load()!!
+        assertEquals(listOf("#2563eb", "#16a34a"), data.areas.map { it.color.toString() })
+        p.save(data)
+        assertTrue(p.file.readText().contains("\"color\": \"#2563eb\""))
+        assertEquals(data, p.load())
+        assertTrue(logged.isEmpty())
+    }
 }
