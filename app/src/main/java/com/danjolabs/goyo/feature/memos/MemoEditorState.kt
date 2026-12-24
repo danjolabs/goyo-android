@@ -316,7 +316,7 @@ class MemoEditorState(memo: Memo, draft: Memo = memo) {
             save = { listOf(Json.encodeToString(Memo.serializer(), it.original), Json.encodeToString(Memo.serializer(), it.toMemo())) },
             restore = { MemoEditorState(Json.decodeFromString(Memo.serializer(), it[0]), Json.decodeFromString(Memo.serializer(), it[1])) },
         )
-        private val Json get() = com.danjolabs.goyo.data.GoyoPersistence.JSON
+        private val Json get() = com.danjolabs.goyo.data.GoyoJson.format
     }
 
     /** The edited memo. Empty rows are dropped; the description is read back from its text. */

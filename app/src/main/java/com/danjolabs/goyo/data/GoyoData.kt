@@ -10,19 +10,6 @@ import com.danjolabs.goyo.data.model.Area
 import com.danjolabs.goyo.data.model.Positions
 import com.danjolabs.goyo.data.model.Task
 import com.danjolabs.goyo.data.model.UserSettings
-import android.util.Log
-import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -35,17 +22,14 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
-import java.io.File
-import java.io.FileOutputStream
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /**
  * Everything [GoyoStore] keeps between launches: the user's data, not UI state or device settings ([DevicePrefs]).
- * One JSON file, with [version] for later migrations.
+ * [GoyoStorage] keeps it in the database; as JSON ([GoyoJson]), with [version] for migrations, it is what Settings exports.
  */
 @Serializable
 data class GoyoData(
@@ -80,7 +64,7 @@ data class GoyoData(
 }
 
 /**
- * Brings a saved file's JSON up to [GoyoData.VERSION] before it is decoded, one step per version. A file with no
+ * Brings an exported file's JSON up to [GoyoData.VERSION] before it is decoded, one step per version. A file with no
  * `version` is version 1.
  */
 internal object GoyoMigrations {
@@ -252,113 +236,20 @@ internal object GoyoMigrations {
     private fun withVersion(root: JsonObject, version: Int) = JsonObject(root + ("version" to JsonPrimitive(version)))
 }
 
-/**
- * Reads and writes [GoyoData] as JSON in [file]. Writes go to a temp file that is then renamed over [file], so a
- * crash mid-write leaves the old file whole. A file that can't be read is copied aside (`*.corrupt-<time>.json`)
- * and [load] returns null, so the app starts empty instead of crashing.
- */
-class GoyoPersistence(
-    val file: File,
-    private val log: (String, Throwable?) -> Unit = { msg, e -> Log.w(TAG, msg, e) },
-) {
-    private val lock = Any()
-
-    /** The saved data; null when there is no file yet or it can't be read. */
-    fun load(): GoyoData? = synchronized(lock) {
-        if (!file.exists()) return null
-        try {
-            decode(JSON.parseToJsonElement(file.readText()).jsonObject)
-        } catch (e: Exception) {
-            val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
-            val copy = File(file.parentFile, "${file.nameWithoutExtension}.corrupt-$stamp.json")
-            val kept = runCatching { file.copyTo(copy, overwrite = true) }.isSuccess
-            log("Couldn't read ${file.name}; starting empty" + if (kept) ". Kept a copy as ${copy.name}" else "", e)
-            null
-        }
+/** [GoyoData] as text, for the file Settings exports and imports. */
+object GoyoJson {
+    internal val format = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        prettyPrint = true
     }
 
-    /** Writes [data] atomically: temp file, fsync, rename. */
-    fun save(data: GoyoData) = synchronized(lock) {
-        try {
-            file.parentFile?.mkdirs()
-            val tmp = File(file.parentFile, "${file.name}.tmp")
-            FileOutputStream(tmp).use { out ->
-                out.write(encode(data).toByteArray(Charsets.UTF_8))
-                out.fd.sync()
-            }
-            if (!tmp.renameTo(file)) error("Couldn't rename ${tmp.name} to ${file.name}")
-        } catch (e: Exception) {
-            log("Couldn't save ${file.name}", e)
-        }
-    }
+    fun encode(data: GoyoData): String = format.encodeToString(GoyoData.serializer(), data)
 
-    companion object {
-        private const val TAG = "GoyoPersistence"
-        const val FILE_NAME = "goyo-data.json"
-
-        internal val JSON = Json {
-            ignoreUnknownKeys = true
-            encodeDefaults = true
-            prettyPrint = true
-        }
-
-        fun encode(data: GoyoData): String = JSON.encodeToString(GoyoData.serializer(), data)
-
-        /** Reads a saved file of this version or an older one; throws if it can't be read or is from a newer app. */
-        fun decode(json: JsonObject): GoyoData {
-            val version = json["version"]?.jsonPrimitive?.intOrNull ?: 1
-            require(version <= GoyoData.VERSION) { "File version $version is newer than ${GoyoData.VERSION}" }
-            return JSON.decodeFromJsonElement(GoyoData.serializer(), GoyoMigrations.migrate(json))
-        }
-    }
-}
-
-/**
- * Saves [store] to [persistence] after it changes: [snapshotFlow] watches [GoyoStore.toData], waits for
- * [debounceMillis] of quiet, then writes on [Dispatchers.IO]. Its scope outlives the screen, so a save started in
- * onStop finishes even if the activity is going away. [onSaved] runs after each write that changed the file.
- */
-@OptIn(FlowPreview::class)
-class StoreAutoSaver(
-    private val store: GoyoStore,
-    private val persistence: GoyoPersistence,
-    private val debounceMillis: Long = 500,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-    private val onSaved: suspend () -> Unit = {},
-) {
-    private val mutex = Mutex()
-    private var lastSaved: GoyoData? = null
-    private var watching: Job? = null
-
-    fun start() {
-        if (watching != null) return
-        lastSaved = store.toData()
-        watching = scope.launch {
-            snapshotFlow { store.toData() }.drop(1).debounce(debounceMillis).collect { write(it) }
-        }
-    }
-
-    /** Saves now (onStop). The data is read here, on the caller's thread; the write happens off it. */
-    fun saveNow() {
-        val data = store.toData()
-        scope.launch { write(data) }
-    }
-
-    /**
-     * Saves now and returns once the file is written. For changes made where nothing may be left running to save
-     * them later, such as a home-screen widget's action.
-     */
-    suspend fun flush() = write(store.toData())
-
-    fun stop() {
-        watching?.cancel()
-        watching = null
-    }
-
-    private suspend fun write(data: GoyoData) = mutex.withLock {
-        if (data == lastSaved) return@withLock
-        withContext(Dispatchers.IO) { persistence.save(data) }
-        lastSaved = data
-        onSaved()
+    /** Reads a file of this version or an older one; throws if it can't be read or is from a newer app. */
+    fun decode(json: JsonObject): GoyoData {
+        val version = json["version"]?.jsonPrimitive?.intOrNull ?: 1
+        require(version <= GoyoData.VERSION) { "File version $version is newer than ${GoyoData.VERSION}" }
+        return format.decodeFromJsonElement(GoyoData.serializer(), GoyoMigrations.migrate(json))
     }
 }

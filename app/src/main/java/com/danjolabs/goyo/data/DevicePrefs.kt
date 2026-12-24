@@ -20,7 +20,7 @@ private val Context.devicePrefs: DataStore<Preferences> by preferencesDataStore(
 
 /**
  * Settings that belong to this device, not to the user's data: they are kept in DataStore and never go into the
- * data file ([GoyoData]) or, later, sync. For now: the group page's Summary / Timeline choice (spec §5.4: remembered
+ * data ([GoyoData]) or, later, sync. For now: the group page's Summary / Timeline choice (spec §5.4: remembered
  * per device). The area filter and other screen state stay in memory.
  */
 class DevicePrefs(
@@ -33,7 +33,7 @@ class DevicePrefs(
 
     /**
      * Reads the saved values into [store], then saves each later change. The read is synchronous, before the first
-     * frame, like the data file's: it is one small file.
+     * frame, like the data: it is one small file.
      */
     fun bind(store: GoyoStore) {
         val prefs = runBlocking { dataStore.data.first() }

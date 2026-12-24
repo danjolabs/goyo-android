@@ -2,6 +2,8 @@
 
 package com.danjolabs.goyo.data.model
 
+import androidx.room.Entity
+import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import java.time.LocalDate
@@ -17,9 +19,10 @@ import java.time.temporal.ChronoUnit
  */
 
 /** One calendar (병원, 미용). Belongs to one area; an area can own several categories. */
+@Entity(tableName = "appointment_categories")
 @Serializable
 data class AppointmentCategory(
-    val id: Id,
+    @PrimaryKey val id: Id,
     val name: String,
     val areaId: Id,
     /** Place in the custom order ([Positions]). */
@@ -34,9 +37,10 @@ data class AppointmentCategory(
  * A titled set of appointments, usually one place ("치과 - AAA 치과"), in a category or in none ([categoryId] null):
  * deleting a category keeps its groups, without one.
  */
+@Entity(tableName = "appointment_groups")
 @Serializable
 data class AppointmentGroup(
-    val id: Id,
+    @PrimaryKey val id: Id,
     val title: String,
     val categoryId: Id?,
     /** Place among its category's groups ([Positions]). */
@@ -55,9 +59,10 @@ data class AppointmentGroup(
  * [withValidEnd]). Files saved before ends existed load with none; files that saved an end time on the same day
  * (`endTime`, version 1) are migrated to [end] on load ([GoyoMigrations]).
  */
+@Entity(tableName = "appointments")
 @Serializable
 data class Appointment(
-    val id: Id,
+    @PrimaryKey val id: Id,
     val groupId: Id,
     val date: LocalDate,
     val time: LocalTime? = null,

@@ -35,12 +35,12 @@ class SubtaskLayoutTest {
     }
 
     @Test fun version5TreesSplitIntoDataAndLayout() {
-        val v5 = GoyoPersistence.JSON.parseToJsonElement(
+        val v5 = GoyoJson.format.parseToJsonElement(
             """{"version": 5, "tasks": [{"id": "t", "title": "T", "areaId": "p",
                 "createdAt": "2026-12-01T09:00+09:00[Asia/Seoul]", "position": "1",
                 "tree": [[{"id": "a", "title": "A", "done": true}], [{"id": "b", "title": "B"}, {"id": "c", "title": "C"}]]}]}""",
         ).jsonObject
-        val t = GoyoPersistence.JSON.decodeFromJsonElement(GoyoData.serializer(), GoyoMigrations.migrate(v5)).tasks.single()
+        val t = GoyoJson.format.decodeFromJsonElement(GoyoData.serializer(), GoyoMigrations.migrate(v5)).tasks.single()
         assertEquals(listOf(listOf("a"), listOf("b", "c")), t.layout)
         assertEquals(setOf("a", "b", "c"), t.subtaskById.keys)
         assertEquals("1/3", t.progress)
