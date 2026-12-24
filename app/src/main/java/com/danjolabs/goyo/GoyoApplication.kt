@@ -2,15 +2,16 @@ package com.danjolabs.goyo
 
 import android.app.Application
 import com.danjolabs.goyo.data.DevicePrefs
-import com.danjolabs.goyo.data.GoyoPersistence
+import com.danjolabs.goyo.data.GoyoDatabase
+import com.danjolabs.goyo.data.GoyoStorage
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.StoreAutoSaver
 import com.danjolabs.goyo.widget.GoyoWidgets
-import java.io.File
+import kotlinx.coroutines.runBlocking
 
 /**
  * Holds the process's one [store], so the activity and the home-screen widgets read and change the same data.
- * The store starts from the saved file (empty on the first run) and saves itself after each change; each save
+ * The store starts from the saved data (empty on the first run) and saves itself after each change; each save
  * redraws the widgets.
  */
 class GoyoApplication : Application() {
@@ -18,13 +19,15 @@ class GoyoApplication : Application() {
 
     /** Made on first use, which may be a widget's update with no activity around. */
     private val loaded by lazy {
-        val persistence = GoyoPersistence(File(filesDir, GoyoPersistence.FILE_NAME))
+        val storage = GoyoStorage(GoyoDatabase.open(this))
+        // Nothing can be shown before the data is here, so the first use waits for it.
+        val saved = runBlocking { storage.load() }
         val store = GoyoStore.empty().apply {
-            persistence.load()?.let(::restore)
+            saved?.let(::restore)
             purgeExpiredTrash()
         }
         DevicePrefs(this).bind(store)
-        val saver = StoreAutoSaver(store, persistence, onSaved = { GoyoWidgets.updateAll(this) })
+        val saver = StoreAutoSaver(store, storage, onSaved = { GoyoWidgets.updateAll(this) })
         Loaded(store, saver.also { it.start() })
     }
 

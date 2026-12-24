@@ -24,7 +24,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /**
- * The app's data, held in memory and saved to a file by [GoyoPersistence]. Lists are snapshot state, so composables that read them recompose on change.
+ * The app's data, held in memory and saved by [GoyoStorage]. Lists are snapshot state, so composables that read them recompose on change.
  * One sub-store per destination, each in its own file, so the screen branches don't edit the same file.
  */
 class GoyoStore(val clock: Clock = DeviceClock) {

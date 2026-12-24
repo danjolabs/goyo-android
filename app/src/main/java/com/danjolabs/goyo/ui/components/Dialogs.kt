@@ -7,7 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Modifier
-import com.danjolabs.goyo.data.GoyoPersistence
+import com.danjolabs.goyo.data.GoyoJson
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import kotlinx.serialization.KSerializer
@@ -52,6 +52,6 @@ fun DiscardChangesDialog(onDiscard: () -> Unit, onKeepEditing: () -> Unit) = Con
 
 /** Saves a model value as its JSON, for `rememberSaveable` (a draft that must survive rotation). */
 fun <T> jsonSaver(serializer: KSerializer<T>): Saver<T, String> = Saver(
-    save = { GoyoPersistence.JSON.encodeToString(serializer, it) },
-    restore = { GoyoPersistence.JSON.decodeFromString(serializer, it) },
+    save = { GoyoJson.format.encodeToString(serializer, it) },
+    restore = { GoyoJson.format.decodeFromString(serializer, it) },
 )

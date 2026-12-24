@@ -4,6 +4,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
     alias(libs.plugins.roborazzi)
 }
 
@@ -118,6 +120,11 @@ android {
     }
 }
 
+// Each version's tables, which a later version's migration is written and tested against.
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
 // goyo-<version>-<build type>.apk, so a file says which commit it came from.
 base {
     archivesName = "goyo-${buildVersion.name}"
@@ -135,6 +142,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.datastore.preferences)
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
     implementation(libs.glance.appwidget)
     // Glance alone pulls in WorkManager 2.7.1 on Room 2.2.5, whose keep rules don't hold up under R8: release builds
     // crashed at start, unable to create WorkDatabase.

@@ -2,6 +2,8 @@
 
 package com.danjolabs.goyo.data.model
 
+import androidx.room.Entity
+import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.SerialName
@@ -12,9 +14,10 @@ import java.time.ZonedDateTime
  */
 
 /** A memo: fields on top, then a description (design README, "memo = fields + description"). */
+@Entity(tableName = "memos")
 @Serializable
 data class Memo(
-    val id: Id,
+    @PrimaryKey val id: Id,
     val title: String,
     val fields: List<MemoField> = emptyList(),
     val description: List<MemoLine> = emptyList(),

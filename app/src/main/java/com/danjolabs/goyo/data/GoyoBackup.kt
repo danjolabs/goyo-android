@@ -8,7 +8,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.time.LocalDate
 
 /**
- * The file Settings exports and imports: the whole data file, trash included, so a phone that imports it ends up
+ * The file Settings exports and imports: all the data, trash included, so a phone that imports it ends up
  * with exactly what the other one had.
  */
 object GoyoBackup {
@@ -16,7 +16,7 @@ object GoyoBackup {
 
     fun fileName(today: LocalDate): String = "goyo-$today.json"
 
-    fun export(data: GoyoData): String = GoyoPersistence.encode(data)
+    fun export(data: GoyoData): String = GoyoJson.encode(data)
 
     sealed interface Import {
         data class Ready(val data: GoyoData) : Import
@@ -27,12 +27,12 @@ object GoyoBackup {
 
     fun read(text: String): Import {
         // Some editors and file apps put a byte order mark in front, which isn't valid JSON.
-        val json = runCatching { GoyoPersistence.JSON.parseToJsonElement(text.removePrefix("\uFEFF")).jsonObject }.getOrNull()
+        val json = runCatching { GoyoJson.format.parseToJsonElement(text.removePrefix("\uFEFF")).jsonObject }.getOrNull()
         // Every field has a default, so any other JSON object would read as empty data and wipe the phone.
         if (json == null || !looksLikeData(json)) return Import.NotABackup
         val version = runCatching { json.getValue("version").jsonPrimitive.intOrNull }.getOrNull() ?: return Import.NotABackup
         if (version > GoyoData.VERSION) return Import.TooNew
-        return runCatching { GoyoPersistence.decode(json) }.fold({ Import.Ready(it) }, { Import.NotABackup })
+        return runCatching { GoyoJson.decode(json) }.fold({ Import.Ready(it) }, { Import.NotABackup })
     }
 
     private fun looksLikeData(json: JsonObject) =
