@@ -57,7 +57,7 @@ class AppointmentsBehaviourTest {
         rule.onNodeWithText("Delete").performClick()
         assertNull(store.appointments.group(sampleId(312)))
         assertEquals("Deleted “안과 - BBB 안과”", toaster.current?.text)
-        rule.onNodeWithText("Add category").assertExists() // back on the list
+        rule.onNodeWithContentDescription("New").assertExists() // back on the list
         rule.runOnIdle { toaster.current!!.onAction!!.invoke() }
         assertNotNull(store.appointments.group(sampleId(312)))
         rule.onNodeWithText("안과 - BBB 안과").assertExists()
@@ -129,7 +129,7 @@ class AppointmentsBehaviourTest {
             up()
         }
         assertEquals(listOf(312, 313, 311).map(::sampleId), store.appointments.groupsIn(sampleId(301)).map { it.id })
-        rule.onNodeWithText("Add category").assertExists() // the release didn't open the group
+        rule.onNodeWithContentDescription("New").assertExists() // the release didn't open the group
     }
 
     @Test fun longPressLetGoDoesNothing() {
@@ -138,7 +138,7 @@ class AppointmentsBehaviourTest {
         rule.onNodeWithText("Rename category").assertDoesNotExist()
         rule.onNodeWithText("치과 - AAA 치과").performTouchInput { longClick() }
         rule.onNodeWithText("All visits").assertDoesNotExist()
-        rule.onNodeWithText("Add category").assertExists()
+        rule.onNodeWithContentDescription("New").assertExists()
         assertEquals(listOf(301, 303).map(::sampleId), store.appointments.categories.map { it.id })
     }
 
