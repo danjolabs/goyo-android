@@ -25,6 +25,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -39,6 +41,7 @@ import com.danjolabs.goyo.data.tasks.Task
 import com.danjolabs.goyo.feature.today.logic.BlockLine
 import com.danjolabs.goyo.feature.today.logic.BlockText
 import com.danjolabs.goyo.feature.today.logic.DayAppointment
+import com.danjolabs.goyo.feature.today.logic.PlacedTask
 import com.danjolabs.goyo.feature.today.logic.TASK_ROW_DP
 import com.danjolabs.goyo.feature.today.logic.TimedSlot
 import com.danjolabs.goyo.feature.today.logic.TodayAppointments
@@ -200,21 +203,24 @@ internal fun AllDayAppointment(a: DayAppointment, onClick: () -> Unit) {
  * `.tkt`: a task due at a time. A task has a due point, not a span, so it gets no box: borderless text on its hour
  * line (on the background, so the light hour line stops at it) with a darker line running on after it to the end of
  * its area, [width] wide from [start] (the item area, or its right half where it shares the time with a block). The
- * row is [TASK_ROW_DP] tall, [drop] below its hour line where it would cover the task before it (the line then runs
- * on its row). The title is cut with "…"; the time always shows.
+ * row is [TASK_ROW_DP] tall, [PlacedTask.drop] below its hour line where it would cover the task before it (the line
+ * then runs on its row). The title is cut with "…"; the time always shows. Tasks due at the same time are listed
+ * under the first ([PlacedTask.leads]), without a line or a time of their own; a screen reader still says the time.
  */
 @Composable
-internal fun TimedTask(task: Task, hourDp: Float, start: Dp, width: Dp, drop: Dp, alpha: Float, onClick: () -> Unit) {
+internal fun TimedTask(placed: PlacedTask, hourDp: Float, start: Dp, width: Dp, alpha: Float, onClick: () -> Unit) {
     val c = Goyo.colors
+    val (task, _, drop, leads) = placed
     val time = task.dueTime ?: return
     val ink = c.foreground.copy(alpha = 0.5f)
     Row(
         Modifier
-            .offset(x = start, y = hourY(time.hour + time.minute / 60f, hourDp) - (TASK_ROW_DP / 2).dp + drop)
+            .offset(x = start, y = hourY(time.hour + time.minute / 60f, hourDp) - (TASK_ROW_DP / 2).dp + drop.dp)
             .alpha(alpha)
             .width(width)
             .height(TASK_ROW_DP.dp)
             .drawBehind {
+                if (!leads) return@drawBehind
                 val y = size.height / 2
                 drawLine(ink, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.5.dp.toPx())
             },
@@ -223,8 +229,11 @@ internal fun TimedTask(task: Task, hourDp: Float, start: Dp, width: Dp, drop: Dp
         TaskMark(
             task,
             onClick,
-            Modifier.weight(1f, fill = false).background(c.background),
-            at = TodayFormats.time(time),
+            Modifier
+                .weight(1f, fill = false)
+                .background(c.background)
+                .semantics { if (!leads) stateDescription = TodayFormats.time(time) },
+            at = TodayFormats.time(time).takeIf { leads },
         )
         Spacer(Modifier.width(12.dp))
     }
