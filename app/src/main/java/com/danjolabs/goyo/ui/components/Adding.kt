@@ -42,6 +42,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
@@ -155,18 +156,7 @@ fun rememberInlineAddState(maxLength: Int = TITLE_MAX_LENGTH, onAdd: (String) ->
 fun AddRow(label: String, state: InlineAddState, modifier: Modifier = Modifier, placeholder: String = "") {
     val c = Goyo.colors
     if (!state.editing) {
-        Row(
-            modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = GoyoDimens.targetMin)
-                .clickable(role = Role.Button, onClick = state::start)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            GoyoIcon(GoyoIcons.Add, null, size = 16.dp, tint = c.mutedForeground)
-            Text(label, style = Goyo.type.label, color = c.mutedForeground)
-        }
+        ActionRow(GoyoIcons.Add, label, state::start, modifier)
         return
     }
     val focus = remember { FocusRequester() }
@@ -190,13 +180,37 @@ fun AddRow(label: String, state: InlineAddState, modifier: Modifier = Modifier, 
             placeholder = placeholder,
             bordered = false,
             maxLength = state.maxLength,
-            contentPadding = PaddingValues(end = 16.dp, top = 12.dp, bottom = 12.dp),
+            contentPadding = PaddingValues(end = GoyoDimens.gutter, top = 12.dp, bottom = 12.dp),
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = ImeAction.Done,
             ),
             keyboardActions = KeyboardActions(onDone = { state.commit() }),
         )
+    }
+}
+
+/** `.maddrow` as a plain button ("+ Add visit", "Search everywhere"): muted icon and label, 48 tall. */
+@Composable
+fun ActionRow(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
+) {
+    val c = Goyo.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = GoyoDimens.targetMin)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = GoyoDimens.gutter),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        GoyoIcon(icon, null, size = 16.dp, tint = c.mutedForeground)
+        Text(label, style = Goyo.type.label, color = c.mutedForeground, maxLines = maxLines)
     }
 }
 
@@ -272,7 +286,12 @@ fun TitleBodyEditor(
     titleFocus: FocusRequester? = null,
 ) {
     Column(
-        modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+        modifier.fillMaxWidth().padding(
+            start = GoyoDimens.gutter,
+            end = GoyoDimens.gutter,
+            top = 4.dp,
+            bottom = GoyoDimens.pageEnd,
+        ),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         GoyoTextField(
@@ -289,21 +308,22 @@ fun TitleBodyEditor(
                 imeAction = ImeAction.Next,
             ),
         )
-        GoyoTextField(
-            body, onBodyChange,
-            Modifier.fillMaxWidth().weight(
-                1f,
-            ).then(if (bodyFocus != null) Modifier.focusRequester(bodyFocus) else Modifier),
-            placeholder = bodyPlaceholder,
-            textStyle = Goyo.type.control.copy(
-                lineHeight = androidx.compose.ui.unit.TextUnit(22.5f, androidx.compose.ui.unit.TextUnitType.Sp),
-            ),
-            singleLine = false,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            fillHeight = true,
-            maxLength = bodyMaxLength,
-        )
-        LimitNote(body.length, bodyMaxLength)
+        LimitedField(body.length, bodyMaxLength, Modifier.weight(1f)) {
+            GoyoTextField(
+                body, onBodyChange,
+                Modifier.fillMaxWidth().weight(
+                    1f,
+                ).then(if (bodyFocus != null) Modifier.focusRequester(bodyFocus) else Modifier),
+                placeholder = bodyPlaceholder,
+                textStyle = Goyo.type.control.copy(
+                    lineHeight = androidx.compose.ui.unit.TextUnit(22.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                ),
+                singleLine = false,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                fillHeight = true,
+                maxLength = bodyMaxLength,
+            )
+        }
     }
 }
 

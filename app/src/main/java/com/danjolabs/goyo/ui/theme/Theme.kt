@@ -32,8 +32,11 @@ object GoyoDimens {
     val radiusLg: Dp = 12.dp
     val radiusXl: Dp = 14.dp
 
-    /** Side padding of rows and the top bar (`--row-pad-x`, `.mhead`). */
+    /** Side margin of a screen's rows, labels, cards and fields (`--row-pad-x`). */
     val gutter: Dp = 16.dp
+
+    /** Room under the last element of a page that scrolls or fills the screen. */
+    val pageEnd: Dp = 16.dp
 
     /** Item page body padding (`.ibody`). */
     val pageGutter: Dp = 20.dp

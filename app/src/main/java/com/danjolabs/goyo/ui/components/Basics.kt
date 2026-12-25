@@ -10,6 +10,9 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -160,7 +163,7 @@ fun GoyoButton(
 fun SectionLabel(text: String, modifier: Modifier = Modifier, destructive: Boolean = false) {
     Text(
         text,
-        modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
+        modifier.fillMaxWidth().padding(start = GoyoDimens.gutter, end = GoyoDimens.gutter, top = 16.dp, bottom = 6.dp),
         style = Goyo.type.section,
         color = if (destructive) Goyo.colors.destructive else Goyo.colors.mutedForeground,
     )
@@ -209,6 +212,14 @@ fun GoyoChip(
             Text(text, style = Goyo.type.chip, color = if (selected) c.chipOnFg else c.foreground, maxLines = 1)
         }
     }
+}
+
+/** [GoyoChip]s that wrap onto more lines, in a dialog's form. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ChipFlow(content: @Composable () -> Unit) {
+    // No gap between lines: a chip's 48 dp touch height already leaves room above and below what it draws.
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { content() }
 }
 
 /** A 1 px rule in `--border`. */
@@ -320,7 +331,7 @@ fun GoyoTextField(
 
 /** Under a long text's input: says why typing stopped, or how much too long the text already was. Else nothing. */
 @Composable
-fun LimitNote(length: Int, max: Int, modifier: Modifier = Modifier) {
+private fun LimitNote(length: Int, max: Int, modifier: Modifier = Modifier) {
     if (length < max) return
     val text = if (length == max) {
         "That's the most that fits: %,d characters".format(
@@ -335,6 +346,21 @@ fun LimitNote(length: Int, max: Int, modifier: Modifier = Modifier) {
         style = Goyo.type.caption,
         color = if (length > max) Goyo.colors.destructive else Goyo.colors.mutedForeground,
     )
+}
+
+/** A long text's input ([field]) with its [LimitNote] under it. [noteModifier] is for a field that brings its own margin. */
+@Composable
+fun LimitedField(
+    length: Int,
+    max: Int,
+    modifier: Modifier = Modifier,
+    noteModifier: Modifier = Modifier,
+    field: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        field()
+        LimitNote(length, max, noteModifier)
+    }
 }
 
 /** A flexible gap, for rows. */

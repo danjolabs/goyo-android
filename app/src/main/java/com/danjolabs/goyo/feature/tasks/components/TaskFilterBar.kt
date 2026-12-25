@@ -69,7 +69,7 @@ fun TaskFilterBar(
     val c = Goyo.colors
     Column(modifier.fillMaxWidth()) {
         Row(
-            // 48 dp chips with 2.5 dp around them keep the canvas's 53 px bar (6 + 40 + 6 + rule).
+            // 48 dp chips with 2 dp around them keep the canvas's 53 px bar (6 + 40 + 6 + rule).
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,

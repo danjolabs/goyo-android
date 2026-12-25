@@ -152,7 +152,12 @@ internal fun CopyButton(
 internal fun FieldLine(pair: MemoField.Pair, copied: Boolean, onCopy: () -> Unit) {
     val c = Goyo.colors
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+        Modifier.fillMaxWidth().padding(
+            start = GoyoDimens.gutter,
+            end = GoyoDimens.gutter,
+            top = 10.dp,
+            bottom = 10.dp,
+        ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -170,7 +175,7 @@ internal fun FieldLine(pair: MemoField.Pair, copied: Boolean, onCopy: () -> Unit
 internal fun GroupLabel(name: String) {
     Text(
         name,
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        Modifier.fillMaxWidth().padding(start = GoyoDimens.gutter, end = GoyoDimens.gutter, top = 12.dp),
         style = MemoType.group,
         color = Goyo.colors.mutedForeground,
     )
@@ -195,7 +200,9 @@ internal fun MemoFields(fields: List<MemoField>, copied: String?, onCopy: (MemoF
 @Composable
 internal fun MemoDescription(lines: List<MemoLine>, onToggle: (Int) -> Unit) {
     val c = Goyo.colors
-    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) {
+    Column(
+        Modifier.fillMaxWidth().padding(start = GoyoDimens.gutter, end = GoyoDimens.gutter, top = 4.dp, bottom = 8.dp),
+    ) {
         lines.forEachIndexed { i, l ->
             when (l) {
                 is MemoLine.Text -> Text(
