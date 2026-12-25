@@ -1,8 +1,5 @@
 package com.danjolabs.goyo.app
 
-import com.danjolabs.goyo.data.model.Persona
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -25,8 +22,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -44,18 +43,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.data.LocalGoyoStore
+import com.danjolabs.goyo.navigation.LocalAppNavigator
+import com.danjolabs.goyo.ui.components.AreaDot
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.Hairline
-import com.danjolabs.goyo.navigation.LocalAppNavigator
-import com.danjolabs.goyo.ui.components.PersonaDot
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
 /**
- * The ☰ drawer (`12-mobile-drawer-and-search-a`): over the screen with a scrim, 300 wide, no logo. Personas filter
- * the lists (All, then each persona, then Manage personas); then Trash (replacing the canvas's Archived tasks: the
- * Tasks screen has an Archived tab) and Sync (faint until sync exists); Settings
+ * The ☰ drawer: over the screen with a scrim, 300 wide, no logo. Areas filter
+ * the lists (All, then each area, then Manage areas); then Trash and Sync (faint until sync exists); Settings
  * at the foot. Tapping the scrim, an item or Back closes it.
  */
 @Composable
@@ -74,7 +72,13 @@ fun NavDrawer() {
                 Modifier
                     .fillMaxSize()
                     .background(c.overlay)
-                    .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Close menu") { close() },
+                    .clickable(
+                        remember {
+                            MutableInteractionSource()
+                        },
+                        indication = null,
+                        onClickLabel = "Close menu",
+                    ) { close() },
             )
         }
         AnimatedVisibility(open, enter = slideInHorizontally { -it }, exit = slideOutHorizontally { -it }) {
@@ -90,33 +94,47 @@ fun NavDrawer() {
                     .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                // Personas, Trash and Sync scroll (many personas, large text, landscape); Settings stays at the foot.
+                // Areas, Trash and Sync scroll (many areas, large text, landscape); Settings stays at the foot.
                 Column(
                     Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    DrawerSection("Personas")
-                    DrawerItem("All", GoyoIcons.Tasks, on = store.personaFilter == null) { store.personaFilter = null; close() }
-                    store.tasks.personas.forEach { p ->
-                        DrawerItem(p.name, leading = { PersonaDot(p.color) }, on = store.personaFilter == p.id) {
-                            store.personaFilter = p.id
+                    DrawerSection("Areas")
+                    DrawerItem("All", GoyoIcons.Tasks, on = store.areaFilter == null) {
+                        store.areaFilter = null
+                        close()
+                    }
+                    store.areas.items.forEach { p ->
+                        DrawerItem(p.name, leading = { AreaDot(p.color) }, on = store.areaFilter == p.id) {
+                            store.areaFilter = p.id
                             close()
                         }
                     }
-                    // Manage personas and Sync have nothing behind them yet (their Settings rows are faint too).
-                    DrawerItem("Manage personas", GoyoIcons.Add, onClick = null)
+                    DrawerItem("Manage areas", GoyoIcons.Edit) {
+                        close()
+                        nav.areasOpen = true
+                    }
                     DrawerRule()
                     DrawerItem(
-                        "Trash", GoyoIcons.Delete,
+                        "Trash",
+                        GoyoIcons.Delete,
                         trailing = store.trash.size.takeIf { it > 0 }?.toString(),
-                    ) { close(); nav.trashOpen = true }
+                    ) {
+                        close()
+                        nav.trashOpen = true
+                    }
+                    // Nothing behind it yet (its Settings row is faint too).
                     DrawerItem(
-                        "Sync", GoyoIcons.Sync,
+                        "Sync",
+                        GoyoIcons.Sync,
                         onClick = null,
                     )
                 }
                 DrawerRule()
-                DrawerItem("Settings", GoyoIcons.Settings) { close(); nav.settingsOpen = true }
+                DrawerItem("Settings", GoyoIcons.Settings) {
+                    close()
+                    nav.settingsOpen = true
+                }
             }
         }
     }
@@ -126,8 +144,10 @@ fun NavDrawer() {
 @Composable
 private fun DrawerSection(text: String) {
     Text(
-        text, Modifier.padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 6.dp),
-        style = Goyo.type.caption.copy(fontWeight = FontWeight.SemiBold), color = Goyo.colors.mutedForeground,
+        text,
+        Modifier.padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 6.dp),
+        style = Goyo.type.caption.copy(fontWeight = FontWeight.SemiBold),
+        color = Goyo.colors.mutedForeground,
     )
 }
 
@@ -158,8 +178,11 @@ private fun DrawerItem(
             .clip(CircleShape)
             .background(if (on) c.muted else c.background)
             .then(
-                if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick)
-                else Modifier.alpha(GoyoDimens.unavailableAlpha).semantics { disabled() },
+                if (onClick != null) {
+                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier.alpha(GoyoDimens.UNAVAILABLE_ALPHA).semantics { disabled() }
+                },
             )
             .semantics { selected = on }
             .padding(horizontal = 12.dp),
@@ -170,9 +193,18 @@ private fun DrawerItem(
             if (icon != null) GoyoIcon(icon, null, tint = c.foreground) else leading?.invoke()
         }
         Text(
-            label, Modifier.weight(1f), color = c.foreground, maxLines = 1,
+            label,
+            Modifier.weight(1f),
+            color = c.foreground,
+            maxLines = 1,
             style = Goyo.type.control.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
         )
-        if (trailing != null) Text(trailing, style = Goyo.type.rowMeta.copy(fontSize = 13.sp), color = c.mutedForeground)
+        if (trailing != null) {
+            Text(
+                trailing,
+                style = Goyo.type.rowMeta.copy(fontSize = 13.sp),
+                color = c.mutedForeground,
+            )
+        }
     }
 }

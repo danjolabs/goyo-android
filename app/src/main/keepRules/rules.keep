@@ -10,3 +10,7 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+
+# Glance finds a widget's placed copies by its class name. R8 merges these near-identical classes into one, and
+# then every placed widget draws the same content.
+-keep class * extends androidx.glance.appwidget.GlanceAppWidget

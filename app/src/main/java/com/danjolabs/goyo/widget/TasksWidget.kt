@@ -15,7 +15,7 @@ import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.data.model.Task
+import com.danjolabs.goyo.data.tasks.Task
 import com.danjolabs.goyo.navigation.DeepLink
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.OpenRequest
@@ -24,7 +24,7 @@ import com.danjolabs.goyo.ui.icons.GoyoIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The Tasks Due tab for every persona: Overdue, then each deadline day, each task with a circle that completes it. */
+/** The Tasks Due tab for every area: Overdue, then each deadline day, each task with a circle that completes it. */
 class TasksWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val store = context.goyo.store
@@ -66,7 +66,11 @@ internal fun TasksWidgetContent(store: GoyoStore) {
         } else {
             LazyColumn(GlanceModifier.defaultWeight()) {
                 groups.forEach { group ->
-                    if (group.label != null) item(itemId = group.key.hashCode().toLong()) { SectionLabel(group.label, group.late) }
+                    if (group.label != null) {
+                        item(itemId = group.key.hashCode().toLong()) {
+                            SectionLabel(group.label, group.late)
+                        }
+                    }
                     items(group.tasks.take(WidgetLists.MAX_ROWS), itemId = { it.id.hashCode().toLong() }) { task ->
                         TaskRow(task)
                     }
@@ -81,7 +85,12 @@ private fun TaskRow(task: Task) {
     val context = LocalContext.current
     WidgetRow(
         title = task.title,
-        detail = listOfNotNull(task.dueTime?.let { Formats.time(task.deadline!!.atTime(it)) }, task.progress).joinToString(" · "),
+        detail = listOfNotNull(
+            task.dueTime?.let {
+                Formats.time(task.deadline!!.atTime(it))
+            },
+            task.progress,
+        ).joinToString(" · "),
         onClick = context.open(DeepLink(Destination.Tasks, OpenRequest.Task(task.id))),
         leading = {
             IconButton(

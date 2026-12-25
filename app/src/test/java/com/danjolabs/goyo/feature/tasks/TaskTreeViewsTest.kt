@@ -2,10 +2,10 @@ package com.danjolabs.goyo.feature.tasks
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import com.danjolabs.goyo.data.model.sampleId
-import com.danjolabs.goyo.screenshot.PHONE
-import com.danjolabs.goyo.screenshot.canvasStore
-import com.danjolabs.goyo.screenshot.setGoyo
+import com.danjolabs.goyo.lib.sampleId
+import com.danjolabs.goyo.testing.PHONE
+import com.danjolabs.goyo.testing.canvasStore
+import com.danjolabs.goyo.testing.setGoyo
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

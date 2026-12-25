@@ -11,7 +11,7 @@ import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.feature.appointments.AppointmentFormats
+import com.danjolabs.goyo.feature.appointments.logic.AppointmentFormats
 import com.danjolabs.goyo.navigation.DeepLink
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.OpenRequest
@@ -49,7 +49,9 @@ internal fun AppointmentsWidgetContent(store: GoyoStore) {
                     WidgetRow(
                         title = group.title,
                         detail = AppointmentFormats.dayTime(visit, today),
-                        onClick = context.open(DeepLink(Destination.Appointments, OpenRequest.AppointmentGroup(group.id))),
+                        onClick = context.open(
+                            DeepLink(Destination.Appointments, OpenRequest.AppointmentGroup(group.id)),
+                        ),
                     )
                 }
             }

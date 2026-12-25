@@ -1,26 +1,26 @@
 package com.danjolabs.goyo.ui.components
 
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
-import com.danjolabs.goyo.data.model.Id
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import com.danjolabs.goyo.lib.Id
 
 /**
- * Long-press, then drag (no handle; design README "drag in the tree" and "Tasks filter bar").
+ * Long-press, then drag.
  *
  * After the long-press every event of that pointer is consumed in the Initial pass, before children and later
  * modifiers see it: the release doesn't also count as a tap, and a scrolling parent doesn't scroll.
@@ -113,13 +113,26 @@ class ListDrag(private val list: LazyListState) {
  * "Move up" and "Move down" as accessibility actions, for a row that otherwise only moves by long-press and drag:
  * TalkBack, Switch Access and keyboard users get them from the actions menu. [up] and [down] are null at an end.
  */
-fun Modifier.moveActions(up: (() -> Unit)?, down: (() -> Unit)?): Modifier =
-    if (up == null && down == null) this else semantics {
+fun Modifier.moveActions(up: (() -> Unit)?, down: (() -> Unit)?): Modifier = if (up == null && down == null) {
+    this
+} else {
+    semantics {
         customActions = listOfNotNull(
-            up?.let { CustomAccessibilityAction("Move up") { it(); true } },
-            down?.let { CustomAccessibilityAction("Move down") { it(); true } },
+            up?.let {
+                CustomAccessibilityAction("Move up") {
+                    it()
+                    true
+                }
+            },
+            down?.let {
+                CustomAccessibilityAction("Move down") {
+                    it()
+                    true
+                }
+            },
         )
     }
+}
 
 /** The item before and after [id] among [ids] that share its [group] (its drag key), for [moveActions]. */
 fun <K> neighbours(ids: List<K>, id: K, group: (K) -> Any?): Pair<K?, K?> {

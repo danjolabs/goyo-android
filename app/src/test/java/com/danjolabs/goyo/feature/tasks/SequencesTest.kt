@@ -1,5 +1,7 @@
 package com.danjolabs.goyo.feature.tasks
 
+import com.danjolabs.goyo.feature.tasks.logic.Drop
+import com.danjolabs.goyo.feature.tasks.logic.Sequences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,7 +13,10 @@ class SequencesTest {
     private val chained = listOf(listOf("1"), listOf("2"), listOf("3", "4", "5"))
 
     @Test fun thenOnASingleMakesASequence() {
-        assertEquals(listOf(listOf("1"), listOf("2"), listOf("3", "4"), listOf("5")), Sequences.move(flat, "4", "3", Drop.Then))
+        assertEquals(
+            listOf(listOf("1"), listOf("2"), listOf("3", "4"), listOf("5")),
+            Sequences.move(flat, "4", "3", Drop.Then),
+        )
     }
 
     @Test fun thenOnTheLastMemberExtendsTheSequence() {
@@ -37,8 +42,14 @@ class SequencesTest {
 
     @Test fun aboveAndBelowNeverEnterASequence() {
         // Above a middle member lands before the whole sequence; below one lands after it.
-        assertEquals(listOf(listOf("2"), listOf("1"), listOf("3", "4", "5")), Sequences.move(chained, "1", "4", Drop.Above))
-        assertEquals(listOf(listOf("2"), listOf("3", "4", "5"), listOf("1")), Sequences.move(chained, "1", "3", Drop.Below))
+        assertEquals(
+            listOf(listOf("2"), listOf("1"), listOf("3", "4", "5")),
+            Sequences.move(chained, "1", "4", Drop.Above),
+        )
+        assertEquals(
+            listOf(listOf("2"), listOf("3", "4", "5"), listOf("1")),
+            Sequences.move(chained, "1", "3", Drop.Below),
+        )
     }
 
     @Test fun reorderingSinglesKeepsSequences() {
@@ -60,7 +71,10 @@ class SequencesTest {
     }
 
     @Test fun beforeOnASingleMakesASequence() {
-        assertEquals(listOf(listOf("1"), listOf("4", "2"), listOf("3"), listOf("5")), Sequences.move(flat, "4", "2", Drop.Before))
+        assertEquals(
+            listOf(listOf("1"), listOf("4", "2"), listOf("3"), listOf("5")),
+            Sequences.move(flat, "4", "2", Drop.Before),
+        )
     }
 
     @Test fun beforeOnTheFirstMemberPutsItAtTheHead() {
@@ -69,8 +83,14 @@ class SequencesTest {
 
     @Test fun thenWithTheHeadOfASequenceBringsTheWholeSequence() {
         // (A, B→C) → A→B→C, and (A, B→C→D) → A→B→C→D.
-        assertEquals(listOf(listOf("1", "2", "3")), Sequences.move(listOf(listOf("1"), listOf("2", "3")), "2", "1", Drop.Then))
-        assertEquals(listOf(listOf("1", "2", "3", "4")), Sequences.move(listOf(listOf("1"), listOf("2", "3", "4")), "2", "1", Drop.Then))
+        assertEquals(
+            listOf(listOf("1", "2", "3")),
+            Sequences.move(listOf(listOf("1"), listOf("2", "3")), "2", "1", Drop.Then),
+        )
+        assertEquals(
+            listOf(listOf("1", "2", "3", "4")),
+            Sequences.move(listOf(listOf("1"), listOf("2", "3", "4")), "2", "1", Drop.Then),
+        )
         // Into the middle of another sequence.
         assertEquals(
             listOf(listOf("1", "3", "4", "2")),
@@ -79,7 +99,10 @@ class SequencesTest {
     }
 
     @Test fun beforeWithTheTailOfASequenceBringsTheWholeSequence() {
-        assertEquals(listOf(listOf("2", "3", "1")), Sequences.move(listOf(listOf("1"), listOf("2", "3")), "3", "1", Drop.Before))
+        assertEquals(
+            listOf(listOf("2", "3", "1")),
+            Sequences.move(listOf(listOf("1"), listOf("2", "3")), "3", "1", Drop.Before),
+        )
     }
 
     @Test fun aMiddleMemberMovesAlone() {

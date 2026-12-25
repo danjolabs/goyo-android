@@ -1,13 +1,5 @@
 package com.danjolabs.goyo.feature.memos
 
-import com.danjolabs.goyo.ui.components.EmptyListMessage
-import com.danjolabs.goyo.ui.components.EditDeleteSwipe
-import com.danjolabs.goyo.ui.components.NewItemFab
-import com.danjolabs.goyo.ui.components.FabClearance
-import com.danjolabs.goyo.ui.components.moveActions
-import com.danjolabs.goyo.ui.components.neighbours
-import com.danjolabs.goyo.data.model.Id
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,12 +21,22 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.danjolabs.goyo.R
 import com.danjolabs.goyo.data.LocalGoyoStore
-import com.danjolabs.goyo.data.model.Memo
+import com.danjolabs.goyo.data.memos.Memo
+import com.danjolabs.goyo.feature.memos.components.rowBody
+import com.danjolabs.goyo.feature.memos.logic.MemoFormats
+import com.danjolabs.goyo.lib.Id
+import com.danjolabs.goyo.navigation.Destination
+import com.danjolabs.goyo.navigation.LocalAppNavigator
+import com.danjolabs.goyo.navigation.OpenRequest
+import com.danjolabs.goyo.ui.components.AddButton
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.CompactRow
-import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.ui.components.DestinationScaffold
+import com.danjolabs.goyo.ui.components.EditDeleteSwipe
+import com.danjolabs.goyo.ui.components.EmptyListMessage
+import com.danjolabs.goyo.ui.components.FabClearance
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.GoyoMenu
 import com.danjolabs.goyo.ui.components.GoyoMenuDivider
@@ -42,9 +44,8 @@ import com.danjolabs.goyo.ui.components.GoyoMenuItem
 import com.danjolabs.goyo.ui.components.HGap
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
 import com.danjolabs.goyo.ui.components.ListDrag
-import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.LocalToaster
-import com.danjolabs.goyo.navigation.OpenRequest
+import com.danjolabs.goyo.ui.components.NewItemFab
 import com.danjolabs.goyo.ui.components.PageHeader
 import com.danjolabs.goyo.ui.components.Selection
 import com.danjolabs.goyo.ui.components.SelectionBar
@@ -52,6 +53,8 @@ import com.danjolabs.goyo.ui.components.SelectionHeader
 import com.danjolabs.goyo.ui.components.Toaster
 import com.danjolabs.goyo.ui.components.count
 import com.danjolabs.goyo.ui.components.detectLongPressDrag
+import com.danjolabs.goyo.ui.components.moveActions
+import com.danjolabs.goyo.ui.components.neighbours
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.components.rememberSelection
 import com.danjolabs.goyo.ui.icons.GoyoIcons
@@ -59,7 +62,7 @@ import com.danjolabs.goyo.ui.theme.Goyo
 import kotlinx.coroutines.launch
 
 /**
- * Memos (canvas `04-mobile-*`): the list, a memo's page and its editor. The page and the editor are full screen
+ * Memos: the list, a memo's page and its editor. The page and the editor are full screen
  * with no bottom nav; Back leaves the editor for where it was opened from, and the page for the list.
  */
 @Composable
@@ -80,33 +83,41 @@ fun MemosScreen() {
     val editing = editId?.let { store.memos.get(it) }
     val open = openId?.let { store.memos.get(it) }
     when {
-        editing != null -> MemoEditorScreen(
+        editing != null -> MemoEditScreen(
             memo = editing,
             onCancel = { editId = null },
-            onSave = { store.memos.update(it); editId = null },
+            onSave = {
+                store.memos.update(it)
+                editId = null
+            },
         )
+
         open != null -> {
             BackHandler { openId = null }
-            MemoPage(
+            MemoScreen(
                 memo = open,
                 onBack = { openId = null },
                 onEdit = { editId = open.id },
                 onDeleted = { openId = null },
             )
         }
+
         else -> MemoList(
-            onOpen = { store.memos.touch(it); openId = it },
+            onOpen = {
+                store.memos.touch(it)
+                openId = it
+            },
             onEdit = { editId = it },
         )
     }
 }
 
 /**
- * The list (`04-mobile-list-a`): pinned memos first (pin icon before the title), then the rest. Each part keeps a
+ * The list: pinned memos first (pin icon before the title), then the rest. Each part keeps a
  * fixed order, oldest first like the inbox, so a new memo lands right above "+ Add memo"; long-press and drag a row
  * to move it within its part. The add row follows the last memo and sticks above the nav when the list is longer
  * than the screen ([AddRowList]). No headings and no search box: search is the top bar's icon.
- * Multi-select (`04-mobile-multi-select-*`) works as in Tasks: long-press a row and let go.
+ * Multi-select works as in Tasks: long-press a row and let go.
  * Swipe right to edit, left to delete, as in the inbox; not while selecting or dragging.
  */
 @Composable
@@ -118,7 +129,6 @@ internal fun MemoList(
 ) {
     val store = LocalGoyoStore.current
     val toaster = LocalToaster.current
-    val copy = rememberCopier()
     var menuFor by remember { mutableStateOf(initialMenuFor) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -129,7 +139,12 @@ internal fun MemoList(
     val now = store.now()
     val selecting = selection.active
     BackHandler(selecting) { selection.clear() }
-    LaunchedEffect(selecting) { if (selecting) { adding.cancel(); menuFor = null } }
+    LaunchedEffect(selecting) {
+        if (selecting) {
+            adding.cancel()
+            menuFor = null
+        }
+    }
     val memos = store.memos.pinned + store.memos.others
     val drag = remember(listState) { ListDrag(listState) }
     val haptics = LocalHapticFeedback.current
@@ -157,8 +172,23 @@ internal fun MemoList(
         bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
         fab = { NewItemFab(visible = !selecting && !adding.editing) },
     ) {
-        AddRowList("Add memo", adding, listState, Modifier.fillMaxWidth().weight(1f), showAddRow = !selecting, bottomPadding = FabClearance) {
-            if (memos.isEmpty() && !adding.editing) item(key = "empty") { EmptyListMessage("No memos yet") }
+        AddRowList(
+            "Add memo",
+            adding,
+            listState,
+            Modifier.fillMaxWidth().weight(1f),
+            showAddRow = !selecting,
+            bottomPadding = FabClearance,
+            empty = if (memos.isEmpty() && !adding.editing) {
+                (
+                    {
+                        EmptyListMessage("No memos yet", R.drawable.empty_memos) { AddButton("Add memo", adding) }
+                    }
+                    )
+            } else {
+                null
+            },
+        ) {
             items(memos, key = { it.id }) { m ->
                 val dragging = drag.key == m.id
                 val key = dragKeys.getValue(m.id)
@@ -175,15 +205,21 @@ internal fun MemoList(
                     CompactRow(
                         title = m.title,
                         body = m.rowBody,
-                        time = MemoFormats.lastUsed(m.lastUsed.toLocalDateTime(), now),
+                        time = MemoFormats.lastUsed(m.lastUsedAt.toLocalDateTime(), now),
                         onClick = { if (selecting) selection.toggle(m.id) else onOpen(m.id) },
                         onMenu = { menuFor = m.id },
                         menuOpen = menuFor == m.id,
                         picked = selection.picked(m.id),
                         lifted = dragging,
                         gesture = Modifier.moveActions(
-                            up = neighbours(memos.map { it.id }, m.id) { dragKeys[it] }.first?.let { prev -> { store.memos.reorder(m.id, prev) } },
-                            down = neighbours(memos.map { it.id }, m.id) { dragKeys[it] }.second?.let { next -> { store.memos.reorder(m.id, next) } },
+                            up = neighbours(
+                                memos.map { it.id },
+                                m.id,
+                            ) { dragKeys[it] }.first?.let { prev -> { store.memos.reorder(m.id, prev) } },
+                            down = neighbours(
+                                memos.map { it.id },
+                                m.id,
+                            ) { dragKeys[it] }.second?.let { next -> { store.memos.reorder(m.id, next) } },
                         ).pointerInput(m.id, key) {
                             detectLongPressDrag(
                                 onStart = {
@@ -204,16 +240,21 @@ internal fun MemoList(
                                 onRelease = { selection.toggle(m.id) },
                             )
                         },
-                        leading = if (m.pinned) ({
-                            GoyoIcon(GoyoIcons.Pin, "Pinned", size = 13.dp, tint = Goyo.colors.mutedForeground)
-                            HGap(4.dp)
-                        }) else null,
+                        leading = if (m.pinned) {
+                            (
+                                {
+                                    GoyoIcon(GoyoIcons.Pin, "Pinned", size = 13.dp, tint = Goyo.colors.mutedForeground)
+                                    HGap(4.dp)
+                                }
+                                )
+                        } else {
+                            null
+                        },
                         menu = {
                             MemoMenu(
                                 memo = m,
                                 expanded = menuFor == m.id,
                                 onDismiss = { menuFor = null },
-                                onCopyAll = { copy(m.title, m.copyAllText()); store.memos.touch(m.id); copiedToast(toaster, m.title) },
                                 onEdit = { onEdit(m.id) },
                                 onDelete = { deleteWithUndo(m, toaster, store.memos::delete) },
                                 onPin = { store.memos.togglePin(m.id) },
@@ -226,33 +267,35 @@ internal fun MemoList(
     }
 }
 
-/** The ⋮ menu (`memoMenu`): Unpin or Pin, Copy all, then Edit and Delete. */
+/** The ⋮ menu (`memoMenu`): Unpin or Pin, then Edit and Delete. */
 @Composable
 internal fun MemoMenu(
     memo: Memo,
     expanded: Boolean,
     onDismiss: () -> Unit,
-    onCopyAll: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onPin: () -> Unit,
 ) {
     GoyoMenu(expanded, onDismiss) {
-        GoyoMenuItem(if (memo.pinned) "Unpin" else "Pin", { onDismiss(); onPin() }, icon = GoyoIcons.Pin)
-        GoyoMenuItem("Copy all", { onDismiss(); onCopyAll() }, icon = GoyoIcons.Copy)
+        GoyoMenuItem(if (memo.pinned) "Unpin" else "Pin", {
+            onDismiss()
+            onPin()
+        }, icon = GoyoIcons.Pin)
         GoyoMenuDivider()
-        GoyoMenuItem("Edit", { onDismiss(); onEdit() }, icon = GoyoIcons.Edit)
-        GoyoMenuItem("Delete", { onDismiss(); onDelete() }, icon = GoyoIcons.Delete, danger = true)
+        GoyoMenuItem("Edit", {
+            onDismiss()
+            onEdit()
+        }, icon = GoyoIcons.Edit)
+        GoyoMenuItem("Delete", {
+            onDismiss()
+            onDelete()
+        }, icon = GoyoIcons.Delete, danger = true)
     }
 }
 
-/** Deletes with an Undo toast: there is no Trash (design README Q9). */
+/** Deletes with an Undo toast. */
 internal fun deleteWithUndo(memo: Memo, toaster: Toaster, delete: (Id) -> () -> Unit) {
     val undo = delete(memo.id)
     toaster.show("Deleted “${memo.title}”", onUndo = undo)
-}
-
-/** Android 13+ previews the clipboard itself, so Goyo adds nothing there (spec §6.3); older versions get a toast. */
-internal fun copiedToast(toaster: Toaster, title: String) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) toaster.show("Copied “$title”", onUndo = null)
 }

@@ -1,26 +1,26 @@
 package com.danjolabs.goyo.ui.components
 
-import com.danjolabs.goyo.navigation.Destination
-import com.danjolabs.goyo.navigation.LocalAppNavigator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.danjolabs.goyo.navigation.Destination
+import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
 /**
- * A destination's screen: [header], the content, and the bottom nav (`mshell` on the canvas).
+ * A destination's screen: [header], the content, and the bottom nav.
  *
  * While the keyboard is up the nav hides and [keyboardBar] (if any) sits right above the keyboard, as in
  * the canvas's "adding inline" and edit frames. Toasts float 16 dp above the nav.

@@ -1,6 +1,5 @@
 package com.danjolabs.goyo.ui.components
 
-import com.danjolabs.goyo.ui.icons.GoyoIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
@@ -21,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
@@ -75,18 +75,26 @@ fun GoyoMenuItem(
         },
         onClick = onClick,
         leadingIcon = icon?.let { { GoyoIcon(it, null, size = 18.dp, tint = fg) } },
-        trailingIcon = if (selected) ({ GoyoIcon(com.danjolabs.goyo.ui.icons.GoyoIcons.Check, "Selected", size = 18.dp, tint = c.foreground) }) else null,
+        trailingIcon = if (selected) {
+            (
+                {
+                    GoyoIcon(com.danjolabs.goyo.ui.icons.GoyoIcons.Check, "Selected", size = 18.dp, tint = c.foreground)
+                }
+                )
+        } else {
+            null
+        },
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 12.dp),
         colors = MenuDefaults.itemColors(textColor = fg, leadingIconColor = fg),
     )
 }
 
-/** `.menu .grp`: a small uppercase group title such as "MOVE TO". */
+/** `.menu .grp`: a small group title such as "Move to". */
 @Composable
 fun GoyoMenuGroup(text: String) {
     Text(
-        text.uppercase(),
+        text,
         Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 2.dp),
         style = Goyo.type.section,
         color = Goyo.colors.mutedForeground,

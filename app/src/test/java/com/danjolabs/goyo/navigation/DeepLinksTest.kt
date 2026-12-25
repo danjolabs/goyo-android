@@ -12,7 +12,7 @@ class DeepLinksTest {
         DeepLink(Destination.Tasks),
         DeepLink(Destination.Tasks, OpenRequest.Task("t1")),
         DeepLink(Destination.Tasks, OpenRequest.ArchivedTasks),
-        DeepLink(Destination.Overview),
+        DeepLink(Destination.Today),
         DeepLink(Destination.Appointments),
         DeepLink(Destination.Appointments, OpenRequest.AppointmentGroup("g1")),
         DeepLink(Destination.Memos),
@@ -25,12 +25,22 @@ class DeepLinksTest {
 
     @Test fun uris() {
         assertEquals("goyo://inbox/new", DeepLinks.uri(DeepLink(Destination.Inbox, OpenRequest.NewInboxItem)))
-        assertEquals("goyo://appointments/group/g1", DeepLinks.uri(DeepLink(Destination.Appointments, OpenRequest.AppointmentGroup("g1"))))
-        assertEquals("goyo://today", DeepLinks.uri(DeepLink(Destination.Overview)))
+        assertEquals(
+            "goyo://appointments/group/g1",
+            DeepLinks.uri(DeepLink(Destination.Appointments, OpenRequest.AppointmentGroup("g1"))),
+        )
+        assertEquals("goyo://today", DeepLinks.uri(DeepLink(Destination.Today)))
     }
 
     @Test fun othersAreNotLinks() {
-        listOf("https://inbox/new", "goyo://", "goyo://nowhere", "goyo://memos/a/b", "goyo://appointments/g1", "goyo://today/x")
+        listOf(
+            "https://inbox/new",
+            "goyo://",
+            "goyo://nowhere",
+            "goyo://memos/a/b",
+            "goyo://appointments/g1",
+            "goyo://today/x",
+        )
             .forEach { assertNull(it, DeepLinks.parse(it)) }
     }
 }

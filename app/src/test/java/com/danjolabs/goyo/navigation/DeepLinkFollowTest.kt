@@ -10,9 +10,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import com.danjolabs.goyo.app.GoyoApp
-import com.danjolabs.goyo.screenshot.PHONE
-import com.danjolabs.goyo.screenshot.canvasStore
-import com.danjolabs.goyo.screenshot.setGoyo
+import com.danjolabs.goyo.testing.PHONE
+import com.danjolabs.goyo.testing.canvasStore
+import com.danjolabs.goyo.testing.setGoyo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -31,7 +31,7 @@ class DeepLinkFollowTest {
 
     private val store = canvasStore()
     private var link by mutableStateOf<DeepLink?>(null)
-    private val navigator = AppNavigator(Destination.Overview)
+    private val navigator = AppNavigator(Destination.Today)
 
     private fun follow(uri: String) {
         link = DeepLinks.parse(uri)
