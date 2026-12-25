@@ -100,6 +100,12 @@ data class Task(
     fun withLayout(layout: List<List<Id>>): Task =
         copy(layout = layout.map { g -> g.filter { it in subtaskById } }.filter { it.isNotEmpty() })
 
+    /** [id] and the subtasks before it in its sequence. */
+    fun upTo(id: Id): List<Id> {
+        val group = tree.map { g -> g.map { it.id } }.firstOrNull { id in it } ?: return listOf(id)
+        return group.take(group.indexOf(id) + 1)
+    }
+
     /** Changes one subtask's content; the structure stays as it is. */
     fun updateSubtask(id: Id, change: (Subtask) -> Subtask): Task {
         val s = subtaskById[id] ?: return this

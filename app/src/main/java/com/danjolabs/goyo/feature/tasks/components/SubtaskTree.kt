@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -69,6 +70,9 @@ import com.danjolabs.goyo.feature.tasks.logic.Sequences
 import com.danjolabs.goyo.feature.tasks.logic.TaskLists
 import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.ui.components.GoyoIcon
+import com.danjolabs.goyo.ui.components.GoyoIconButton
+import com.danjolabs.goyo.ui.components.InlineAddState
+import com.danjolabs.goyo.ui.components.InlineEditField
 import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.detectLongPressDrag
 import com.danjolabs.goyo.ui.icons.GoyoIcons
@@ -90,6 +94,8 @@ internal fun TreeBody(
     task: Task,
     selected: Id?,
     onSelect: (Id?) -> Unit,
+    /** Edits the [selected] subtask's title in its row. */
+    rename: InlineAddState,
     top: @Composable () -> Unit,
     addRow: @Composable () -> Unit,
 ) {
@@ -103,7 +109,8 @@ internal fun TreeBody(
     var body by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val current by rememberUpdatedState(task)
 
-    val before = task.layout
+    // The tree's ids rather than the layout, which can still name deleted subtasks.
+    val before = task.tree.ids()
     val byId = task.subtasks.associateBy { it.id }
     val dragId = drag.id
     val target = drag.target
@@ -124,7 +131,7 @@ internal fun TreeBody(
     /** Drops subtask [id] on [onto] in [zone] (a drag, or a TalkBack action), with an Undo toast when sequences change. */
     fun move(id: Id, onto: Id, zone: Drop) {
         val task0 = current
-        val old = task0.layout
+        val old = task0.tree.ids()
         val new = Sequences.move(old, id, onto, zone)
         if (new == old) return
         val undo = store.tasks.setLayout(task0.id, new)
@@ -155,6 +162,7 @@ internal fun TreeBody(
                     .pointerInput(Unit) {
                         detectLongPressDrag(
                             onStart = { pos ->
+                                if (rename.editing) return@detectLongPressDrag false
                                 val hit = rows.entries.firstOrNull { (_, c) ->
                                     rectOf(c)?.let { pos.y in it.top..it.bottom } == true
                                 }
@@ -229,6 +237,11 @@ internal fun TreeBody(
                                         (target.second == Drop.Then || target.second == Drop.Before),
                                     onToggle = { store.tasks.toggleSubtask(task.id, sid) },
                                     onSelect = { onSelect(if (selected == sid) null else sid) },
+                                    rename = rename,
+                                    onDelete = {
+                                        onSelect(null)
+                                        toaster.show("Deleted “${sub.title}”", store.tasks.deleteSubtask(task.id, sid))
+                                    },
                                     modifier = Modifier.onGloballyPositioned { rows[sid] = it }.treeActions(
                                         prev = order.getOrNull(order.indexOf(sid) - 1),
                                         next = order.getOrNull(order.indexOf(sid) + 1),
@@ -269,7 +282,12 @@ internal fun TreeBody(
     }
 }
 
-/** `.tree .node` (mobile): a plain row; the selected one gets the accent shade and a 3 px foreground bar. */
+private fun List<List<Subtask>>.ids(): List<List<Id>> = map { g -> g.map { it.id } }
+
+/**
+ * `.tree .node` (mobile): a plain row; the selected one gets the accent shade, a 3 px foreground bar, and Rename and
+ * Delete at its end. While [rename] edits, the selected row's title is a text field.
+ */
 @Composable
 private fun NodeRow(
     sub: Subtask,
@@ -277,26 +295,35 @@ private fun NodeRow(
     target: Boolean,
     onToggle: () -> Unit,
     onSelect: () -> Unit,
+    rename: InlineAddState,
+    onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = Goyo.colors
+    val renaming = selected && rename.editing
     Box(
         modifier
             .fillMaxWidth()
+            .then(if (renaming) Modifier.onGloballyPositioned { rename.bounds = it.boundsInRoot() } else Modifier)
             .heightIn(min = 44.dp) // `.frame.mobile .tree .node`: 10 + 24 + 10
             .background(if (selected || target) c.rowSelectedBg else Color.Transparent)
             .drawBehind { if (selected) drawRect(c.rowSelectedRule, size = Size(3.dp.toPx(), size.height)) }
-            .clickable(onClick = onSelect),
+            .clickable(enabled = !renaming, onClick = onSelect),
     ) {
         Row(
-            Modifier.align(
-                Alignment.CenterStart,
-            ).fillMaxWidth().padding(start = 42.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+            Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(start = 42.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val text = Modifier.weight(
+                1f,
+            ).padding(end = if (selected && !renaming) 8.dp else 16.dp).padding(vertical = 10.dp)
+            if (renaming) {
+                InlineEditField(rename, "Subtask title", text)
+                return@Row
+            }
             Text(
                 sub.title,
-                Modifier.weight(1f),
+                text,
                 style = Goyo.type.control.copy(
                     textDecoration = if (sub.done) TextDecoration.LineThrough else TextDecoration.None,
                 ),
@@ -311,6 +338,13 @@ private fun NodeRow(
                     style = Goyo.type.caption,
                     color = c.mutedForeground,
                 )
+            }
+            if (selected) {
+                GoyoIconButton(GoyoIcons.Edit, "Rename subtask", {
+                    rename.text = sub.title
+                    rename.start()
+                }, height = 44.dp)
+                GoyoIconButton(GoyoIcons.Delete, "Delete subtask", onDelete, height = 44.dp)
             }
         }
         // A 48 dp wide check target, as tall as the row, whose 16 dp icon lines up with the 16 dp gutter.
