@@ -3,6 +3,7 @@ package com.danjolabs.goyo.app
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -16,10 +17,11 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import com.danjolabs.goyo.navigation.Destination
+import com.danjolabs.goyo.navigation.NewItem
 import com.danjolabs.goyo.testing.PHONE
 import com.danjolabs.goyo.testing.canvasStore
 import com.danjolabs.goyo.testing.setGoyo
-import com.danjolabs.goyo.ui.components.NewItem
+import com.danjolabs.goyo.testing.shoot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -78,22 +80,22 @@ class ListScreensTest {
 
     @Test fun fanOnInbox() = fansOutAndFolds(Destination.Inbox)
 
+    @Test fun fanOnTasks() = fansOutAndFolds(Destination.Tasks, "New task")
+
     @Test fun fanOnAppointments() = fansOutAndFolds(Destination.Appointments)
 
     @Test fun fanOnMemos() = fansOutAndFolds(Destination.Memos)
 
-    /** A long press fans out the four New buttons; Back folds them. */
-    private fun fansOutAndFolds(start: Destination) {
+    /** A long press on + ([label]) fans out what can be created; Back folds it. */
+    private fun fansOutAndFolds(start: Destination, label: String = "New") {
         app(start)
-        NewItem.entries.forEach { rule.onNodeWithContentDescription(it.label).assertDoesNotExist() }
-        rule.onNodeWithContentDescription("New").performTouchInput { longClick() }
-        NewItem.entries.forEach { rule.onNodeWithContentDescription(it.label).assertIsDisplayed() }
-        // The fan's buttons do nothing yet; the fan stays.
-        rule.onNodeWithContentDescription("New task").performClick()
-        rule.onNodeWithContentDescription("New memo").assertIsDisplayed()
+        NewItem.entries.forEach { rule.onNode(hasText(it.label) and hasClickAction()).assertDoesNotExist() }
+        rule.onNodeWithContentDescription(label).performTouchInput { longClick() }
+        NewItem.entries.forEach { rule.onNode(hasText(it.label) and hasClickAction()).assertIsDisplayed() }
+        rule.shoot("new-fan-${start.name.lowercase()}")
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
-        NewItem.entries.forEach { rule.onNodeWithContentDescription(it.label).assertDoesNotExist() }
-        rule.onNodeWithContentDescription("New").assertIsDisplayed()
+        NewItem.entries.forEach { rule.onNode(hasText(it.label) and hasClickAction()).assertDoesNotExist() }
+        rule.onNodeWithContentDescription(label).assertIsDisplayed()
     }
 
     @Test fun newButtonHidesWhileSelecting() {

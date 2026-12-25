@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,8 +20,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.inbox.InboxItem
 import com.danjolabs.goyo.lib.INBOX_BODY_MAX_LENGTH
+import com.danjolabs.goyo.navigation.Destination
+import com.danjolabs.goyo.navigation.LocalAppNavigator
+import com.danjolabs.goyo.navigation.OpenRequest
 import com.danjolabs.goyo.ui.components.DiscardChangesDialog
 import com.danjolabs.goyo.ui.components.KeyboardBar
 import com.danjolabs.goyo.ui.components.PageScaffold
@@ -29,36 +34,64 @@ import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
 /**
- * The edit screen, full screen. "Edit" alone in the header (no buttons); the title and a
- * body that takes the height left; Cancel and Save in the bar above the keyboard. [onDone] gets the edited item,
- * or null for Cancel and Back. A title can't be empty, so Save waits for one, and for a change. Back with
- * changes asks "Discard changes?".
+ * The edit screen, full screen. [onDone] gets the edited item, or null for Cancel and Back. See [InboxEditor].
  */
 @Composable
 internal fun InboxEditScreen(item: InboxItem, onDone: (InboxItem?) -> Unit) {
-    var title by rememberSaveable(item.id) { mutableStateOf(item.title) }
-    var body by rememberSaveable(item.id) { mutableStateOf(item.body) }
+    key(item.id) {
+        InboxEditor("Edit", item.title, item.body, onCancel = { onDone(null) }) { title, body ->
+            onDone(item.copy(title = title, body = body))
+        }
+    }
+}
+
+/** The edit screen for an item that doesn't exist yet. Saving opens it on the Inbox; [onClose] leaves the screen. */
+@Composable
+fun InboxCreateScreen(onClose: () -> Unit) {
+    val store = LocalGoyoStore.current
+    val nav = LocalAppNavigator.current
+    InboxEditor("New inbox item", "", "", onCancel = onClose) { title, body ->
+        nav.open(Destination.Inbox, OpenRequest.InboxItem(store.inbox.add(title, body).id))
+        onClose()
+    }
+}
+
+/**
+ * [heading] alone in the header (no buttons); the title and a body that takes the height left; Cancel and Save in the
+ * bar above the keyboard. A title can't be empty, so Save waits for one, and for a change. Back with changes asks
+ * "Discard changes?".
+ */
+@Composable
+private fun InboxEditor(
+    heading: String,
+    initialTitle: String,
+    initialBody: String,
+    onCancel: () -> Unit,
+    onSave: (title: String, body: String) -> Unit,
+) {
+    var title by rememberSaveable { mutableStateOf(initialTitle) }
+    var body by rememberSaveable { mutableStateOf(initialBody) }
     val titleFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { titleFocus.requestFocus() }
-    val changed = title != item.title || body != item.body
+    val changed = title != initialTitle || body != initialBody
     // Back asks before throwing changes away; Cancel is the explicit way to.
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
-    BackHandler { if (changed) confirmDiscard = true else onDone(null) }
+    BackHandler { if (changed) confirmDiscard = true else onCancel() }
     if (confirmDiscard) {
         DiscardChangesDialog(onDiscard = {
             confirmDiscard = false
-            onDone(null)
+            onCancel()
         }, onKeepEditing = { confirmDiscard = false })
     }
     PageScaffold(
         header = {
-            // `ihead("Edit", "", 12 px spacer)`: the title starts 20 dp in.
+            // `ihead(heading, "", 12 px spacer)`: the title starts 20 dp in.
             Box(
                 Modifier.fillMaxWidth().height(GoyoDimens.headerHeight).padding(start = 20.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
-                    "Edit",
+                    heading,
                     Modifier.semantics {
                         heading()
                     },
@@ -69,8 +102,8 @@ internal fun InboxEditScreen(item: InboxItem, onDone: (InboxItem?) -> Unit) {
         },
         bottomBar = {
             KeyboardBar(
-                onCancel = { onDone(null) },
-                onConfirm = { onDone(item.copy(title = title.trim(), body = body.trimEnd())) },
+                onCancel = onCancel,
+                onConfirm = { onSave(title.trim(), body.trimEnd()) },
                 confirmLabel = "Save",
                 confirmEnabled = changed && title.isNotBlank(),
             )

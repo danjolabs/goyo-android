@@ -16,9 +16,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +41,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.danjolabs.goyo.navigation.LocalAppNavigator
+import com.danjolabs.goyo.navigation.NewItem
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
@@ -77,20 +83,13 @@ fun BoxScope.GoyoFab(
     }
 }
 
-/** What the [NewItemFab]'s fan offers to create. */
-enum class NewItem(val label: String) {
-    InboxItem("New inbox item"),
-    Task("New task"),
-    Appointment("New appointment"),
-    Memo("New memo"),
-}
-
 /**
- * A [GoyoFab] with +: a long press fans out one small button per [NewItem] above it; a tap outside the fan or Back
- * folds it. [onClick] is the plain tap and [onNew] a fan button's tap; neither folds the fan.
+ * A [GoyoFab] with +: a long press fans out one small labelled button per [NewItem] above it; a tap outside the fan or
+ * Back folds it. [onClick] is the plain tap; a fan button opens its create screen.
  */
 @Composable
-fun BoxScope.NewItemFab(visible: Boolean, onClick: () -> Unit, onNew: (NewItem) -> Unit = {}) {
+fun BoxScope.NewItemFab(visible: Boolean, onClick: () -> Unit, label: String = "New") {
+    val nav = LocalAppNavigator.current
     val haptics = LocalHapticFeedback.current
     var fanned by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(visible) { if (!visible) fanned = false }
@@ -114,25 +113,23 @@ fun BoxScope.NewItemFab(visible: Boolean, onClick: () -> Unit, onNew: (NewItem) 
             .align(Alignment.BottomEnd)
             .padding(
                 end = FAB_MARGIN + (GoyoDimens.targetMin - FAN_SIZE) / 2,
-                bottom = FAB_MARGIN + GoyoDimens.targetMin + 12.dp,
+                bottom = FAB_MARGIN + GoyoDimens.targetMin + 8.dp,
             ),
-        enter = fadeIn() + scaleIn(transformOrigin = TransformOrigin(0.5f, 1f)),
-        exit = fadeOut() + scaleOut(transformOrigin = TransformOrigin(0.5f, 1f)),
+        enter = fadeIn() + scaleIn(transformOrigin = TransformOrigin(1f, 1f)),
+        exit = fadeOut() + scaleOut(transformOrigin = TransformOrigin(1f, 1f)),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             NewItem.entries.forEach { kind ->
-                FabCircle(
-                    kind.icon,
-                    kind.label,
-                    FAN_SIZE,
-                    Modifier.clickable(role = Role.Button, onClickLabel = kind.label) { onNew(kind) },
-                )
+                FanButton(kind) {
+                    fanned = false
+                    nav.creating = kind
+                }
             }
         }
     }
     GoyoFab(
         GoyoIcons.Add,
-        "New",
+        label,
         visible,
         onClick,
         onLongClick = {
@@ -147,12 +144,43 @@ private val NewItem.icon: ImageVector
     @Composable get() = when (this) {
         NewItem.InboxItem -> GoyoIcons.Inbox
         NewItem.Task -> GoyoIcons.Tasks
-        NewItem.Appointment -> GoyoIcons.Appointments
         NewItem.Memo -> GoyoIcons.Memos
     }
 
+/** One [NewItem] of the fan: its name on a small card, then its icon in a circle. The whole row is the button. */
 @Composable
-private fun FabCircle(icon: ImageVector, label: String, size: Dp, click: Modifier) {
+private fun FanButton(kind: NewItem, onClick: () -> Unit) {
+    val c = Goyo.colors
+    val shape = RoundedCornerShape(GoyoDimens.radius)
+    Row(
+        Modifier
+            .heightIn(min = GoyoDimens.targetMin)
+            .clickable(
+                remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Button,
+                onClickLabel = "Create",
+                onClick = onClick,
+            ),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            kind.label,
+            Modifier
+                .shadow(4.dp, shape)
+                .background(c.background, shape)
+                .border(GoyoDimens.hairline, c.border, shape)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            style = Goyo.type.label,
+            color = c.foreground,
+        )
+        FabCircle(kind.icon, null, FAN_SIZE, Modifier)
+    }
+}
+
+@Composable
+private fun FabCircle(icon: ImageVector, label: String?, size: Dp, click: Modifier) {
     val c = Goyo.colors
     Box(
         Modifier
