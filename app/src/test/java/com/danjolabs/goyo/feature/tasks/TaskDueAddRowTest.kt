@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Due's "+ Add task due today" ends the list, like the other screens' add rows, and still adds a task due today. */
+/** Due's "+ Add task due today" comes after the not-done tasks, and adds a task due today. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = PHONE)
 class TaskDueAddRowTest {

@@ -33,6 +33,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -334,11 +335,13 @@ fun AddButton(label: String, state: InlineAddState) {
 }
 
 /**
- * A list that ends with a "+ Add …" row ([AddRow] labelled [label], adding with [state]) and keeps that row in
- * reach, like CSS `position: sticky; bottom: 0`: while the end of the list is below its visible part, the row is
+ * A list with a "+ Add …" row after its items ([AddRow] labelled [label], adding with [state]) that keeps that row
+ * in reach, like CSS `position: sticky; bottom: 0`: while the row's place is below the visible part, it is
  * drawn pinned to the list's bottom edge instead, just above the bottom nav, so a long list needn't be scrolled to
- * its end. [content] is the list's own items; the add row comes after them. [showAddRow] false leaves it out
- * (multi-select). [animateAddRow] slides the row with [LazyItemScope.animateItem] as rows above it come and go.
+ * its end. [content] is the list's own items; the add row comes after them. [afterAddRow] puts further items under
+ * the add row, [itemsAfterAddRow] of them; scrolled down to those, the add row is above and isn't pinned.
+ * [showAddRow] false leaves it out (multi-select). [animateAddRow] slides the row with [LazyItemScope.animateItem] as
+ * rows above it come and go.
  * [bottomPadding] lets the end of the list scroll clear of a floating button. [empty], given while the list has no
  * items, takes the place of the list and the add row; an [AddButton] in it starts adding.
  *
@@ -354,17 +357,24 @@ fun AddRowList(
     showAddRow: Boolean = true,
     animateAddRow: Boolean = false,
     bottomPadding: Dp = 0.dp,
+    itemsAfterAddRow: Int = 0,
+    afterAddRow: LazyListScope.() -> Unit = {},
     empty: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val withAddRow = showAddRow && empty == null
+    val itemsAfter by rememberUpdatedState(itemsAfterAddRow)
     val below by remember(listState) {
         derivedStateOf {
             val info = listState.layoutInfo
             val visible = info.visibleItemsInfo
             val item = visible.firstOrNull { it.key == ADD_ROW_KEY }
-            // The add row is the last item, so when it is out of sight it is below the visible part.
-            if (item != null) item.offset + item.size > info.viewportEndOffset else visible.isNotEmpty()
+            if (item != null) {
+                item.offset + item.size > info.viewportEndOffset
+            } else {
+                val addRowIndex = info.totalItemsCount - 1 - itemsAfter
+                visible.isNotEmpty() && visible.last().index < addRowIndex
+            }
         }
     }
     val atEditStart = remember(state.editing) { below }
@@ -379,6 +389,7 @@ fun AddRowList(
                     if (pinned) Spacer(m.fillMaxWidth().height(GoyoDimens.targetMin)) else AddRow(label, state, m)
                 }
             }
+            afterAddRow()
         }
         empty?.invoke()
         if (pinned) {

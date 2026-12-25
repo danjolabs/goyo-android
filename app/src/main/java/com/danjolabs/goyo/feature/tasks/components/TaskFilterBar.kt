@@ -99,7 +99,7 @@ fun TaskFilterBar(
 }
 
 /**
- * The state tabs: Open, Due and Done as text tabs, then the Archived icon and the Sort icon, each behind a
+ * The state tabs: Open, Due and Backlog as text tabs, then the Archived icon and the Sort icon, each behind a
  * separator. Archived is a tab without a label, shaded while it shows. Sort opens the sort menu and is shaded
  * while the menu is open or while a sort other than Custom order is on (`.sortbtn.on`).
  */
@@ -119,7 +119,7 @@ fun TaskTabRow(
             Modifier.fillMaxWidth().height(GoyoDimens.targetMin).padding(end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            listOf(TaskTab.Open, TaskTab.Due, TaskTab.Done).forEach { t ->
+            listOf(TaskTab.Open, TaskTab.Due, TaskTab.Backlog).forEach { t ->
                 val on = t == tab
                 Box(
                     Modifier

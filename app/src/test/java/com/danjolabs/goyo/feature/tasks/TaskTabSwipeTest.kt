@@ -28,6 +28,12 @@ class TaskTabSwipeTest {
         rule.waitForIdle()
         rule.onNodeWithText("Due").assertIsSelected()
         rule.onNodeWithText("Add task due today").assertIsDisplayed()
+        rule.onNodeWithText("Add task due today").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Backlog").assertIsSelected()
+        rule.onNodeWithText("Return the library books").performTouchInput { swipeRight() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Due").assertIsSelected()
         rule.onNodeWithText("Add task due today").performTouchInput { swipeRight() }
         rule.waitForIdle()
         rule.onNodeWithText("Open").assertIsSelected()
