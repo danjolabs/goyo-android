@@ -26,15 +26,18 @@ class WidgetListsTest {
 
     @Test fun tasksAreOverdueThenEachDueDayWithDoneAndUndatedLeftOut() {
         store.tasks.add("late", deadline = today.minusDays(2))
+        store.tasks.add("later", deadline = today.minusDays(5))
         store.tasks.add("today", deadline = today)
         store.tasks.add("tomorrow", deadline = today.plusDays(1))
         store.tasks.add("someday", deadline = null)
         val done = store.tasks.add("done today", deadline = today)
         store.tasks.setCompleted(done.id, true)
+        val doneLate = store.tasks.add("done late", deadline = today.minusDays(3))
+        store.tasks.setCompleted(doneLate.id, true)
         val groups = WidgetLists.tasks(store)
-        assertEquals(listOf("Overdue · 1", "Today", "Tomorrow"), groups.map { it.label })
+        assertEquals(listOf("Overdue · 2", "Today", "Tomorrow"), groups.map { it.label })
         assertEquals(
-            listOf(listOf("late"), listOf("today"), listOf("tomorrow")),
+            listOf(listOf("later", "late"), listOf("today"), listOf("tomorrow")),
             groups.map { g ->
                 g.tasks.map { it.title }
             },

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -53,7 +52,7 @@ import com.danjolabs.goyo.ui.components.DiscardChangesDialog
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.GoyoTextField
 import com.danjolabs.goyo.ui.components.KeyboardBar
-import com.danjolabs.goyo.ui.components.LimitNote
+import com.danjolabs.goyo.ui.components.LimitedField
 import com.danjolabs.goyo.ui.components.PageScaffold
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
@@ -101,27 +100,27 @@ internal fun MemoEditScreen(
             var descTop by remember { mutableFloatStateOf(0f) }
             val density = LocalDensity.current
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = GoyoDimens.pageEnd),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 GoyoTextField(
                     state.title,
                     { state.title = it },
-                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp),
+                    Modifier.fillMaxWidth().padding(start = GoyoDimens.gutter, end = GoyoDimens.gutter, top = 4.dp),
                     placeholder = "Title",
                     maxLength = TITLE_MAX_LENGTH,
                     textStyle = Goyo.type.detailTitle.copy(fontSize = 19.sp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )
-                FieldsCard(state)
-                LimitNote(state.fieldsLength, MEMO_TEXT_MAX_LENGTH, Modifier.padding(horizontal = 16.dp))
-                val min = with(density) { (viewport - descTop.toDp() - 12.dp) }.coerceAtLeast(96.dp)
-                DescriptionEditor(
-                    state,
-                    Modifier.heightIn(min = min).onGloballyPositioned { descTop = it.positionInParent().y },
-                )
-                LimitNote(state.description.text.length, MEMO_TEXT_MAX_LENGTH, Modifier.padding(horizontal = 16.dp))
+                val noteMargin = Modifier.padding(horizontal = GoyoDimens.gutter)
+                LimitedField(state.fieldsLength, MEMO_TEXT_MAX_LENGTH, noteModifier = noteMargin) { FieldsCard(state) }
+                val min = with(density) { (viewport - descTop.toDp() - GoyoDimens.pageEnd) }.coerceAtLeast(96.dp)
+                LimitedField(
+                    state.description.text.length,
+                    MEMO_TEXT_MAX_LENGTH,
+                    Modifier.onGloballyPositioned { descTop = it.positionInParent().y },
+                    noteMargin,
+                ) { DescriptionEditor(state, Modifier.heightIn(min = min)) }
             }
         }
     }
@@ -153,7 +152,7 @@ private fun DescriptionEditor(state: MemoEditorState, modifier: Modifier) {
     val style = MemoType.desc.copy(color = c.foreground)
     Box(
         modifier
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = GoyoDimens.gutter)
             .fillMaxWidth()
             .border(1.5.dp, c.foreground, shape)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {

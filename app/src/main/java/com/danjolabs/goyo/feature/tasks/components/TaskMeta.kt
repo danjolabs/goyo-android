@@ -30,6 +30,7 @@ import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.GoyoMenu
 import com.danjolabs.goyo.ui.components.GoyoMenuDivider
 import com.danjolabs.goyo.ui.components.GoyoMenuItem
+import com.danjolabs.goyo.ui.components.HGap
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.icons.GoyoIcons
@@ -172,6 +173,7 @@ private fun MetaRow(
                     )
                 }
             }
+            HGap(8.dp)
             GoyoIcon(GoyoIcons.Expand, null, size = 18.dp, tint = c.mutedForeground)
         }
         Hairline()

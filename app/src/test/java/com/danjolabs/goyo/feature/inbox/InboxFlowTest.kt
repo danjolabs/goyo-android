@@ -64,7 +64,7 @@ class InboxFlowTest {
         rule.onNodeWithText("1 of 1").assertExists()
         rule.onNodeWithContentDescription("Delete").performClick()
         // Empty: back on the list.
-        rule.onNodeWithText("Add item").assertExists()
+        rule.onNodeWithContentDescription("New").assertExists()
         assertEquals(0, store.inbox.count)
     }
 
@@ -94,7 +94,7 @@ class InboxFlowTest {
     @Test fun backFromThePageReturnsToTheList() {
         open()
         rule.onNodeWithContentDescription("Back").performClick()
-        rule.onNodeWithText("Add item").assertExists()
+        rule.onNodeWithContentDescription("New").assertExists()
     }
 
     @Test fun rowMenuEditOpensTheEditScreenAndCancelReturnsToTheList() {
@@ -103,6 +103,6 @@ class InboxFlowTest {
         rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("More"))[3].performClick()
         rule.onNodeWithText("Edit").performClick()
         rule.onNodeWithText("Cancel").performClick()
-        rule.onNodeWithText("Add item").assertExists()
+        rule.onNodeWithContentDescription("New").assertExists()
     }
 }

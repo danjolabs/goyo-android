@@ -79,7 +79,7 @@ class MemosBehaviourTest {
         back()
         assertOnPage()
         back()
-        rule.onNodeWithText("Add memo").assertExists()
+        rule.onNodeWithContentDescription("New").assertExists()
     }
 
     @Test fun saveWaitsForAChangeAndBackAsksBeforeDiscarding() {
