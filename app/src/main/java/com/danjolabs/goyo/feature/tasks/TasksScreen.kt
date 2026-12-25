@@ -5,6 +5,8 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -42,22 +44,22 @@ import com.danjolabs.goyo.feature.tasks.components.TaskRowKind
 import com.danjolabs.goyo.feature.tasks.components.TaskTabRow
 import com.danjolabs.goyo.feature.tasks.components.TaskTabRowHeight
 import com.danjolabs.goyo.feature.tasks.logic.SortMode
+import com.danjolabs.goyo.feature.tasks.logic.TaskGroup
 import com.danjolabs.goyo.feature.tasks.logic.TaskLists
 import com.danjolabs.goyo.feature.tasks.logic.TaskTab
 import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.navigation.OpenRequest
-import com.danjolabs.goyo.ui.components.AddButton
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.DestinationScaffold
 import com.danjolabs.goyo.ui.components.EmptyListMessage
 import com.danjolabs.goyo.ui.components.FabClearance
+import com.danjolabs.goyo.ui.components.GoyoFab
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
 import com.danjolabs.goyo.ui.components.InlineAddState
 import com.danjolabs.goyo.ui.components.ListDrag
 import com.danjolabs.goyo.ui.components.LocalToaster
-import com.danjolabs.goyo.ui.components.NewItemFab
 import com.danjolabs.goyo.ui.components.PageHeader
 import com.danjolabs.goyo.ui.components.SectionLabel
 import com.danjolabs.goyo.ui.components.Selection
@@ -114,7 +116,7 @@ fun TasksScreen(
  * The area chips (the app-wide area filter, as on Appointments) over the state tabs, whose lists sit side by
  * side in a pager: tap a tab or swipe the list sideways. Archived is the pager's last page, behind an icon.
  * Multi-select: long-press a row and let go; on Open in Custom order, long-press and
- * move drags instead;
+ * move drags a not-done row instead;
  * checkboxes replace the complete circles; Delete takes the tasks with their subtasks. Swiping between tabs is off
  * while selecting or adding.
  */
@@ -142,9 +144,11 @@ private fun TaskListScreen(
         }
     }
 
+    val listStates = TaskTab.entries.map { rememberLazyListState() }
     val add = rememberInlineAddState { title ->
         // Into the area the list is filtered to, so the new task stays in view; All adds to the default.
         store.tasks.add(title, deadline = if (tab == TaskTab.Due) today else null, areaId = areaId)
+        listStates[tab.ordinal].stayInPlace()
     }
     LaunchedEffect(tab) {
         add.cancel()
@@ -178,7 +182,17 @@ private fun TaskListScreen(
         },
         keyboardBar = if (add.editing) ({ InlineAddKeyboardBar(add) }) else null,
         bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
-        fab = { NewItemFab(visible = !selecting && !add.editing) },
+        fab = {
+            GoyoFab(
+                GoyoIcons.Add,
+                newTaskLabel(tab),
+                visible = tab.adds && !selecting && !add.editing,
+                onClick = {
+                    listStates[tab.ordinal].stayInPlace()
+                    add.start()
+                },
+            )
+        },
     ) {
         TaskFilterBar(
             areas = store.areas.items,
@@ -205,6 +219,7 @@ private fun TaskListScreen(
                 tab = TaskTab.entries[page],
                 sort = sort,
                 areaId = areaId,
+                listState = listStates[page],
                 selection = selection,
                 add = add,
                 onOpen = onOpen,
@@ -213,12 +228,22 @@ private fun TaskListScreen(
     }
 }
 
-/** One state tab's list: the rows by group, then the add row at the end (Open and Due; Due's adds a task due today). */
+/**
+ * Stays at the same index in the next layout. By default a list follows its first visible row, so it would jump to
+ * the Done section after a task completed there, or hide a task added right above it.
+ */
+private fun LazyListState.stayInPlace() = requestScrollToItem(firstVisibleItemIndex, firstVisibleItemScrollOffset)
+
+/**
+ * One state tab's list: the not-done rows by group, the row for a new task while one is typed (Open and Due), then
+ * the Done section.
+ */
 @Composable
 private fun TaskTabPage(
     tab: TaskTab,
     sort: SortMode,
     areaId: Id?,
+    listState: LazyListState,
     selection: Selection,
     add: InlineAddState,
     onOpen: (Id) -> Unit,
@@ -228,43 +253,21 @@ private fun TaskTabPage(
     val today = store.today()
     val selecting = selection.active
     val groups = TaskLists.groups(store.tasks.items, tab, sort, areaId, today)
-    val listState = rememberLazyListState()
+    val (doneGroups, notDoneGroups) = groups.partition { it.done }
     val drag = remember(listState) { ListDrag(listState) }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val dragKeys by rememberUpdatedState(
         groups.flatMap { g ->
-            g.tasks.map { it.id to TaskLists.dragKey(tab, sort) }
+            g.tasks.map { it.id to TaskLists.dragKey(it, tab, sort) }
         }.toMap(),
     )
 
-    val addLabel = if (tab == TaskTab.Due) "Add task due today" else "Add task"
-
-    AddRowList(
-        addLabel,
-        add,
-        listState,
-        Modifier.fillMaxSize(),
-        showAddRow = tab.adds && !selecting,
-        animateAddRow = true,
-        bottomPadding = FabClearance,
-        empty = if (groups.all { it.tasks.isEmpty() } && !add.editing) {
-            {
-                EmptyListMessage(
-                    "No tasks in ${tab.label}",
-                    R.drawable.empty_tasks,
-                    barsAbove = TaskFilterBarHeight + TaskTabRowHeight,
-                    action = if (tab.adds) ({ AddButton(addLabel, add) }) else null,
-                )
-            }
-        } else {
-            null
-        },
-    ) {
-        groups.forEach { group ->
+    fun LazyListScope.rows(shown: List<TaskGroup>) {
+        shown.forEach { group ->
             if (group.label != null) {
                 item(key = "sec:${group.key}", contentType = "sec") {
-                    SectionLabel(group.label, Modifier.animateItem(), destructive = group.late)
+                    SectionLabel(group.label, Modifier.animateItem())
                 }
             }
             items(group.tasks, key = { it.id }, contentType = { "task" }) { task ->
@@ -273,6 +276,7 @@ private fun TaskTabPage(
                 TaskListRow(
                     task = task,
                     tab = tab,
+                    listState = listState,
                     store = store,
                     toaster = toaster,
                     onOpen = { if (selecting) selection.toggle(task.id) else onOpen(task.id) },
@@ -320,13 +324,42 @@ private fun TaskTabPage(
             }
         }
     }
+
+    AddRowList(
+        newTaskLabel(tab),
+        add,
+        listState,
+        Modifier.fillMaxSize(),
+        showAddRow = tab.adds && !selecting,
+        animateAddRow = true,
+        restingRow = false,
+        bottomPadding = FabClearance,
+        itemsAfterAddRow = doneGroups.sumOf { it.tasks.size + 1 },
+        afterAddRow = { rows(doneGroups) },
+        empty = if (groups.isEmpty() && !add.editing) {
+            {
+                EmptyListMessage(
+                    "No tasks in ${tab.label}",
+                    R.drawable.empty_tasks,
+                    barsAbove = TaskFilterBarHeight + TaskTabRowHeight,
+                )
+            }
+        } else {
+            null
+        },
+    ) {
+        rows(notDoneGroups)
+    }
 }
+
+private fun newTaskLabel(tab: TaskTab) = if (tab == TaskTab.Due) "New task due today" else "New task"
 
 /** One row of a state tab, with its tab's meta, end and check action. */
 @Composable
 private fun TaskListRow(
     task: Task,
     tab: TaskTab,
+    listState: LazyListState,
     store: GoyoStore,
     toaster: Toaster,
     onOpen: () -> Unit,
@@ -340,7 +373,7 @@ private fun TaskListRow(
     val meta = buildList {
         task.progress?.let { add(MetaPart(it)) }
         val deadline = task.deadline
-        if (tab == TaskTab.Due && deadline != null && deadline < today) {
+        if (tab == TaskTab.Backlog && deadline != null) {
             add(
                 MetaPart(TaskLists.lateText(deadline, today), late = true),
             )
@@ -351,9 +384,9 @@ private fun TaskListRow(
             }
         }
     }
-    val kind = when (tab) {
-        TaskTab.Done -> TaskRowKind.Done
-        TaskTab.Archived -> TaskRowKind.Archived
+    val kind = when {
+        tab == TaskTab.Archived -> TaskRowKind.Archived
+        task.completedAt != null -> TaskRowKind.Done
         else -> TaskRowKind.Open
     }
     TaskRow(
@@ -365,15 +398,21 @@ private fun TaskListRow(
         onCheck = when {
             picked != null -> onOpen
 
-            else -> when (tab) {
-                TaskTab.Archived -> null
+            else -> when (kind) {
+                TaskRowKind.Archived -> null
 
-                TaskTab.Done -> {
-                    { toaster.show("Reopened “${task.title}”", store.tasks.setCompleted(task.id, false)) }
+                TaskRowKind.Done -> {
+                    {
+                        listState.stayInPlace()
+                        toaster.show("Reopened “${task.title}”", store.tasks.setCompleted(task.id, false))
+                    }
                 }
 
-                else -> {
-                    { toaster.show("Completed “${task.title}”", store.tasks.setCompleted(task.id, true)) }
+                TaskRowKind.Open -> {
+                    {
+                        listState.stayInPlace()
+                        toaster.show("Completed “${task.title}”", store.tasks.setCompleted(task.id, true))
+                    }
                 }
             }
         },
@@ -382,10 +421,12 @@ private fun TaskListRow(
         modifier = modifier,
         gesture = gesture,
         lifted = lifted,
-        end = when (tab) {
-            TaskTab.Done -> task.completedAt?.let { at -> { RowEndTime(TaskLists.time(at.toLocalDateTime())) } }
+        end = when (kind) {
+            TaskRowKind.Done -> task.completedAt?.let { at ->
+                { RowEndTime(TaskLists.doneText(at.toLocalDateTime(), today)) }
+            }
 
-            TaskTab.Archived -> {
+            TaskRowKind.Archived -> {
                 {
                     PillButton("Restore", GoyoIcons.Restore) {
                         toaster.show("Restored “${task.title}”", store.tasks.restore(task.id))
@@ -393,7 +434,7 @@ private fun TaskListRow(
                 }
             }
 
-            else -> null
+            TaskRowKind.Open -> null
         },
     )
 }

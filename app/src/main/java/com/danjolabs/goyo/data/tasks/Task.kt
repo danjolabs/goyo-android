@@ -115,7 +115,7 @@ data class Task(
         copy(subtaskById = tree.flatten().associateBy { it.id }, layout = tree.map { g -> g.map { it.id } })
 }
 
-/** Derived states. Tabs: Open, Due = Due + Backlog, Done, Archived = Archive. */
+/** Derived states. Done has no tab of its own: its tasks show in Open or Due, by their deadline. */
 enum class TaskState { Open, Due, Backlog, Done, Archive }
 
 /** A subtask: content, completion, and an optional planned duration. Subtasks have no subtasks. */

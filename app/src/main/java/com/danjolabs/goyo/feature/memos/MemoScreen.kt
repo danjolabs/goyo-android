@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.PageScaffold
 import com.danjolabs.goyo.ui.components.shareText
 import com.danjolabs.goyo.ui.icons.GoyoIcons
+import com.danjolabs.goyo.ui.theme.GoyoDimens
 
 /**
  * A memo's page: ← title · Edit · ⋯, the fields on top (each copies its value), then
@@ -77,9 +79,12 @@ internal fun MemoScreen(
                 }
             })
         },
-        toastOffset = 16.dp,
     ) {
-        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
+        Column(
+            Modifier.fillMaxWidth().weight(
+                1f,
+            ).verticalScroll(rememberScrollState()).padding(bottom = GoyoDimens.pageEnd),
+        ) {
             MemoFields(memo.fields, copiedField.key) { p ->
                 copy(p.label, p.value)
                 store.memos.touch(memo.id)

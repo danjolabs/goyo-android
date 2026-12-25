@@ -89,7 +89,7 @@ fun SelectionHeader(count: Int, onClose: () -> Unit, onSelectAll: () -> Unit, mo
             Goyo.colors.muted,
         ).height(GoyoDimens.headerHeight).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         GoyoIconButton(GoyoIcons.Close, "Leave selection", onClose)
         Text(
@@ -111,7 +111,7 @@ fun SelectionBar(onDelete: () -> Unit, modifier: Modifier = Modifier) {
         Row(
             Modifier.fillMaxWidth().height(
                 GoyoDimens.bottomNavHeight - 1.dp,
-            ).padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+            ).padding(start = GoyoDimens.gutter, end = GoyoDimens.gutter, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Spacer(Modifier.weight(1f))

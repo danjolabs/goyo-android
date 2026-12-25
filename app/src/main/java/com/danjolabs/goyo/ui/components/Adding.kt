@@ -33,6 +33,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,11 +43,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -155,18 +158,7 @@ fun rememberInlineAddState(maxLength: Int = TITLE_MAX_LENGTH, onAdd: (String) ->
 fun AddRow(label: String, state: InlineAddState, modifier: Modifier = Modifier, placeholder: String = "") {
     val c = Goyo.colors
     if (!state.editing) {
-        Row(
-            modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = GoyoDimens.targetMin)
-                .clickable(role = Role.Button, onClick = state::start)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            GoyoIcon(GoyoIcons.Add, null, size = 16.dp, tint = c.mutedForeground)
-            Text(label, style = Goyo.type.label, color = c.mutedForeground)
-        }
+        ActionRow(GoyoIcons.Add, label, state::start, modifier)
         return
     }
     val focus = remember { FocusRequester() }
@@ -190,13 +182,37 @@ fun AddRow(label: String, state: InlineAddState, modifier: Modifier = Modifier, 
             placeholder = placeholder,
             bordered = false,
             maxLength = state.maxLength,
-            contentPadding = PaddingValues(end = 16.dp, top = 12.dp, bottom = 12.dp),
+            contentPadding = PaddingValues(end = GoyoDimens.gutter, top = 12.dp, bottom = 12.dp),
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = ImeAction.Done,
             ),
             keyboardActions = KeyboardActions(onDone = { state.commit() }),
         )
+    }
+}
+
+/** `.maddrow` as a plain button ("+ Add visit", "Search everywhere"): muted icon and label, 48 tall. */
+@Composable
+fun ActionRow(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
+) {
+    val c = Goyo.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = GoyoDimens.targetMin)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = GoyoDimens.gutter),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        GoyoIcon(icon, null, size = 16.dp, tint = c.mutedForeground)
+        Text(label, style = Goyo.type.label, color = c.mutedForeground, maxLines = maxLines)
     }
 }
 
@@ -272,7 +288,12 @@ fun TitleBodyEditor(
     titleFocus: FocusRequester? = null,
 ) {
     Column(
-        modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+        modifier.fillMaxWidth().padding(
+            start = GoyoDimens.gutter,
+            end = GoyoDimens.gutter,
+            top = 4.dp,
+            bottom = GoyoDimens.pageEnd,
+        ),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         GoyoTextField(
@@ -289,38 +310,37 @@ fun TitleBodyEditor(
                 imeAction = ImeAction.Next,
             ),
         )
-        GoyoTextField(
-            body, onBodyChange,
-            Modifier.fillMaxWidth().weight(
-                1f,
-            ).then(if (bodyFocus != null) Modifier.focusRequester(bodyFocus) else Modifier),
-            placeholder = bodyPlaceholder,
-            textStyle = Goyo.type.control.copy(
-                lineHeight = androidx.compose.ui.unit.TextUnit(22.5f, androidx.compose.ui.unit.TextUnitType.Sp),
-            ),
-            singleLine = false,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            fillHeight = true,
-            maxLength = bodyMaxLength,
-        )
-        LimitNote(body.length, bodyMaxLength)
+        LimitedField(body.length, bodyMaxLength, Modifier.weight(1f)) {
+            GoyoTextField(
+                body, onBodyChange,
+                Modifier.fillMaxWidth().weight(
+                    1f,
+                ).then(if (bodyFocus != null) Modifier.focusRequester(bodyFocus) else Modifier),
+                placeholder = bodyPlaceholder,
+                textStyle = Goyo.type.control.copy(
+                    lineHeight = androidx.compose.ui.unit.TextUnit(22.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                ),
+                singleLine = false,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                fillHeight = true,
+                maxLength = bodyMaxLength,
+            )
+        }
     }
 }
 
-/** Stands in for the [AddRow] of an empty list, under its message. */
-@Composable
-fun AddButton(label: String, state: InlineAddState) {
-    GoyoButton(label, state::start, Modifier.heightIn(min = GoyoDimens.targetMin), icon = GoyoIcons.Add)
-}
-
 /**
- * A list that ends with a "+ Add …" row ([AddRow] labelled [label], adding with [state]) and keeps that row in
- * reach, like CSS `position: sticky; bottom: 0`: while the end of the list is below its visible part, the row is
+ * A list with a "+ Add …" row after its items ([AddRow] labelled [label], adding with [state]) that keeps that row
+ * in reach, like CSS `position: sticky; bottom: 0`: while the row's place is below the visible part, it is
  * drawn pinned to the list's bottom edge instead, just above the bottom nav, so a long list needn't be scrolled to
- * its end. [content] is the list's own items; the add row comes after them. [showAddRow] false leaves it out
- * (multi-select). [animateAddRow] slides the row with [LazyItemScope.animateItem] as rows above it come and go.
+ * its end. [content] is the list's own items; the add row comes after them. [afterAddRow] puts further items under
+ * the add row, [itemsAfterAddRow] of them; scrolled down to those, the add row is above and isn't pinned.
+ * [showAddRow] false leaves it out (multi-select). [animateAddRow] slides the row with [LazyItemScope.animateItem] as
+ * rows above it come and go.
  * [bottomPadding] lets the end of the list scroll clear of a floating button. [empty], given while the list has no
- * items, takes the place of the list and the add row; an [AddButton] in it starts adding.
+ * items, takes the place of the list and the add row.
+ * [restingRow] false shows the row only while [state] edits, for a screen that starts adding from elsewhere; [label]
+ * is then the field's placeholder.
  *
  * While [state] edits, the row stays where editing started, so its text field (and the keyboard) isn't torn down
  * when the list moves under it.
@@ -333,22 +353,41 @@ fun AddRowList(
     modifier: Modifier = Modifier,
     showAddRow: Boolean = true,
     animateAddRow: Boolean = false,
+    restingRow: Boolean = true,
     bottomPadding: Dp = 0.dp,
+    itemsAfterAddRow: Int = 0,
+    afterAddRow: LazyListScope.() -> Unit = {},
     empty: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    val withAddRow = showAddRow && empty == null
-    val below by remember(listState) {
+    val withAddRow = showAddRow && empty == null && (restingRow || state.editing)
+    val placeholder = if (restingRow) "" else label
+    val rowHeight = with(LocalDensity.current) { GoyoDimens.targetMin.roundToPx() }
+    val itemsAfter by rememberUpdatedState(itemsAfterAddRow)
+    val outOfReach by remember(listState, restingRow, rowHeight) {
         derivedStateOf {
             val info = listState.layoutInfo
             val visible = info.visibleItemsInfo
             val item = visible.firstOrNull { it.key == ADD_ROW_KEY }
-            // The add row is the last item, so when it is out of sight it is below the visible part.
-            if (item != null) item.offset + item.size > info.viewportEndOffset else visible.isNotEmpty()
+            if (item != null) {
+                item.offset + item.size > info.viewportEndOffset
+            } else if (restingRow) {
+                val addRowIndex = info.totalItemsCount - 1 - itemsAfter
+                visible.isNotEmpty() && visible.last().index < addRowIndex
+            } else {
+                // The row isn't in the list yet: is there room for it where it will come?
+                val addRowIndex = info.totalItemsCount - itemsAfter
+                val before = visible.firstOrNull { it.index == addRowIndex - 1 }
+                when {
+                    before != null -> before.offset + before.size + rowHeight > info.viewportEndOffset
+                    addRowIndex == 0 -> listState.firstVisibleItemIndex > 0
+                    else -> visible.isNotEmpty()
+                }
+            }
         }
     }
-    val atEditStart = remember(state.editing) { below }
-    val pinned = withAddRow && if (state.editing) atEditStart else below
+    val atEditStart = remember(state.editing) { outOfReach }
+    val pinned = withAddRow && if (state.editing) atEditStart else outOfReach
     Box(modifier.finishAddOnTapOutside(state)) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = bottomPadding)) {
             content()
@@ -356,15 +395,20 @@ fun AddRowList(
                 item(key = ADD_ROW_KEY, contentType = "add") {
                     // While pinned the row is drawn at the list's bottom edge, so the item keeps only its space.
                     val m = if (animateAddRow) Modifier.animateItem() else Modifier
-                    if (pinned) Spacer(m.fillMaxWidth().height(GoyoDimens.targetMin)) else AddRow(label, state, m)
+                    if (pinned) {
+                        Spacer(m.fillMaxWidth().height(GoyoDimens.targetMin))
+                    } else {
+                        AddRow(label, state, m, placeholder)
+                    }
                 }
             }
+            afterAddRow()
         }
         empty?.invoke()
         if (pinned) {
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Goyo.colors.background)) {
                 Hairline()
-                AddRow(label, state)
+                AddRow(label, state, placeholder = placeholder)
             }
         }
     }

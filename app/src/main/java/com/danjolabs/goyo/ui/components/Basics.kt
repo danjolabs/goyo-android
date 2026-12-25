@@ -10,6 +10,9 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -155,14 +158,14 @@ fun GoyoButton(
     }
 }
 
-/** `.sec`: section label, e.g. "Pinned", "Overdue · 2" ([destructive] for `.sec.late`). */
+/** `.sec`: section label, e.g. "Pinned". */
 @Composable
-fun SectionLabel(text: String, modifier: Modifier = Modifier, destructive: Boolean = false) {
+fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
+        modifier.fillMaxWidth().padding(start = GoyoDimens.gutter, end = GoyoDimens.gutter, top = 16.dp, bottom = 6.dp),
         style = Goyo.type.section,
-        color = if (destructive) Goyo.colors.destructive else Goyo.colors.mutedForeground,
+        color = Goyo.colors.mutedForeground,
     )
 }
 
@@ -209,6 +212,14 @@ fun GoyoChip(
             Text(text, style = Goyo.type.chip, color = if (selected) c.chipOnFg else c.foreground, maxLines = 1)
         }
     }
+}
+
+/** [GoyoChip]s that wrap onto more lines, in a dialog's form. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ChipFlow(content: @Composable () -> Unit) {
+    // No gap between lines: a chip's 48 dp touch height already leaves room above and below what it draws.
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { content() }
 }
 
 /** A 1 px rule in `--border`. */
@@ -320,7 +331,7 @@ fun GoyoTextField(
 
 /** Under a long text's input: says why typing stopped, or how much too long the text already was. Else nothing. */
 @Composable
-fun LimitNote(length: Int, max: Int, modifier: Modifier = Modifier) {
+private fun LimitNote(length: Int, max: Int, modifier: Modifier = Modifier) {
     if (length < max) return
     val text = if (length == max) {
         "That's the most that fits: %,d characters".format(
@@ -335,6 +346,21 @@ fun LimitNote(length: Int, max: Int, modifier: Modifier = Modifier) {
         style = Goyo.type.caption,
         color = if (length > max) Goyo.colors.destructive else Goyo.colors.mutedForeground,
     )
+}
+
+/** A long text's input ([field]) with its [LimitNote] under it. [noteModifier] is for a field that brings its own margin. */
+@Composable
+fun LimitedField(
+    length: Int,
+    max: Int,
+    modifier: Modifier = Modifier,
+    noteModifier: Modifier = Modifier,
+    field: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        field()
+        LimitNote(length, max, noteModifier)
+    }
 }
 
 /** A flexible gap, for rows. */
@@ -360,16 +386,11 @@ fun Modifier.focusRing(focused: Boolean, shape: RoundedCornerShape, color: Color
  * A list's empty state, in the middle of its space: one calm, muted line ("Nothing to triage"), under a small
  * [illustration]. [barsAbove] is the height of the bars between the page's header and the list; leaving as much free
  * below puts the message at the same height on every page. The illustration only decorates, so TalkBack reads just
- * the line. [action] is a button under the line. The same slot will hold loading and error lines, without an
+ * the line. The same slot will hold loading and error lines, without an
  * illustration, once data comes from a server.
  */
 @Composable
-fun EmptyListMessage(
-    text: String,
-    @DrawableRes illustration: Int? = null,
-    barsAbove: Dp = 0.dp,
-    action: (@Composable () -> Unit)? = null,
-) {
+fun EmptyListMessage(text: String, @DrawableRes illustration: Int? = null, barsAbove: Dp = 0.dp) {
     Column(
         Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = barsAbove),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -377,11 +398,5 @@ fun EmptyListMessage(
     ) {
         if (illustration != null) Image(painterResource(illustration), contentDescription = null)
         Text(text, style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center)
-        // Its place is kept without a button too, so the picture is at the same height.
-        if (illustration != null) {
-            Box(Modifier.padding(top = 12.dp).height(GoyoDimens.targetMin), contentAlignment = Alignment.Center) {
-                action?.invoke()
-            }
-        }
     }
 }

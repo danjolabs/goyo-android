@@ -63,14 +63,15 @@ fun DestinationScaffold(
 
 /**
  * A full-screen page with no bottom nav: the item page, the memo page, the task tree, edit screens.
- * [bottomBar] is a [BottomBar] or a [KeyboardBar]; it rides above the keyboard.
+ * [bottomBar] is a [BottomBar] or a [KeyboardBar]; it rides above the keyboard. [toastOffset] is for a page without
+ * one; with a bar, add the bar's height.
  */
 @Composable
 fun PageScaffold(
     header: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     bottomBar: @Composable () -> Unit = {},
-    toastOffset: androidx.compose.ui.unit.Dp = GoyoDimens.itemBarHeight + 16.dp,
+    toastOffset: androidx.compose.ui.unit.Dp = 16.dp,
     overlay: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {

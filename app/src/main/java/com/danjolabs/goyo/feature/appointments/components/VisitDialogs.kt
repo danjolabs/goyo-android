@@ -37,7 +37,7 @@ import com.danjolabs.goyo.ui.components.ButtonVariant
 import com.danjolabs.goyo.ui.components.GoyoButton
 import com.danjolabs.goyo.ui.components.GoyoIconButton
 import com.danjolabs.goyo.ui.components.GoyoTextField
-import com.danjolabs.goyo.ui.components.LimitNote
+import com.danjolabs.goyo.ui.components.LimitedField
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
@@ -131,16 +131,17 @@ internal fun VisitDialog(
                     Text("The end must be after the start.", style = Goyo.type.caption, color = c.destructive)
                 }
                 Spacer(Modifier.padding(top = 4.dp))
-                GoyoTextField(
-                    note,
-                    { note = it },
-                    Modifier.fillMaxWidth().heightIn(min = 88.dp),
-                    placeholder = "Note",
-                    singleLine = false,
-                    maxLength = VISIT_NOTE_MAX_LENGTH,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                )
-                LimitNote(note.length, VISIT_NOTE_MAX_LENGTH)
+                LimitedField(note.length, VISIT_NOTE_MAX_LENGTH) {
+                    GoyoTextField(
+                        note,
+                        { note = it },
+                        Modifier.fillMaxWidth().heightIn(min = 88.dp),
+                        placeholder = "Note",
+                        singleLine = false,
+                        maxLength = VISIT_NOTE_MAX_LENGTH,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    )
+                }
             }
         },
         confirmButton = {
@@ -212,6 +213,12 @@ internal fun VisitDialog(
     }
 }
 
+/** The label column of [FieldRow] and [TimeRow], whose values start on the same line. */
+private val LABEL_WIDTH = 56.dp
+
+/** Around each time, so its tap target is wider than its text. */
+private val TIME_PADDING = 4.dp
+
 /**
  * "Time  15:00 – 16:00  ✕": the start and, once there is one, the end ([endLabel]) next to it, each opening its own
  * picker. With no end it reads "No end", muted. The ✕ clears both. [error] marks the end red.
@@ -227,10 +234,10 @@ private fun TimeRow(
 ) {
     val c = Goyo.colors
     Row(Modifier.fillMaxWidth().heightIn(min = GoyoDimens.targetMin), verticalAlignment = Alignment.CenterVertically) {
-        Text("Time", Modifier.width(56.dp), style = Goyo.type.label, color = c.mutedForeground)
+        Text("Time", Modifier.width(LABEL_WIDTH - TIME_PADDING), style = Goyo.type.label, color = c.mutedForeground)
         TimeValue(start?.format(HM) ?: "No time", muted = start == null, label = "Start time", onClick = onPickStart)
         if (start != null) {
-            Text("–", Modifier.padding(horizontal = 4.dp), style = Goyo.type.control, color = c.mutedForeground)
+            Text("–", Modifier.padding(horizontal = TIME_PADDING), style = Goyo.type.control, color = c.mutedForeground)
             TimeValue(
                 end ?: "No end",
                 muted = end == null,
@@ -254,7 +261,7 @@ private fun TimeValue(text: String, muted: Boolean, label: String, onClick: () -
             .heightIn(min = GoyoDimens.targetMin)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .wrapContentHeight()
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = TIME_PADDING),
         style = Goyo.type.control.copy(fontFeatureSettings = "tnum"),
         color = color ?: if (muted) c.mutedForeground else c.foreground,
     )
@@ -274,7 +281,7 @@ internal fun FieldRow(
         Modifier.fillMaxWidth().heightIn(min = GoyoDimens.targetMin).clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, Modifier.width(56.dp), style = Goyo.type.label, color = c.mutedForeground)
+        Text(label, Modifier.width(LABEL_WIDTH), style = Goyo.type.label, color = c.mutedForeground)
         Text(
             value,
             Modifier.weight(1f),

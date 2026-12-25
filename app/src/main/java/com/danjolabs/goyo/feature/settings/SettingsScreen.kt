@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -67,7 +68,7 @@ fun SettingsScreen(onBack: () -> Unit, onAreas: () -> Unit = {}, version: String
     val files = rememberDataFiles(onRead = { confirm = Confirm.Import(it) })
     BackHandler(onBack = onBack)
     PageScaffold(header = { BackHeader(onBack, title = "Settings") }) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = GoyoDimens.pageEnd)) {
             val areas = store.areas.items.joinToString(" · ") {
                 if (store.areas.isDefault(it)) "${it.name} (default)" else it.name
             }
@@ -222,7 +223,7 @@ private fun SettingsCard(section: String, rows: List<Setting>) {
     val c = Goyo.colors
     val shape = RoundedCornerShape(GoyoDimens.radiusLg)
     SectionLabel(section)
-    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(shape).border(1.dp, c.border, shape)) {
+    Column(Modifier.padding(horizontal = GoyoDimens.gutter).fillMaxWidth().clip(shape).border(1.dp, c.border, shape)) {
         rows.forEachIndexed { i, r ->
             if (i > 0) Hairline()
             Row(
@@ -248,6 +249,7 @@ private fun SettingsCard(section: String, rows: List<Setting>) {
                         },
                     ),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(r.title, style = Goyo.type.control, color = if (r.destructive) c.destructive else c.foreground)

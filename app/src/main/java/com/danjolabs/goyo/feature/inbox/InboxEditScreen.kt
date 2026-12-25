@@ -75,6 +75,7 @@ internal fun InboxEditScreen(item: InboxItem, onDone: (InboxItem?) -> Unit) {
                 confirmEnabled = changed && title.isNotBlank(),
             )
         },
+        toastOffset = 88.dp,
     ) {
         TitleBodyEditor(
             title = title,

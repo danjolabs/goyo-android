@@ -22,9 +22,15 @@ object WidgetLists {
     /** Newest first: the widget shows what was just captured at the top. */
     fun inbox(store: GoyoStore): List<InboxItem> = store.inbox.items.asReversed().take(MAX_ROWS)
 
-    /** The Tasks Due tab with every area: Overdue, then each deadline day. */
-    fun tasks(store: GoyoStore): List<TaskGroup> =
-        TaskLists.groups(store.tasks.items, TaskTab.Due, SortMode.Custom, areaId = null, today = store.today())
+    /** Not-done tasks with a deadline, in every area: Overdue, then each deadline day. */
+    fun tasks(store: GoyoStore): List<TaskGroup> {
+        fun groups(tab: TaskTab) =
+            TaskLists.groups(store.tasks.items, tab, SortMode.Custom, areaId = null, today = store.today())
+        val overdue = groups(TaskTab.Backlog).map {
+            TaskGroup("overdue", "Overdue · ${it.tasks.size}", it.tasks, late = true)
+        }
+        return overdue + groups(TaskTab.Due).filterNot { it.done }
+    }
 
     /** Appointments that haven't passed, soonest first. */
     fun appointments(store: GoyoStore): List<UpcomingVisit> {

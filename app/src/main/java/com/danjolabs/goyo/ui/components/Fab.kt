@@ -90,7 +90,7 @@ enum class NewItem(val label: String) {
  * folds it. [onClick] is the plain tap and [onNew] a fan button's tap; neither folds the fan.
  */
 @Composable
-fun BoxScope.NewItemFab(visible: Boolean, onClick: () -> Unit = {}, onNew: (NewItem) -> Unit = {}) {
+fun BoxScope.NewItemFab(visible: Boolean, onClick: () -> Unit, onNew: (NewItem) -> Unit = {}) {
     val haptics = LocalHapticFeedback.current
     var fanned by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(visible) { if (!visible) fanned = false }

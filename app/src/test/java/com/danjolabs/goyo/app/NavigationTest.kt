@@ -97,7 +97,7 @@ class NavigationTest {
         rule.onNodeWithText("Settings").performClick()
         rule.onNodeWithText("Export JSON").assertExists()
         rule.onNodeWithContentDescription("Back").performClick()
-        rule.onNodeWithText("Add item").assertExists()
+        rule.onNodeWithContentDescription("New").assertExists()
     }
 
     @Test fun multiSelectDeleteHasOneUndo() {
@@ -106,7 +106,7 @@ class NavigationTest {
         rule.onNodeWithText("1 selected").assertExists()
         rule.onNodeWithText("Plan Minji's birthday").performClick()
         rule.onNodeWithText("2 selected").assertExists()
-        rule.onNodeWithText("Add task").assertDoesNotExist()
+        rule.onNodeWithContentDescription("New task").assertDoesNotExist()
         rule.onNodeWithText("Delete").performClick()
         rule.onNodeWithText("Deleted 2 tasks and 10 subtasks").assertExists()
         assertNull(store.tasks.get(sampleId(102)))
@@ -119,6 +119,6 @@ class NavigationTest {
         rule.onNodeWithText("Gift ideas").performTouchInput { longClick() }
         rule.onNodeWithText("1 selected").assertExists()
         rule.onNodeWithContentDescription("Leave selection").performClick()
-        rule.onNodeWithText("Add memo").assertExists()
+        rule.onNodeWithContentDescription("New").assertExists()
     }
 }
