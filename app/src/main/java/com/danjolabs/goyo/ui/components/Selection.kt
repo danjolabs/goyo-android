@@ -1,14 +1,14 @@
 package com.danjolabs.goyo.ui.components
 
-import com.danjolabs.goyo.data.model.Id
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.danjolabs.goyo.lib.Id
 
 /**
- * Multi-select on a list (design README, "multi-select"). Long-pressing a row and letting go picks it, which
+ * Multi-select on a list. Long-pressing a row and letting go picks it, which
  * starts selecting; while [active], tapping rows adds or removes them. Picking none ends it.
  */
 @Stable

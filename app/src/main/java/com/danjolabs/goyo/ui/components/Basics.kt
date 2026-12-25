@@ -1,7 +1,7 @@
 package com.danjolabs.goyo.ui.components
 
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.selection.selectable
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -37,20 +39,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.danjolabs.goyo.data.model.TITLE_MAX_LENGTH
+import com.danjolabs.goyo.lib.limitEdit
+import com.danjolabs.goyo.ui.theme.AreaColor
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
-import com.danjolabs.goyo.ui.theme.PersonaColor
 
 /** An icon ([GoyoIcons]) at the canvas's mobile size (20). Tint defaults to the content colour. */
 @Composable
@@ -92,7 +96,7 @@ fun GoyoIconButton(
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        // ‹ › fade at the first or last item (opacity .35 on the canvas).
+        // ‹ › fade at the first or last item.
         GoyoIcon(icon, contentDescription, tint = if (enabled) tint else tint.copy(alpha = 0.35f))
     }
 }
@@ -131,7 +135,16 @@ fun GoyoButton(
             .background(bg)
             .border(1.dp, border, shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(if (compact) PaddingValues(horizontal = 10.dp, vertical = 5.dp) else PaddingValues(horizontal = 14.dp, vertical = 8.dp)),
+            .padding(
+                if (compact) {
+                    PaddingValues(
+                        horizontal = 10.dp,
+                        vertical = 5.dp,
+                    )
+                } else {
+                    PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                },
+            ),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -142,21 +155,21 @@ fun GoyoButton(
     }
 }
 
-/** `.sec`: uppercase section label, e.g. "PINNED", "OVERDUE · 2" ([destructive] for `.sec.late`). */
+/** `.sec`: section label, e.g. "Pinned", "Overdue · 2" ([destructive] for `.sec.late`). */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier, destructive: Boolean = false) {
     Text(
-        text.uppercase(),
+        text,
         modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
         style = Goyo.type.section,
         color = if (destructive) Goyo.colors.destructive else Goyo.colors.mutedForeground,
     )
 }
 
-/** `.pdot`: the 8 px persona colour dot on chips and task rows. */
+/** `.pdot`: the area colour dot, 8 px on chips and task rows. */
 @Composable
-fun PersonaDot(color: PersonaColor, modifier: Modifier = Modifier) {
-    Box(modifier.size(8.dp).clip(CircleShape).background(Goyo.colors.persona(color)))
+fun AreaDot(color: AreaColor, modifier: Modifier = Modifier, size: Dp = 8.dp) {
+    Box(modifier.size(size).clip(CircleShape).background(Goyo.colors.area(color)))
 }
 
 /** `.chip`: a pill with an optional leading dot. Selected is `.chip.on` (primary fill). */
@@ -211,7 +224,13 @@ fun GoyoSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: M
     Box(
         modifier
             .size(GoyoDimens.targetMin)
-            .clickable(role = Role.Switch, interactionSource = remember { MutableInteractionSource() }, indication = ripple(bounded = false, radius = 24.dp)) {
+            .clickable(
+                role = Role.Switch,
+                interactionSource = remember {
+                    MutableInteractionSource()
+                },
+                indication = ripple(bounded = false, radius = 24.dp),
+            ) {
                 onCheckedChange(!checked)
             },
         contentAlignment = Alignment.Center,
@@ -246,7 +265,7 @@ fun GoyoTextField(
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
     /** Draw the box over the field's full height (the edit screen's body), with text from the top. */
     fillHeight: Boolean = false,
-    /** Longer input is cut to this many characters (titles: [TITLE_MAX_LENGTH]). */
+    /** What is typed or pasted past this many characters is cut ([limitEdit]). */
     maxLength: Int? = null,
 ) {
     val c = Goyo.colors
@@ -255,7 +274,7 @@ fun GoyoTextField(
     val focused by interaction.collectIsFocusedAsState()
     BasicTextField(
         value = value,
-        onValueChange = { onValueChange(if (maxLength != null) it.take(maxLength) else it) },
+        onValueChange = { onValueChange(if (maxLength != null) limitEdit(value, it, maxLength) else it) },
         modifier = modifier,
         interactionSource = interaction,
         textStyle = textStyle.copy(color = c.foreground),
@@ -267,15 +286,54 @@ fun GoyoTextField(
             Box(
                 Modifier
                     .then(if (fillHeight) Modifier.fillMaxSize() else Modifier)
-                    .then(if (bordered) Modifier.focusRing(focused, shape, c.ringSoft).clip(shape).background(c.background).border(1.dp, if (focused) c.foreground else c.border, shape) else Modifier)
+                    .then(
+                        if (bordered) {
+                            Modifier.focusRing(
+                                focused,
+                                shape,
+                                c.ringSoft,
+                            ).clip(
+                                shape,
+                            ).background(
+                                c.background,
+                            ).border(1.dp, if (focused) c.foreground else c.border, shape)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .padding(contentPadding),
             ) {
                 if (value.isEmpty() && placeholder.isNotEmpty()) {
-                    Text(placeholder, style = textStyle, color = c.mutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        placeholder,
+                        style = textStyle,
+                        color = c.mutedForeground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 inner()
             }
         },
+    )
+}
+
+/** Under a long text's input: says why typing stopped, or how much too long the text already was. Else nothing. */
+@Composable
+fun LimitNote(length: Int, max: Int, modifier: Modifier = Modifier) {
+    if (length < max) return
+    val text = if (length == max) {
+        "That's the most that fits: %,d characters".format(
+            max,
+        )
+    } else {
+        "%,d characters, and %,d fit".format(length, max)
+    }
+    Text(
+        text,
+        modifier,
+        style = Goyo.type.caption,
+        color = if (length > max) Goyo.colors.destructive else Goyo.colors.mutedForeground,
     )
 }
 
@@ -290,18 +348,40 @@ fun HGap(width: Dp) = Spacer(Modifier.width(width))
 fun Modifier.focusRing(focused: Boolean, shape: RoundedCornerShape, color: Color): Modifier = drawBehind {
     if (!focused) return@drawBehind
     val w = 3.dp.toPx()
-    val outline = shape.createOutline(size.copy(width = size.width + 2 * w, height = size.height + 2 * w), layoutDirection, this)
+    val outline = shape.createOutline(
+        size.copy(width = size.width + 2 * w, height = size.height + 2 * w),
+        layoutDirection,
+        this,
+    )
     translate(-w, -w) { drawOutline(outline, color) }
 }
 
 /**
- * A list's empty state: one calm, muted line where the rows would be ("Nothing to triage"). The same slot will
- * hold loading and error lines once data comes from a server.
+ * A list's empty state, in the middle of its space: one calm, muted line ("Nothing to triage"), under a small
+ * [illustration]. [barsAbove] is the height of the bars between the page's header and the list; leaving as much free
+ * below puts the message at the same height on every page. The illustration only decorates, so TalkBack reads just
+ * the line. [action] is a button under the line. The same slot will hold loading and error lines, without an
+ * illustration, once data comes from a server.
  */
 @Composable
-fun EmptyListMessage(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text, modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp),
-        style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center,
-    )
+fun EmptyListMessage(
+    text: String,
+    @DrawableRes illustration: Int? = null,
+    barsAbove: Dp = 0.dp,
+    action: (@Composable () -> Unit)? = null,
+) {
+    Column(
+        Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = barsAbove),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+    ) {
+        if (illustration != null) Image(painterResource(illustration), contentDescription = null)
+        Text(text, style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center)
+        // Its place is kept without a button too, so the picture is at the same height.
+        if (illustration != null) {
+            Box(Modifier.padding(top = 12.dp).height(GoyoDimens.targetMin), contentAlignment = Alignment.Center) {
+                action?.invoke()
+            }
+        }
+    }
 }

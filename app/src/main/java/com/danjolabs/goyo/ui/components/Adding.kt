@@ -1,12 +1,13 @@
 package com.danjolabs.goyo.ui.components
 
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -32,11 +33,10 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -53,17 +53,18 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.danjolabs.goyo.lib.TITLE_MAX_LENGTH
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
 /**
  * State of a list's "+ Add …" row. Tapping the row starts editing; Enter (or Add in the [KeyboardBar]) adds the
- * text and opens the next empty row; Cancel stops (design README, "add rows instead of a capture button"). A tap
+ * text and opens the next empty row; Cancel stops. A tap
  * outside the row ([finishAddOnTapOutside]) adds the text if there is any and stops.
  */
 @Stable
-class InlineAddState(private val onAdd: (String) -> Unit) {
+class InlineAddState(internal val maxLength: Int = TITLE_MAX_LENGTH, private val onAdd: (String) -> Unit) {
     var editing by mutableStateOf(false)
         private set
     var text by mutableStateOf("")
@@ -127,15 +128,20 @@ fun Modifier.finishAddOnTapOutside(vararg states: InlineAddState): Modifier = co
 }
 
 @Composable
-fun rememberInlineAddState(onAdd: (String) -> Unit): InlineAddState {
+fun rememberInlineAddState(maxLength: Int = TITLE_MAX_LENGTH, onAdd: (String) -> Unit): InlineAddState {
     val latest = androidx.compose.runtime.rememberUpdatedState(onAdd)
     // The row and its text survive rotation; Back while adding stops adding (keeping any text) instead of leaving.
     val state = rememberSaveable(
         saver = androidx.compose.runtime.saveable.listSaver(
             save = { listOf(it.editing, it.text) },
-            restore = { v -> InlineAddState { t -> latest.value(t) }.apply { if (v[0] as Boolean) start(); text = v[1] as String } },
+            restore = { v ->
+                InlineAddState(maxLength) { t -> latest.value(t) }.apply {
+                    if (v[0] as Boolean) start()
+                    text = v[1] as String
+                }
+            },
         ),
-    ) { InlineAddState { latest.value(it) } }
+    ) { InlineAddState(maxLength) { latest.value(it) } }
     androidx.activity.compose.BackHandler(state.editing) { state.finish() }
     return state
 }
@@ -183,9 +189,12 @@ fun AddRow(label: String, state: InlineAddState, modifier: Modifier = Modifier, 
             modifier = Modifier.weight(1f).focusRequester(focus),
             placeholder = placeholder,
             bordered = false,
-            maxLength = com.danjolabs.goyo.data.model.TITLE_MAX_LENGTH,
+            maxLength = state.maxLength,
             contentPadding = PaddingValues(end = 16.dp, top = 12.dp, bottom = 12.dp),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = ImeAction.Done,
+            ),
             keyboardActions = KeyboardActions(onDone = { state.commit() }),
         )
     }
@@ -214,10 +223,18 @@ fun KeyboardBar(
             leading()
             Spacer(Modifier.weight(1f))
             // `.btn.tgt`: the bar's buttons are 48 tall.
-            GoyoButton("Cancel", onCancel, Modifier.heightIn(min = GoyoDimens.targetMin), variant = ButtonVariant.Outline)
             GoyoButton(
-                confirmLabel, onConfirm, Modifier.heightIn(min = GoyoDimens.targetMin),
-                variant = ButtonVariant.Primary, enabled = confirmEnabled,
+                "Cancel",
+                onCancel,
+                Modifier.heightIn(min = GoyoDimens.targetMin),
+                variant = ButtonVariant.Outline,
+            )
+            GoyoButton(
+                confirmLabel,
+                onConfirm,
+                Modifier.heightIn(min = GoyoDimens.targetMin),
+                variant = ButtonVariant.Primary,
+                enabled = confirmEnabled,
             )
         }
     }
@@ -228,7 +245,10 @@ fun KeyboardBar(
 fun InlineAddKeyboardBar(state: InlineAddState) {
     val focusManager = LocalFocusManager.current
     KeyboardBar(
-        onCancel = { state.cancel(); focusManager.clearFocus() },
+        onCancel = {
+            state.cancel()
+            focusManager.clearFocus()
+        },
         onConfirm = state::commit,
         confirmEnabled = state.text.isNotBlank(),
     )
@@ -244,6 +264,7 @@ fun TitleBodyEditor(
     onTitleChange: (String) -> Unit,
     body: String,
     onBodyChange: (String) -> Unit,
+    bodyMaxLength: Int,
     modifier: Modifier = Modifier,
     titlePlaceholder: String = "Title",
     bodyPlaceholder: String = "Note",
@@ -255,23 +276,41 @@ fun TitleBodyEditor(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         GoyoTextField(
-            title, onTitleChange,
+            title,
+            onTitleChange,
             Modifier.fillMaxWidth().then(if (titleFocus != null) Modifier.focusRequester(titleFocus) else Modifier),
             placeholder = titlePlaceholder,
-            maxLength = com.danjolabs.goyo.data.model.TITLE_MAX_LENGTH,
-            textStyle = Goyo.type.detailTitle.copy(fontSize = androidx.compose.ui.unit.TextUnit(19f, androidx.compose.ui.unit.TextUnitType.Sp)),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+            maxLength = TITLE_MAX_LENGTH,
+            textStyle = Goyo.type.detailTitle.copy(
+                fontSize = androidx.compose.ui.unit.TextUnit(19f, androidx.compose.ui.unit.TextUnitType.Sp),
+            ),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = ImeAction.Next,
+            ),
         )
         GoyoTextField(
             body, onBodyChange,
-            Modifier.fillMaxWidth().weight(1f).then(if (bodyFocus != null) Modifier.focusRequester(bodyFocus) else Modifier),
+            Modifier.fillMaxWidth().weight(
+                1f,
+            ).then(if (bodyFocus != null) Modifier.focusRequester(bodyFocus) else Modifier),
             placeholder = bodyPlaceholder,
-            textStyle = Goyo.type.control.copy(lineHeight = androidx.compose.ui.unit.TextUnit(22.5f, androidx.compose.ui.unit.TextUnitType.Sp)),
+            textStyle = Goyo.type.control.copy(
+                lineHeight = androidx.compose.ui.unit.TextUnit(22.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+            ),
             singleLine = false,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             fillHeight = true,
+            maxLength = bodyMaxLength,
         )
+        LimitNote(body.length, bodyMaxLength)
     }
+}
+
+/** Stands in for the [AddRow] of an empty list, under its message. */
+@Composable
+fun AddButton(label: String, state: InlineAddState) {
+    GoyoButton(label, state::start, Modifier.heightIn(min = GoyoDimens.targetMin), icon = GoyoIcons.Add)
 }
 
 /**
@@ -280,7 +319,8 @@ fun TitleBodyEditor(
  * drawn pinned to the list's bottom edge instead, just above the bottom nav, so a long list needn't be scrolled to
  * its end. [content] is the list's own items; the add row comes after them. [showAddRow] false leaves it out
  * (multi-select). [animateAddRow] slides the row with [LazyItemScope.animateItem] as rows above it come and go.
- * [bottomPadding] lets the end of the list scroll clear of a floating button.
+ * [bottomPadding] lets the end of the list scroll clear of a floating button. [empty], given while the list has no
+ * items, takes the place of the list and the add row; an [AddButton] in it starts adding.
  *
  * While [state] edits, the row stays where editing started, so its text field (and the keyboard) isn't torn down
  * when the list moves under it.
@@ -294,8 +334,10 @@ fun AddRowList(
     showAddRow: Boolean = true,
     animateAddRow: Boolean = false,
     bottomPadding: Dp = 0.dp,
+    empty: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
+    val withAddRow = showAddRow && empty == null
     val below by remember(listState) {
         derivedStateOf {
             val info = listState.layoutInfo
@@ -306,11 +348,11 @@ fun AddRowList(
         }
     }
     val atEditStart = remember(state.editing) { below }
-    val pinned = showAddRow && if (state.editing) atEditStart else below
+    val pinned = withAddRow && if (state.editing) atEditStart else below
     Box(modifier.finishAddOnTapOutside(state)) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = bottomPadding)) {
             content()
-            if (showAddRow) {
+            if (withAddRow) {
                 item(key = ADD_ROW_KEY, contentType = "add") {
                     // While pinned the row is drawn at the list's bottom edge, so the item keeps only its space.
                     val m = if (animateAddRow) Modifier.animateItem() else Modifier
@@ -318,6 +360,7 @@ fun AddRowList(
                 }
             }
         }
+        empty?.invoke()
         if (pinned) {
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Goyo.colors.background)) {
                 Hairline()

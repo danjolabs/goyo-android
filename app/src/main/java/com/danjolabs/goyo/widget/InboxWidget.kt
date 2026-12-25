@@ -11,7 +11,7 @@ import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.feature.inbox.InboxFormats
+import com.danjolabs.goyo.feature.inbox.logic.InboxFormats
 import com.danjolabs.goyo.navigation.DeepLink
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.OpenRequest
@@ -48,7 +48,10 @@ internal fun InboxWidgetContent(store: GoyoStore) {
                 items(rows, itemId = { it.id.hashCode().toLong() }) { item ->
                     WidgetRow(
                         title = item.title,
-                        detail = listOf(Formats.listTime(item.capturedAt.toLocalDateTime(), store.now()), InboxFormats.firstLine(item.body))
+                        detail = listOf(
+                            Formats.listTime(item.createdAt.toLocalDateTime(), store.now()),
+                            InboxFormats.firstLine(item.body),
+                        )
                             .filter { it.isNotEmpty() }.joinToString(" · "),
                         onClick = context.open(DeepLink(Destination.Inbox, OpenRequest.InboxItem(item.id))),
                     )

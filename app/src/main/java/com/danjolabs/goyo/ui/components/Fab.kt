@@ -63,7 +63,9 @@ fun BoxScope.GoyoFab(
         exit = fadeOut() + scaleOut(),
     ) {
         FabCircle(
-            icon, label, GoyoDimens.targetMin,
+            icon,
+            label,
+            GoyoDimens.targetMin,
             Modifier.combinedClickable(
                 role = Role.Button,
                 onClickLabel = label,
@@ -88,11 +90,7 @@ enum class NewItem(val label: String) {
  * folds it. [onClick] is the plain tap and [onNew] a fan button's tap; neither folds the fan.
  */
 @Composable
-fun BoxScope.NewItemFab(
-    visible: Boolean,
-    onClick: () -> Unit = {},
-    onNew: (NewItem) -> Unit = {},
-) {
+fun BoxScope.NewItemFab(visible: Boolean, onClick: () -> Unit = {}, onNew: (NewItem) -> Unit = {}) {
     val haptics = LocalHapticFeedback.current
     var fanned by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(visible) { if (!visible) fanned = false }
@@ -101,28 +99,42 @@ fun BoxScope.NewItemFab(
         Box(
             Modifier
                 .matchParentSize()
-                .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Close") { fanned = false },
+                .clickable(
+                    remember {
+                        MutableInteractionSource()
+                    },
+                    indication = null,
+                    onClickLabel = "Close",
+                ) { fanned = false },
         )
     }
     AnimatedVisibility(
         fanned,
         Modifier
             .align(Alignment.BottomEnd)
-            .padding(end = FAB_MARGIN + (GoyoDimens.targetMin - FAN_SIZE) / 2, bottom = FAB_MARGIN + GoyoDimens.targetMin + 12.dp),
+            .padding(
+                end = FAB_MARGIN + (GoyoDimens.targetMin - FAN_SIZE) / 2,
+                bottom = FAB_MARGIN + GoyoDimens.targetMin + 12.dp,
+            ),
         enter = fadeIn() + scaleIn(transformOrigin = TransformOrigin(0.5f, 1f)),
         exit = fadeOut() + scaleOut(transformOrigin = TransformOrigin(0.5f, 1f)),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             NewItem.entries.forEach { kind ->
                 FabCircle(
-                    kind.icon, kind.label, FAN_SIZE,
+                    kind.icon,
+                    kind.label,
+                    FAN_SIZE,
                     Modifier.clickable(role = Role.Button, onClickLabel = kind.label) { onNew(kind) },
                 )
             }
         }
     }
     GoyoFab(
-        GoyoIcons.Add, "New", visible, onClick,
+        GoyoIcons.Add,
+        "New",
+        visible,
+        onClick,
         onLongClick = {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             fanned = true

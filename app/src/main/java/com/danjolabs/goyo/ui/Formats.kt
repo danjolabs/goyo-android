@@ -18,27 +18,60 @@ object Formats {
     fun weekStart(day: LocalDate): LocalDate = day.with(TemporalAdjusters.previousOrSame(WEEK_START))
 
     private val time = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
-    private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
-    private val dayMonthYear = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
-    private val weekdayDayMonth = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
+
+    /** "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd". */
+    fun ordinal(n: Int): String {
+        val suffix = when {
+            n % 100 in 11..13 -> "th"
+            n % 10 == 1 -> "st"
+            n % 10 == 2 -> "nd"
+            n % 10 == 3 -> "rd"
+            else -> "th"
+        }
+        return "$n$suffix"
+    }
+
+    /** "Fri". */
+    fun weekday(d: LocalDate): String = d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
+
+    /** "Nov 12th". */
+    fun shortDate(d: LocalDate): String =
+        "${d.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)} ${ordinal(d.dayOfMonth)}"
+
+    /** "Nov 12th, 2026". */
+    fun fullDate(d: LocalDate): String = "${shortDate(d)}, ${d.year}"
+
+    /** "Jan 1st, 2027 (Fri)". */
+    fun fullWeekdayDate(d: LocalDate): String = "${fullDate(d)} (${weekday(d)})"
+
+    /** [shortDate], with the year when it isn't [today]'s. */
+    fun dateNear(d: LocalDate, today: LocalDate): String = if (d.year == today.year) shortDate(d) else fullDate(d)
+
+    /** "Nov 12th (Thu)", with the year when it isn't [today]'s. */
+    fun weekdayDate(d: LocalDate, today: LocalDate): String = "${dateNear(d, today)} (${weekday(d)})"
+
+    /** "December 3rd", with the year when it isn't [today]'s. */
+    fun dayTitle(d: LocalDate, today: LocalDate): String {
+        val title = "${d.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)} ${ordinal(d.dayOfMonth)}"
+        return if (d.year == today.year) title else "$title, ${d.year}"
+    }
 
     /**
-     * A list row's capture time (canvas INBOX): "09:41" today, "Yesterday", a weekday earlier this week
-     * ([WEEK_START] first, so on Thu 3 Dec Mon 30 Nov reads "Mon"), then "28 Nov", and "28 Nov 2025" in another year.
+     * A list row's capture time: "09:41" today, "Yesterday", a weekday earlier this week
+     * ([WEEK_START] first, so on Thu Dec 3rd Mon Nov 30th reads "Mon"), then "Nov 28th", and "Nov 28th, 2025" in
+     * another year.
      */
     fun listTime(at: LocalDateTime, now: LocalDateTime): String {
-        val days = ChronoUnit.DAYS.between(at.toLocalDate(), now.toLocalDate())
+        val day = at.toLocalDate()
+        val today = now.toLocalDate()
+        val days = ChronoUnit.DAYS.between(day, today)
         return when {
             days <= 0L -> at.format(time)
             days == 1L -> "Yesterday"
-            !at.toLocalDate().isBefore(weekStart(now.toLocalDate())) -> at.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
-            at.year == now.year -> at.format(dayMonth)
-            else -> at.format(dayMonthYear)
+            !day.isBefore(weekStart(today)) -> weekday(day)
+            else -> dateNear(day, today)
         }
     }
-
-    /** "Fri 11 Dec", as in the Due tab's day groups. */
-    fun weekdayDayMonth(d: LocalDate): String = d.format(weekdayDayMonth)
 
     /** "09:41". */
     fun time(at: LocalDateTime): String = at.format(time)
