@@ -24,7 +24,7 @@ import com.danjolabs.goyo.ui.icons.GoyoIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The Tasks Due tab for every area: Overdue, then each deadline day, each task with a circle that completes it. */
+/** Every area's not-done tasks with a deadline: Overdue, then each day, each task with a circle that completes it. */
 class TasksWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val store = context.goyo.store
@@ -37,7 +37,7 @@ class TasksWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = TasksWidget()
 }
 
-/** Completes the task [TaskId] names; it leaves the Due list, as it does in the app. */
+/** Completes the task [TaskId] names; it leaves the widget's list. */
 class CompleteTaskAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[TaskId] ?: return

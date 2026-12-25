@@ -202,7 +202,7 @@ private fun AreaRow(
     Column(modifier.shadow(elevation).background(if (lifted) c.card else c.background)) {
         Row(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).then(gesture)
-                .heightIn(min = 56.dp).padding(start = 16.dp, end = 2.dp),
+                .heightIn(min = 56.dp).padding(start = GoyoDimens.gutter, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {

@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.navigation.Destination
@@ -55,7 +55,7 @@ class ShellScreenshots {
     @Test fun inboxAdding() {
         val app = canvasStore()
         rule.setGoyo { GoyoApp(app, start = Destination.Inbox) }
-        rule.onNodeWithText("Add item").performClick()
+        rule.onNodeWithContentDescription("New").performClick()
         rule.shoot("shell-inbox-adding")
     }
 
@@ -71,8 +71,8 @@ class ShellScreenshots {
         rule.setGoyo {
             Column {
                 BackHeader(onBack = {}, center = "12 of 37", actions = { GoyoIconButton(GoyoIcons.Share, "Share", {}) })
-                GoyoTabs(listOf("Open", "Due", "Done", "Archived"), 1, {})
-                SectionLabel("Overdue · 2", destructive = true)
+                GoyoTabs(listOf("Open", "Due", "Backlog", "Archived"), 1, {})
+                SectionLabel("Pinned")
                 SectionLabel("Dec 11th (Fri) · in 8 days")
                 Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     GoyoChip("All", true, {})

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -97,7 +98,7 @@ class InboxScreenshots {
 
     @Test fun `02-mobile-list-f`() {
         list()
-        rule.onNodeWithText("Add item").performClick()
+        rule.onNodeWithContentDescription("New").performClick()
         rule.onNode(hasSetTextAction()).performTextInput("Ask Minji about the fish market")
         rule.shoot("02-mobile-list-f")
     }

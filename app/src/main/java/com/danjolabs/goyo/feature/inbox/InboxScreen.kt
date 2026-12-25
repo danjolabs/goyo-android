@@ -28,7 +28,6 @@ import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.navigation.OpenRequest
 import com.danjolabs.goyo.ui.Formats
-import com.danjolabs.goyo.ui.components.AddButton
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.CompactRow
 import com.danjolabs.goyo.ui.components.DestinationScaffold
@@ -147,12 +146,11 @@ fun InboxScreen(initialPageId: Id? = null, initialEditId: Id? = null) {
 }
 
 /**
- * Compact rows, ⋮ menu, both swipes, Undo toast and the inline add row. Oldest first, so the
- * newest items sit right above "+ Add item". The add row follows the last item, and sticks above the nav when the
- * list is longer than the screen ([AddRowList]). The list opens scrolled to the end and follows each new item.
+ * Compact rows, ⋮ menu, both swipes and Undo toast. Oldest first; the list opens scrolled to the end and follows
+ * each new item. + opens a row for a new one after the last ([AddRowList]).
  *
  * Multi-select: long-press a row to pick it; the header becomes "N selected", rows show
- * checkboxes instead of ⋮, swipes and "+ Add item" go away, and the nav gives way to the Delete bar.
+ * checkboxes instead of ⋮, swipes and + go away, and the nav gives way to the Delete bar.
  */
 @Composable
 internal fun InboxList(
@@ -163,7 +161,7 @@ internal fun InboxList(
 ) {
     val store = LocalGoyoStore.current
     val toaster = LocalToaster.current
-    // Opens at the end: the add row's index is the item count.
+    // Opens at the end: an index past the last item stops there.
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = store.inbox.count)
     val scope = rememberCoroutineScope()
     val adding = rememberInlineAddState {
@@ -211,22 +209,19 @@ internal fun InboxList(
         },
         keyboardBar = if (adding.editing) ({ InlineAddKeyboardBar(adding) }) else null,
         bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
-        fab = { NewItemFab(visible = !selecting && !adding.editing) },
+        fab = { NewItemFab(visible = !selecting && !adding.editing, onClick = adding::start) },
     ) {
         val rows = store.inbox.items
         AddRowList(
-            "Add item",
+            "New inbox item",
             adding,
             listState,
             Modifier.weight(1f),
             showAddRow = !selecting,
+            restingRow = false,
             bottomPadding = FabClearance,
             empty = if (rows.isEmpty() && !adding.editing) {
-                (
-                    {
-                        EmptyListMessage("Nothing to triage", R.drawable.empty_inbox) { AddButton("Add item", adding) }
-                    }
-                    )
+                { EmptyListMessage("Nothing to triage", R.drawable.empty_inbox) }
             } else {
                 null
             },

@@ -2,8 +2,6 @@ package com.danjolabs.goyo.feature.inbox.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,10 +29,11 @@ import com.danjolabs.goyo.lib.VISIT_NOTE_MAX_LENGTH
 import com.danjolabs.goyo.ui.Formats
 import com.danjolabs.goyo.ui.components.AreaDot
 import com.danjolabs.goyo.ui.components.ButtonVariant
+import com.danjolabs.goyo.ui.components.ChipFlow
 import com.danjolabs.goyo.ui.components.GoyoButton
 import com.danjolabs.goyo.ui.components.GoyoChip
 import com.danjolabs.goyo.ui.components.GoyoTextField
-import com.danjolabs.goyo.ui.components.LimitNote
+import com.danjolabs.goyo.ui.components.LimitedField
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import java.time.LocalDate
@@ -46,7 +45,6 @@ import java.time.LocalDate
  */
 
 /** Move to → Task: the title, an area (the list's filter, else the default) and an optional deadline day. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MoveToTaskDialog(item: InboxItem, onMove: (undo: () -> Unit) -> Unit, onDismiss: () -> Unit) {
     val store = LocalGoyoStore.current
@@ -66,7 +64,7 @@ internal fun MoveToTaskDialog(item: InboxItem, onMove: (undo: () -> Unit) -> Uni
         GoyoTextField(title, {
             title = it
         }, Modifier.fillMaxWidth(), placeholder = "Title", maxLength = TITLE_MAX_LENGTH)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        ChipFlow {
             store.areas.items.forEach { p ->
                 GoyoChip(p.name, p.id == areaId, { areaId = p.id }, leading = { AreaDot(p.color) })
             }
@@ -98,7 +96,6 @@ internal fun MoveToTaskDialog(item: InboxItem, onMove: (undo: () -> Unit) -> Uni
  * Move to → Appointment (a group and a date at triage): a new group's title, its category, and an
  * optional first visit whose note is the item's body. With no categories yet, it asks for a new one's name.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MoveToAppointmentDialog(item: InboxItem, onMove: (undo: () -> Unit) -> Unit, onDismiss: () -> Unit) {
     val store = LocalGoyoStore.current
@@ -145,10 +142,7 @@ internal fun MoveToAppointmentDialog(item: InboxItem, onMove: (undo: () -> Unit)
                 newCategory = it
             }, Modifier.fillMaxWidth(), placeholder = "New category", maxLength = TITLE_MAX_LENGTH)
         } else {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
+            ChipFlow {
                 appts.categories.forEach { cat ->
                     GoyoChip(cat.name, cat.id == categoryId, {
                         categoryId = cat.id
@@ -163,10 +157,11 @@ internal fun MoveToAppointmentDialog(item: InboxItem, onMove: (undo: () -> Unit)
             onClear = date?.let { { date = null } },
         ) { picking = true }
         if (date != null) {
-            GoyoTextField(note, {
-                note = it
-            }, Modifier.fillMaxWidth(), placeholder = "Note", singleLine = false, maxLength = VISIT_NOTE_MAX_LENGTH)
-            LimitNote(note.length, VISIT_NOTE_MAX_LENGTH)
+            LimitedField(note.length, VISIT_NOTE_MAX_LENGTH) {
+                GoyoTextField(note, {
+                    note = it
+                }, Modifier.fillMaxWidth(), placeholder = "Note", singleLine = false, maxLength = VISIT_NOTE_MAX_LENGTH)
+            }
         } else if (item.body.isNotBlank()) {
             Text(
                 "Pick a visit date to keep the note with it.",

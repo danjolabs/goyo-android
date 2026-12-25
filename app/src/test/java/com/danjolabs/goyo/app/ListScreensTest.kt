@@ -57,7 +57,7 @@ class ListScreensTest {
         app(Destination.Memos)
         rule.onNodeWithText("Gift ideas").performTouchInput { swipeRight() }
         rule.onNodeWithText("Save").assertExists()
-        rule.onNodeWithText("Add memo").assertDoesNotExist()
+        rule.onNodeWithContentDescription("New").assertDoesNotExist()
     }
 
     @Test fun memoSwipeIsOffWhileSelecting() {
@@ -77,8 +77,6 @@ class ListScreensTest {
     }
 
     @Test fun fanOnInbox() = fansOutAndFolds(Destination.Inbox)
-
-    @Test fun fanOnTasks() = fansOutAndFolds(Destination.Tasks)
 
     @Test fun fanOnAppointments() = fansOutAndFolds(Destination.Appointments)
 
@@ -116,9 +114,9 @@ class ListScreensTest {
         assertTrue("${row.bottom} > ${fab.top}", row.bottom <= fab.top)
     }
 
-    @Test fun newButtonHidesWhileTypingInTheAddRow() {
+    @Test fun newButtonHidesWhileTypingANewMemo() {
         app(Destination.Memos)
-        rule.onNodeWithText("Add memo").performClick()
+        rule.onNodeWithContentDescription("New").performClick()
         rule.onNodeWithContentDescription("New").assertDoesNotExist()
     }
 }

@@ -11,7 +11,7 @@ import com.danjolabs.goyo.lib.Id
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
-/** Oldest first: new captures land at the bottom, next to "+ Add item". */
+/** Oldest first: new captures land at the bottom. */
 class InboxStore(internal val store: GoyoStore) {
     val items: SnapshotStateList<InboxItem> = mutableStateListOf()
 

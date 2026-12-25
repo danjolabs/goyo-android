@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -24,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** A first run: every list says it's empty instead of showing only "+ Add …". */
+/** A first run: every list says it's empty instead of showing nothing. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = PHONE)
@@ -55,11 +56,9 @@ class EmptyStatesTest {
         tops.forEach { assertEquals("$tops", tops.first(), it, 1f) }
     }
 
-    @Test fun `the add button under the message starts the first item`() {
+    @Test fun `the + button starts the first item`() {
         shows(Destination.Inbox, "Nothing to triage")
-        val message = rule.onNodeWithText("Nothing to triage").getUnclippedBoundsInRoot()
-        assertTrue(rule.onNodeWithText("Add item").getUnclippedBoundsInRoot().top >= message.bottom)
-        rule.onNodeWithText("Add item").performClick()
+        rule.onNodeWithContentDescription("New").performClick()
         rule.onNodeWithText("Nothing to triage").assertDoesNotExist()
         rule.onNode(hasSetTextAction()).performTextInput("Milk")
         rule.onNode(hasSetTextAction()).performImeAction()
