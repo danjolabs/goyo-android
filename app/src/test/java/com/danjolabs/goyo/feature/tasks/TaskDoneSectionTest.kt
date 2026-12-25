@@ -32,7 +32,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The Done section under a tab's not-done tasks and add row. */
+/** The Done section under a tab's not-done tasks, and the row + opens between the two. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = PHONE)
 class TaskDoneSectionTest {
@@ -45,20 +45,27 @@ class TaskDoneSectionTest {
 
     @Test fun addRowIsBetweenTheOpenTasksAndTheDoneOnes() {
         rule.setGoyo(store) { TasksScreen() }
-        assertTrue(top("Add task") > top("Reorganise the photo library"))
-        assertTrue(top("Done") > top("Add task"))
+        rule.onNode(hasSetTextAction()).assertDoesNotExist()
+        rule.onNodeWithContentDescription("New task").performClick()
+        rule.onNodeWithContentDescription("New task").assertDoesNotExist()
+        val row = rule.onNode(hasSetTextAction()).getUnclippedBoundsInRoot().top
+        assertTrue(row > top("Reorganise the photo library"))
+        assertTrue(top("Done") > row)
         assertTrue(top("Send the wedding RSVP") > top("Done"))
         rule.onNodeWithText("Nov 30th").assertIsDisplayed()
     }
 
-    @Test fun addRowIsPinnedOnlyWhileItsPlaceIsBelow() {
+    @Test fun theNewRowIsInSightWhereverTheListIsScrolled() {
         repeat(20) { store.tasks.setCompleted(store.tasks.add("Done $it", deadline = null).id, true) }
         repeat(20) { store.tasks.add("More $it", deadline = null) }
         rule.setGoyo(store) { TasksScreen() }
-        rule.onNodeWithText("Add task").assertIsDisplayed()
-        scrollTo("Send the wedding RSVP")
-        rule.onNodeWithText("Add task").assertDoesNotExist()
-        rule.onNodeWithText("Send the wedding RSVP").assertIsDisplayed()
+        listOf("Fix the bike's back brake", "Done 19", "Send the wedding RSVP").forEach {
+            scrollTo(it)
+            rule.onNodeWithContentDescription("New task").performClick()
+            rule.onNode(hasSetTextAction()).assertIsDisplayed()
+            rule.onNodeWithText("Cancel").performClick()
+            rule.onNode(hasSetTextAction()).assertDoesNotExist()
+        }
     }
 
     @Test fun theCircleReopensWithUndo() {
@@ -96,7 +103,7 @@ class TaskDoneSectionTest {
         store.tasks.items.removeAll { it.completedAt == null && it.deadline == null && !it.archived }
         repeat(20) { store.tasks.setCompleted(store.tasks.add("Done $it", deadline = null).id, true) }
         rule.setGoyo(store) { TasksScreen() }
-        rule.onNodeWithText("Add task").performClick()
+        rule.onNodeWithContentDescription("New task").performClick()
         rule.onNode(hasSetTextAction()).performTextInput("Water the plants")
         rule.onNodeWithText("Add").performClick()
         rule.waitForIdle()

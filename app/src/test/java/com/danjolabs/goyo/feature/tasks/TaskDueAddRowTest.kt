@@ -3,6 +3,7 @@ package com.danjolabs.goyo.feature.tasks
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -18,7 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Due's "+ Add task due today" comes after the not-done tasks, and adds a task due today. */
+/** Due's + opens a row after the not-done tasks, and adds a task due today. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = PHONE)
 class TaskDueAddRowTest {
@@ -27,7 +28,8 @@ class TaskDueAddRowTest {
 
     @Test fun addRowComesAfterTheLastDay() {
         rule.setGoyo(store) { TasksScreen(initialTab = TaskTab.Due) }
-        val add = rule.onNodeWithText("Add task due today").getUnclippedBoundsInRoot()
+        rule.onNodeWithContentDescription("New task due today").performClick()
+        val add = rule.onNode(hasSetTextAction()).getUnclippedBoundsInRoot()
         val lastToday = rule.onNodeWithText("Quarterly report draft").getUnclippedBoundsInRoot()
         val tomorrow = rule.onNodeWithText("Book the car service").getUnclippedBoundsInRoot()
         assertTrue(add.top > lastToday.bottom)
@@ -36,7 +38,7 @@ class TaskDueAddRowTest {
 
     @Test fun addsATaskDueToday() {
         rule.setGoyo(store) { TasksScreen(initialTab = TaskTab.Due) }
-        rule.onNodeWithText("Add task due today").performClick()
+        rule.onNodeWithContentDescription("New task due today").performClick()
         rule.onNode(hasSetTextAction()).performTextInput("Water the plants")
         rule.onNodeWithText("Add").performClick()
         val t = store.tasks.items.last()

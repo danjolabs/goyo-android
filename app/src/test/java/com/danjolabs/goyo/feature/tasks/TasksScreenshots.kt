@@ -84,6 +84,18 @@ class TasksScreenshots {
         rule.shoot("tasks-due-done")
     }
 
+    @Test fun newTask() {
+        rule.setGoyo { TasksScreen() }
+        rule.onNodeWithContentDescription("New task").performClick()
+        rule.shoot("tasks-new")
+    }
+
+    @Test fun newTaskOnALongList() {
+        rule.setGoyo { TasksScreen(initialTab = TaskTab.Due) }
+        rule.onNodeWithContentDescription("New task due today").performClick()
+        rule.shoot("tasks-new-due")
+    }
+
     @Test fun stateTabsE_archivedFirstVisit() {
         rule.setGoyo { TasksScreen(initialTab = TaskTab.Archived) }
         rule.shoot("03-mobile-state-tabs-e")

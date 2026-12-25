@@ -78,8 +78,6 @@ class ListScreensTest {
 
     @Test fun fanOnInbox() = fansOutAndFolds(Destination.Inbox)
 
-    @Test fun fanOnTasks() = fansOutAndFolds(Destination.Tasks)
-
     @Test fun fanOnAppointments() = fansOutAndFolds(Destination.Appointments)
 
     @Test fun fanOnMemos() = fansOutAndFolds(Destination.Memos)

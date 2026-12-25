@@ -210,8 +210,8 @@ class TodayBehaviourTest {
         openCarousel()
         rule.onNodeWithText("Return the library books").performClick()
         rule.waitForIdle()
-        // Tasks is open on the tree: the list's add row is gone and the task's title shows as the page.
-        rule.onNodeWithText("Add task").assertDoesNotExist()
+        // Tasks is open on the tree: the list's + is gone and the task's title shows as the page.
+        rule.onNodeWithContentDescription("New task").assertDoesNotExist()
         rule.onNodeWithText("Return the library books").assertExists()
     }
 
@@ -236,7 +236,7 @@ class TodayBehaviourTest {
         rule.onNodeWithText("Return the library books").performClick()
         rule.waitForIdle()
         assertNull(store.tasks.get(sampleId(111))!!.completedAt)
-        rule.onNodeWithText("Add task").assertDoesNotExist()
+        rule.onNodeWithContentDescription("New task").assertDoesNotExist()
         rule.onNodeWithText("Return the library books").assertExists()
     }
 
