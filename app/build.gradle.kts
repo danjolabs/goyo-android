@@ -66,7 +66,7 @@ fun buildVersionOf(releaseVersion: String): BuildVersion {
     return BuildVersion(name, hash, isRelease = name == tagged)
 }
 
-val releaseVersion = "0.0.2"
+val releaseVersion = "0.0.3"
 val buildVersion = buildVersionOf(releaseVersion)
 
 android {
