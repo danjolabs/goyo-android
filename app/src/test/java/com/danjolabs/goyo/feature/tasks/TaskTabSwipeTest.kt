@@ -7,9 +7,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
-import com.danjolabs.goyo.screenshot.PHONE
-import com.danjolabs.goyo.screenshot.canvasStore
-import com.danjolabs.goyo.screenshot.setGoyo
+import com.danjolabs.goyo.testing.PHONE
+import com.danjolabs.goyo.testing.canvasStore
+import com.danjolabs.goyo.testing.setGoyo
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

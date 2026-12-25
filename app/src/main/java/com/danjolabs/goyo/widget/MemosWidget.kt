@@ -80,7 +80,9 @@ internal fun MemosWidgetContent(store: GoyoStore) {
                     WidgetRow(
                         title = memo.title,
                         detail = memo.firstLine,
-                        onClick = actionRunCallback<CopyMemoAction>(actionParametersOf(CopyMemoAction.MemoId to memo.id)),
+                        onClick = actionRunCallback<CopyMemoAction>(
+                            actionParametersOf(CopyMemoAction.MemoId to memo.id),
+                        ),
                         trailing = {
                             IconButton(
                                 GoyoIcons.Drawables.Open,

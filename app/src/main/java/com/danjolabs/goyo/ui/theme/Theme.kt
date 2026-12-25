@@ -18,32 +18,41 @@ import androidx.compose.ui.unit.dp
 val LocalGoyoColors = staticCompositionLocalOf { LightGoyoColors }
 val LocalGoyoTypography = staticCompositionLocalOf { GoyoTypography() }
 
-/** Spacing, radius and size tokens (tokens.css `--space-*`, `--radius-*`, canvas `--target-min`). */
+/** Spacing, radius and size tokens. */
 object GoyoDimens {
     /** How faint a control is drawn when it has nothing behind it yet (Settings rows, drawer items). */
-    const val unavailableAlpha: Float = 0.4f
+    const val UNAVAILABLE_ALPHA: Float = 0.4f
 
-    /** Smallest tap target (canvas `--target-min`, Android 48 dp). */
+    /** Smallest tap target. */
     val targetMin: Dp = 48.dp
+
     /** `--radius` (10). Buttons, inputs, toast, icon button shade. */
     val radius: Dp = 10.dp
     val radiusSm: Dp = 8.dp
     val radiusLg: Dp = 12.dp
     val radiusXl: Dp = 14.dp
+
     /** Side padding of rows and the top bar (`--row-pad-x`, `.mhead`). */
     val gutter: Dp = 16.dp
+
     /** Item page body padding (`.ibody`). */
     val pageGutter: Dp = 20.dp
+
     /** `.mhead`, `.ihead` height. */
     val headerHeight: Dp = 56.dp
+
     /** `.mnav` height. */
     val bottomNavHeight: Dp = 72.dp
+
     /** `.ipage .ibar` height. */
     val itemBarHeight: Dp = 72.dp
+
     /** `.mrow .fg`, `.mtask` min height. */
     val rowMinHeight: Dp = 64.dp
+
     /** Icon size inside headers, nav, bars and the ⋮ (`.mhead svg`, `.ibtn svg`). */
     val iconSize: Dp = 20.dp
+
     /** Hairline borders. */
     val hairline: Dp = 1.dp
 }
@@ -54,10 +63,7 @@ object GoyoDimens {
  * Dynamic colour is off on purpose: the design is neutral greys.
  */
 @Composable
-fun GoyoTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit,
-) {
+fun GoyoTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val colors = if (darkTheme) DarkGoyoColors else LightGoyoColors
     val type = GoyoTypography()
     val scheme = (if (darkTheme) darkColorScheme() else lightColorScheme()).copy(
@@ -103,7 +109,9 @@ fun GoyoTheme(
 /** Shorthand for the current Goyo tokens: `Goyo.colors.mutedForeground`, `Goyo.type.rowTitle`. */
 object Goyo {
     val colors: GoyoColors
-        @Composable @ReadOnlyComposable get() = LocalGoyoColors.current
+        @Composable @ReadOnlyComposable
+        get() = LocalGoyoColors.current
     val type: GoyoTypography
-        @Composable @ReadOnlyComposable get() = LocalGoyoTypography.current
+        @Composable @ReadOnlyComposable
+        get() = LocalGoyoTypography.current
 }

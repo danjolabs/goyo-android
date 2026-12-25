@@ -1,6 +1,5 @@
 package com.danjolabs.goyo.feature.tasks
 
-import com.danjolabs.goyo.data.model.sampleId
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -13,14 +12,16 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.GoyoStore
-import com.danjolabs.goyo.data.model.Persona
-import com.danjolabs.goyo.screenshot.PHONE
-import com.danjolabs.goyo.screenshot.PHONE_DARK
-import com.danjolabs.goyo.screenshot.canvasStore
-import com.danjolabs.goyo.screenshot.setGoyo
-import com.danjolabs.goyo.screenshot.shoot
+import com.danjolabs.goyo.data.areas.Area
+import com.danjolabs.goyo.feature.tasks.logic.TaskTab
+import com.danjolabs.goyo.lib.sampleId
+import com.danjolabs.goyo.testing.PHONE
+import com.danjolabs.goyo.testing.PHONE_DARK
+import com.danjolabs.goyo.testing.canvasStore
+import com.danjolabs.goyo.testing.setGoyo
+import com.danjolabs.goyo.testing.shoot
 import com.danjolabs.goyo.ui.components.Toaster
-import com.danjolabs.goyo.ui.theme.PersonaColor
+import com.danjolabs.goyo.ui.theme.AreaColor
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -54,7 +55,9 @@ class TasksScreenshots {
         rule.shoot("03-mobile-state-tabs-c")
     }
 
-    @Test @Config(qualifiers = PHONE_DARK) fun stateTabsC_dueDark() {
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun stateTabsC_dueDark() {
         val store = canvasStore()
         rule.setGoyo(store, dark = true) { TasksScreen(initialTab = TaskTab.Due) }
         rule.shoot("03-mobile-state-tabs-c-dark")
@@ -70,20 +73,23 @@ class TasksScreenshots {
         rule.shoot("03-mobile-state-tabs-e")
     }
 
-    @Test fun stateTabsF_manyPersonas() {
+    @Test fun stateTabsF_manyAreas() {
         val store = canvasStore().apply {
-            tasks.personas.addAll(
+            areas.items.addAll(
                 listOf(
-                    Persona(sampleId(4), "Health", PersonaColor.Green),
-                    Persona(sampleId(5), "Side project", PersonaColor.Purple),
-                    Persona(sampleId(6), "Volunteering", PersonaColor.Blue),
+                    Area(sampleId(4), "Health", AreaColor.Green, moment(), "4"),
+                    Area(sampleId(5), "Side project", AreaColor.Purple, moment(), "5"),
+                    Area(sampleId(6), "Volunteering", AreaColor.Blue, moment(), "6"),
                 ),
             )
             val health = tasks.addFromText("Book a health check-up")
-            tasks.update(health.id) { it.copy(personaId = sampleId(4)) }
+            tasks.update(health.id) { it.copy(areaId = sampleId(4)) }
             val app = tasks.addFromText("Ship the recipe app beta")
-            tasks.update(app.id) { it.copy(personaId = sampleId(5)) }
-            repeat(9) { i -> val s = tasks.addSubtask(app.id, "Step ${i + 1}"); if (i < 3) tasks.toggleSubtask(app.id, s.id) }
+            tasks.update(app.id) { it.copy(areaId = sampleId(5)) }
+            repeat(9) { i ->
+                val s = tasks.addSubtask(app.id, "Step ${i + 1}")
+                if (i < 3) tasks.toggleSubtask(app.id, s.id)
+            }
             tasks.reorder(health.id, sampleId(103))
             tasks.reorder(app.id, sampleId(103))
         }
@@ -198,4 +204,3 @@ class TasksScreenshots {
         const val PICK = "Pick up the passport"
     }
 }
-

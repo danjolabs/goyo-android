@@ -1,36 +1,25 @@
 package com.danjolabs.goyo.ui.components
 
-import androidx.compose.ui.platform.LocalAccessibilityManager
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import kotlinx.coroutines.flow.first
-import kotlin.math.abs
-import kotlin.math.sign
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -38,15 +27,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,7 +51,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
+import kotlin.math.abs
+import kotlin.math.sign
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /** One toast: a message and an optional action (Undo). */
 data class ToastMessage(
@@ -66,7 +66,7 @@ data class ToastMessage(
 )
 
 /**
- * Shows toasts app-wide. Deletion has no Trash: an Undo toast is the only way back (design README Q9),
+ * Shows toasts app-wide. An Undo toast is the quickest way back after a delete,
  * so every destructive action shows one. A new toast replaces the current one.
  */
 @Stable
@@ -87,8 +87,7 @@ val LocalToaster = staticCompositionLocalOf { Toaster() }
 
 /**
  * `.mtoast`: full width with 16 px margins, primary fill, 10 px radius, `--shadow-toast`, 48 dp tall; Undo on the right.
- * Place it at the bottom of a Box; [bottomOffset] is the space it keeps clear above the system navigation bar (the
- * canvas puts it 16 above the nav). It also stays clear of the keyboard.
+ * Place it at the bottom of a Box; [bottomOffset] is the space it keeps clear above the system navigation bar. It also stays clear of the keyboard.
  * Swiping it up or down dismisses it (without undoing); it doesn't time out while a finger is on it.
  */
 @Composable
@@ -103,7 +102,10 @@ fun BoxScope.ToastHost(toaster: Toaster, bottomOffset: Dp, modifier: Modifier = 
     LaunchedEffect(msg) {
         if (msg != null) {
             val timeout = a11y?.calculateRecommendedTimeoutMillis(
-                msg.durationMillis, containsIcons = false, containsText = true, containsControls = msg.onAction != null,
+                msg.durationMillis,
+                containsIcons = false,
+                containsText = true,
+                containsControls = msg.onAction != null,
             ) ?: msg.durationMillis
             delay(timeout)
             snapshotFlow { held }.first { !it } // not while a finger is on it
@@ -129,7 +131,10 @@ fun BoxScope.ToastHost(toaster: Toaster, bottomOffset: Dp, modifier: Modifier = 
         val dismiss = { if (toaster.current == shown) toaster.dismiss() }
         Toast(
             shown,
-            onAction = { shown.onAction?.invoke(); toaster.dismiss() },
+            onAction = {
+                shown.onAction?.invoke()
+                toaster.dismiss()
+            },
             onDismiss = dismiss,
             modifier = Modifier
                 .graphicsLayer {
@@ -177,21 +182,38 @@ fun Toast(msg: ToastMessage, onAction: () -> Unit, modifier: Modifier = Modifier
             .semantics {
                 liveRegion = LiveRegionMode.Polite
                 // The swipe, for a screen reader.
-                if (onDismiss != null) customActions = listOf(CustomAccessibilityAction("Dismiss") { onDismiss(); true })
+                if (onDismiss != null) {
+                    customActions = listOf(
+                        CustomAccessibilityAction("Dismiss") {
+                            onDismiss()
+                            true
+                        },
+                    )
+                }
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            msg.text, Modifier.weight(1f).padding(vertical = 12.dp), style = Goyo.type.label, color = c.toastFg,
-            maxLines = 2, overflow = TextOverflow.Ellipsis,
+            msg.text,
+            Modifier.weight(1f).padding(vertical = 12.dp),
+            style = Goyo.type.label,
+            color = c.toastFg,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
         if (msg.actionLabel != null) {
             Box(
-                Modifier.defaultMinSize(minHeight = GoyoDimens.targetMin).clickable(role = Role.Button, onClick = onAction)
+                Modifier.defaultMinSize(
+                    minHeight = GoyoDimens.targetMin,
+                ).clickable(role = Role.Button, onClick = onAction)
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(msg.actionLabel, style = Goyo.type.button.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = c.toastFg)
+                Text(
+                    msg.actionLabel,
+                    style = Goyo.type.button.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                    color = c.toastFg,
+                )
             }
         }
     }

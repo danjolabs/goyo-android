@@ -1,11 +1,5 @@
 package com.danjolabs.goyo.feature.tasks
 
-import com.danjolabs.goyo.ui.components.EmptyListMessage
-import com.danjolabs.goyo.ui.components.NewItemFab
-import com.danjolabs.goyo.ui.components.FabClearance
-import com.danjolabs.goyo.ui.components.moveActions
-import com.danjolabs.goyo.ui.components.neighbours
-import com.danjolabs.goyo.data.model.Id
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,19 +28,36 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.danjolabs.goyo.R
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.LocalGoyoStore
-import com.danjolabs.goyo.data.model.Task
-import com.danjolabs.goyo.ui.components.AddRowList
+import com.danjolabs.goyo.data.tasks.Task
+import com.danjolabs.goyo.feature.tasks.components.MetaPart
+import com.danjolabs.goyo.feature.tasks.components.PillButton
+import com.danjolabs.goyo.feature.tasks.components.RowEndTime
+import com.danjolabs.goyo.feature.tasks.components.TaskFilterBar
+import com.danjolabs.goyo.feature.tasks.components.TaskFilterBarHeight
+import com.danjolabs.goyo.feature.tasks.components.TaskRow
+import com.danjolabs.goyo.feature.tasks.components.TaskRowKind
+import com.danjolabs.goyo.feature.tasks.components.TaskTabRow
+import com.danjolabs.goyo.feature.tasks.components.TaskTabRowHeight
+import com.danjolabs.goyo.feature.tasks.logic.SortMode
+import com.danjolabs.goyo.feature.tasks.logic.TaskLists
+import com.danjolabs.goyo.feature.tasks.logic.TaskTab
+import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.navigation.Destination
+import com.danjolabs.goyo.navigation.LocalAppNavigator
+import com.danjolabs.goyo.navigation.OpenRequest
+import com.danjolabs.goyo.ui.components.AddButton
+import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.DestinationScaffold
-import com.danjolabs.goyo.ui.components.GoyoTabs
+import com.danjolabs.goyo.ui.components.EmptyListMessage
+import com.danjolabs.goyo.ui.components.FabClearance
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
 import com.danjolabs.goyo.ui.components.InlineAddState
 import com.danjolabs.goyo.ui.components.ListDrag
-import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.LocalToaster
-import com.danjolabs.goyo.navigation.OpenRequest
+import com.danjolabs.goyo.ui.components.NewItemFab
 import com.danjolabs.goyo.ui.components.PageHeader
 import com.danjolabs.goyo.ui.components.SectionLabel
 import com.danjolabs.goyo.ui.components.Selection
@@ -55,16 +66,17 @@ import com.danjolabs.goyo.ui.components.SelectionHeader
 import com.danjolabs.goyo.ui.components.Toaster
 import com.danjolabs.goyo.ui.components.count
 import com.danjolabs.goyo.ui.components.detectLongPressDrag
+import com.danjolabs.goyo.ui.components.moveActions
+import com.danjolabs.goyo.ui.components.neighbours
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.components.rememberSelection
 import com.danjolabs.goyo.ui.icons.GoyoIcons
-import com.danjolabs.goyo.ui.theme.Goyo
 import kotlinx.coroutines.launch
 
 /**
- * Tasks (canvas `03-mobile-state-tabs-*`, `03-mobile-tree-editor-a`, `03-mobile-drag-*`).
+ * Tasks.
  * The state tabs list task trees; tapping one opens its tree editor full screen, without the bottom nav.
- * Android opens on Open (design README Q13). [initialTab], [initialTaskId] and [chipScroll] are for
+ * Android opens on Open. [initialTab], [initialTaskId] and [chipScroll] are for
  * screenshot tests.
  */
 @Composable
@@ -78,24 +90,31 @@ fun TasksScreen(
     var openId by rememberSaveable { mutableStateOf(initialTaskId) }
     LaunchedEffect(nav.request) {
         when (val r = nav.request) {
-            is OpenRequest.Task -> { openId = r.id; nav.request = null }
-            OpenRequest.ArchivedTasks -> openId = null // the list below switches tabs and clears the request
+            is OpenRequest.Task -> {
+                openId = r.id
+                nav.request = null
+            }
+
+            OpenRequest.ArchivedTasks -> openId = null
+
+            // the list below switches tabs and clears the request
             else -> Unit
         }
     }
     val open = openId?.let { store.tasks.get(it) }
     if (open != null) {
         BackHandler { openId = null }
-        TaskTreeScreen(open.id, onBack = { openId = null })
+        TaskScreen(open.id, onBack = { openId = null })
     } else {
         TaskListScreen(initialTab, chipScroll, onOpen = { openId = it })
     }
 }
 
 /**
- * The state tabs, side by side in a pager: tap a tab or swipe the list sideways. The persona chips show the
- * app-wide persona filter (the drawer's Personas).
- * Multi-select (`03-mobile-multi-select-*`): long-press a row and let go (long-press and move still drags);
+ * The area chips (the app-wide area filter, as on Appointments) over the state tabs, whose lists sit side by
+ * side in a pager: tap a tab or swipe the list sideways. Archived is the pager's last page, behind an icon.
+ * Multi-select: long-press a row and let go; on Open in Custom order, long-press and
+ * move drags instead;
  * checkboxes replace the complete circles; Delete takes the tasks with their subtasks. Swiping between tabs is off
  * while selecting or adding.
  */
@@ -112,7 +131,7 @@ private fun TaskListScreen(
     val pager = rememberPagerState(initialPage = initialTab.ordinal) { TaskTab.entries.size }
     val tab = TaskTab.entries[pager.currentPage]
     var sort by rememberSaveable { mutableStateOf(SortMode.Custom) }
-    val personaId = store.personaFilter
+    val areaId = store.areaFilter
     var sortMenu by remember { mutableStateOf(false) }
     val today = store.today()
     val scope = rememberCoroutineScope()
@@ -124,10 +143,13 @@ private fun TaskListScreen(
     }
 
     val add = rememberInlineAddState { title ->
-        // Into the persona the list is filtered to, so the new task stays in view; All adds to the default.
-        store.tasks.add(title, deadline = if (tab == TaskTab.Due) today else null, personaId = personaId)
+        // Into the area the list is filtered to, so the new task stays in view; All adds to the default.
+        store.tasks.add(title, deadline = if (tab == TaskTab.Due) today else null, areaId = areaId)
     }
-    LaunchedEffect(tab) { add.cancel(); selection.clear() }
+    LaunchedEffect(tab) {
+        add.cancel()
+        selection.clear()
+    }
     val selecting = selection.active
     BackHandler(selecting) { selection.clear() }
     LaunchedEffect(selecting) { if (selecting) add.cancel() }
@@ -146,8 +168,10 @@ private fun TaskListScreen(
         inboxCount = store.inbox.count,
         header = {
             if (selecting) {
-                val groups = TaskLists.groups(store.tasks.items, tab, sort, personaId, today)
-                SelectionHeader(selection.count, selection::clear, { selection.selectAll(groups.flatMap { g -> g.tasks.map { it.id } }) })
+                val groups = TaskLists.groups(store.tasks.items, tab, sort, areaId, today)
+                SelectionHeader(selection.count, selection::clear, {
+                    selection.selectAll(groups.flatMap { g -> g.tasks.map { it.id } })
+                })
             } else {
                 PageHeader("Tasks")
             }
@@ -156,16 +180,19 @@ private fun TaskListScreen(
         bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
         fab = { NewItemFab(visible = !selecting && !add.editing) },
     ) {
-        GoyoTabs(TaskTab.entries.map { it.label }, pager.currentPage, { scope.launch { pager.animateScrollToPage(it) } })
         TaskFilterBar(
-            personas = store.tasks.personas,
-            personaId = personaId,
-            onPersona = { store.personaFilter = it },
+            areas = store.areas.items,
+            areaId = areaId,
+            onArea = { store.areaFilter = it },
+            chipScroll = chipScroll,
+        )
+        TaskTabRow(
+            tab = tab,
+            onTab = { scope.launch { pager.animateScrollToPage(it.ordinal) } },
             sort = sort,
             onSort = { sort = it },
             sortMenuOpen = sortMenu,
             onSortMenu = { sortMenu = it },
-            chipScroll = chipScroll,
         )
         HorizontalPager(
             pager,
@@ -177,7 +204,7 @@ private fun TaskListScreen(
             TaskTabPage(
                 tab = TaskTab.entries[page],
                 sort = sort,
-                personaId = personaId,
+                areaId = areaId,
                 selection = selection,
                 add = add,
                 onOpen = onOpen,
@@ -191,7 +218,7 @@ private fun TaskListScreen(
 private fun TaskTabPage(
     tab: TaskTab,
     sort: SortMode,
-    personaId: Id?,
+    areaId: Id?,
     selection: Selection,
     add: InlineAddState,
     onOpen: (Id) -> Unit,
@@ -200,19 +227,39 @@ private fun TaskTabPage(
     val toaster = LocalToaster.current
     val today = store.today()
     val selecting = selection.active
-    val groups = TaskLists.groups(store.tasks.items, tab, sort, personaId, today)
+    val groups = TaskLists.groups(store.tasks.items, tab, sort, areaId, today)
     val listState = rememberLazyListState()
     val drag = remember(listState) { ListDrag(listState) }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val dragKeys by rememberUpdatedState(groups.flatMap { g -> g.tasks.map { it.id to TaskLists.dragKey(it, tab, sort) } }.toMap())
+    val dragKeys by rememberUpdatedState(
+        groups.flatMap { g ->
+            g.tasks.map { it.id to TaskLists.dragKey(tab, sort) }
+        }.toMap(),
+    )
 
     val addLabel = if (tab == TaskTab.Due) "Add task due today" else "Add task"
 
     AddRowList(
-        addLabel, add, listState, Modifier.fillMaxSize(),
-        showAddRow = tab.adds && !selecting, animateAddRow = true,
+        addLabel,
+        add,
+        listState,
+        Modifier.fillMaxSize(),
+        showAddRow = tab.adds && !selecting,
+        animateAddRow = true,
         bottomPadding = FabClearance,
+        empty = if (groups.all { it.tasks.isEmpty() } && !add.editing) {
+            {
+                EmptyListMessage(
+                    "No tasks in ${tab.label}",
+                    R.drawable.empty_tasks,
+                    barsAbove = TaskFilterBarHeight + TaskTabRowHeight,
+                    action = if (tab.adds) ({ AddButton(addLabel, add) }) else null,
+                )
+            }
+        } else {
+            null
+        },
     ) {
         groups.forEach { group ->
             if (group.label != null) {
@@ -237,33 +284,40 @@ private fun TaskTabPage(
                     } else {
                         Modifier.animateItem()
                     },
-                    gesture = if (key == null) Modifier else Modifier.moveActions(
-                        up = neighbours(group.tasks.map { it.id }, task.id) { dragKeys[it] }.first?.let { prev -> { store.tasks.reorder(task.id, prev) } },
-                        down = neighbours(group.tasks.map { it.id }, task.id) { dragKeys[it] }.second?.let { next -> { store.tasks.reorder(task.id, next) } },
-                    ).pointerInput(task.id, key) {
-                        detectLongPressDrag(
-                            onStart = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                drag.start(task.id, key)
-                            },
-                            onDrag = { _, d ->
-                                drag.drag(d.y, { dragKeys[it] }) { from, to ->
-                                    val first = listState.firstVisibleItemIndex
-                                    val firstOffset = listState.firstVisibleItemScrollOffset
-                                    store.tasks.reorder(from, to)
-                                    // Keep the list still when the first visible row is the one that moved.
-                                    scope.launch { listState.scrollToItem(first, firstOffset) }
-                                }
-                            },
-                            onEnd = { drag.end() },
-                            onRelease = { selection.toggle(task.id) },
-                        )
+                    gesture = if (key == null) {
+                        Modifier
+                    } else {
+                        Modifier.moveActions(
+                            up = neighbours(
+                                group.tasks.map { it.id },
+                                task.id,
+                            ) { dragKeys[it] }.first?.let { prev -> { store.tasks.reorder(task.id, prev) } },
+                            down = neighbours(
+                                group.tasks.map { it.id },
+                                task.id,
+                            ) { dragKeys[it] }.second?.let { next -> { store.tasks.reorder(task.id, next) } },
+                        ).pointerInput(task.id, key) {
+                            detectLongPressDrag(
+                                onStart = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    drag.start(task.id, key)
+                                },
+                                onDrag = { _, d ->
+                                    drag.drag(d.y, { dragKeys[it] }) { from, to ->
+                                        val first = listState.firstVisibleItemIndex
+                                        val firstOffset = listState.firstVisibleItemScrollOffset
+                                        store.tasks.reorder(from, to)
+                                        // Keep the list still when the first visible row is the one that moved.
+                                        scope.launch { listState.scrollToItem(first, firstOffset) }
+                                    }
+                                },
+                                onEnd = { drag.end() },
+                                onRelease = { selection.toggle(task.id) },
+                            )
+                        }
                     },
                 )
             }
-        }
-        if (groups.all { it.tasks.isEmpty() }) {
-            item(key = "empty") { EmptyListMessage("No tasks in ${tab.label}") }
         }
     }
 }
@@ -286,8 +340,16 @@ private fun TaskListRow(
     val meta = buildList {
         task.progress?.let { add(MetaPart(it)) }
         val deadline = task.deadline
-        if (tab == TaskTab.Due && deadline != null && deadline < today) add(MetaPart(TaskLists.lateText(deadline, today), late = true))
-        if (tab == TaskTab.Archived) task.archivedAt?.let { add(MetaPart(TaskLists.archivedText(it.toLocalDateTime(), today))) }
+        if (tab == TaskTab.Due && deadline != null && deadline < today) {
+            add(
+                MetaPart(TaskLists.lateText(deadline, today), late = true),
+            )
+        }
+        if (tab == TaskTab.Archived) {
+            task.archivedAt?.let {
+                add(MetaPart(TaskLists.archivedText(it.toLocalDateTime(), today)))
+            }
+        }
     }
     val kind = when (tab) {
         TaskTab.Done -> TaskRowKind.Done
@@ -296,20 +358,23 @@ private fun TaskListRow(
     }
     TaskRow(
         title = task.title,
-        persona = store.tasks.persona(task.personaId),
+        area = store.areas.get(task.areaId),
         meta = meta,
         kind = kind,
         onClick = onOpen,
         onCheck = when {
             picked != null -> onOpen
+
             else -> when (tab) {
-            TaskTab.Archived -> null
-            TaskTab.Done -> {
-                { toaster.show("Reopened “${task.title}”", store.tasks.setCompleted(task.id, false)) }
-            }
-            else -> {
-                { toaster.show("Completed “${task.title}”", store.tasks.setCompleted(task.id, true)) }
-            }
+                TaskTab.Archived -> null
+
+                TaskTab.Done -> {
+                    { toaster.show("Reopened “${task.title}”", store.tasks.setCompleted(task.id, false)) }
+                }
+
+                else -> {
+                    { toaster.show("Completed “${task.title}”", store.tasks.setCompleted(task.id, true)) }
+                }
             }
         },
         picked = picked,
@@ -319,9 +384,15 @@ private fun TaskListRow(
         lifted = lifted,
         end = when (tab) {
             TaskTab.Done -> task.completedAt?.let { at -> { RowEndTime(TaskLists.time(at.toLocalDateTime())) } }
+
             TaskTab.Archived -> {
-                { PillButton("Restore", GoyoIcons.Restore) { toaster.show("Restored “${task.title}”", store.tasks.restore(task.id)) } }
+                {
+                    PillButton("Restore", GoyoIcons.Restore) {
+                        toaster.show("Restored “${task.title}”", store.tasks.restore(task.id))
+                    }
+                }
             }
+
             else -> null
         },
     )

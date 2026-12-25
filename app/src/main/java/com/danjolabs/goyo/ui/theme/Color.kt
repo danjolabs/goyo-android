@@ -4,8 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 /*
- * Colours from goyo design/tokens.css (semantic layer) and the canvas-only tokens in web-canvas.html
- * (persona colours, --today). Names follow the CSS: `--muted-foreground` is `mutedForeground`.
+ * Names follow the CSS: `--muted-foreground` is `mutedForeground`.
  * Colours are shadcn-neutral stand-ins until the visual identity lands.
  */
 
@@ -31,9 +30,6 @@ internal object Palette {
     val WhiteA30 = Color(0x4DFFFFFF)
 }
 
-/** Persona colours (canvas `--persona-*`; not in tokens.css yet). */
-enum class PersonaColor { Blue, Gray, Brown, Green, Purple }
-
 @Immutable
 data class GoyoColors(
     val background: Color,
@@ -53,25 +49,14 @@ data class GoyoColors(
     val ring: Color,
     val ringSoft: Color,
     val overlay: Color,
-    /** Calendar "today" red (canvas `--today`). Calendar only, never for counts. */
+    /** Calendar "today" red. Calendar only, never for counts. */
     val today: Color,
     /** The today red as a fill (the now pill, today selected in the week strip) and the text on it, 4.5:1 or more. */
     val todayFill: Color,
     val onToday: Color,
-    val personaBlue: Color,
-    val personaGray: Color,
-    val personaBrown: Color,
-    val personaGreen: Color,
-    val personaPurple: Color,
     val isDark: Boolean,
 ) {
-    fun persona(color: PersonaColor): Color = when (color) {
-        PersonaColor.Blue -> personaBlue
-        PersonaColor.Gray -> personaGray
-        PersonaColor.Brown -> personaBrown
-        PersonaColor.Green -> personaGreen
-        PersonaColor.Purple -> personaPurple
-    }
+    fun area(color: AreaColor): Color = color.shade(isDark)
 
     // Component tokens (tokens.css §3) that only alias a semantic colour.
     val badgeCountBg get() = primary
@@ -104,11 +89,6 @@ val LightGoyoColors = GoyoColors(
     today = Color(0xFFDC2626),
     todayFill = Color(0xFFDC2626),
     onToday = Color.White,
-    personaBlue = Color(0xFF2563EB),
-    personaGray = Color(0xFF737373),
-    personaBrown = Color(0xFF92400E),
-    personaGreen = Color(0xFF16A34A),
-    personaPurple = Color(0xFF9333EA),
     isDark = false,
 )
 
@@ -132,10 +112,5 @@ val DarkGoyoColors = GoyoColors(
     today = Color(0xFFEF4444),
     todayFill = Color(0xFFDC2626),
     onToday = Color.White,
-    personaBlue = Color(0xFF60A5FA),
-    personaGray = Color(0xFFA3A3A3),
-    personaBrown = Color(0xFFC2884F),
-    personaGreen = Color(0xFF4ADE80),
-    personaPurple = Color(0xFFC084FC),
     isDark = true,
 )

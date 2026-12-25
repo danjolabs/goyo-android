@@ -7,7 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Modifier
-import com.danjolabs.goyo.data.GoyoPersistence
+import com.danjolabs.goyo.data.backup.GoyoJson
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import kotlinx.serialization.KSerializer
@@ -29,11 +29,20 @@ fun ConfirmDialog(
         text = { Text(text, style = Goyo.type.control, color = c.mutedForeground) },
         confirmButton = {
             GoyoButton(
-                action, onConfirm, Modifier.heightIn(min = GoyoDimens.targetMin),
+                action,
+                onConfirm,
+                Modifier.heightIn(min = GoyoDimens.targetMin),
                 variant = if (destructive) ButtonVariant.Danger else ButtonVariant.Primary,
             )
         },
-        dismissButton = { GoyoButton("Cancel", onDismiss, Modifier.heightIn(min = GoyoDimens.targetMin), variant = ButtonVariant.Ghost) },
+        dismissButton = {
+            GoyoButton(
+                "Cancel",
+                onDismiss,
+                Modifier.heightIn(min = GoyoDimens.targetMin),
+                variant = ButtonVariant.Ghost,
+            )
+        },
         containerColor = c.card,
         shape = RoundedCornerShape(GoyoDimens.radiusXl),
     )
@@ -52,6 +61,6 @@ fun DiscardChangesDialog(onDiscard: () -> Unit, onKeepEditing: () -> Unit) = Con
 
 /** Saves a model value as its JSON, for `rememberSaveable` (a draft that must survive rotation). */
 fun <T> jsonSaver(serializer: KSerializer<T>): Saver<T, String> = Saver(
-    save = { GoyoPersistence.JSON.encodeToString(serializer, it) },
-    restore = { GoyoPersistence.JSON.decodeFromString(serializer, it) },
+    save = { GoyoJson.format.encodeToString(serializer, it) },
+    restore = { GoyoJson.format.decodeFromString(serializer, it) },
 )

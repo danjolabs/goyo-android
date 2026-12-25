@@ -1,6 +1,6 @@
 # Goyo for Android
 
-Jetpack Compose prototype of Goyo's mobile screens: Inbox, Tasks, Today (`feature/overview`), Appointments and Memos.
+Jetpack Compose prototype of Goyo's mobile screens: Inbox, Tasks, Today, Appointments and Memos.
 
 ## Design source
 
@@ -13,17 +13,54 @@ Today's date on the canvas is Thu 3 Dec 2026. `GoyoStore.CanvasClock` pins the a
 
 ## Layout
 
-| Path | What |
-| --- | --- |
-| `ui/theme` | Tokens: `Goyo.colors`, `Goyo.type`, `GoyoDimens`. Pretendard is bundled in `res/font`. |
-| `ui/icons/GoyoIcons.kt` | Every icon the app draws, by meaning (`GoyoIcons.Delete`): Material Symbols Rounded (weight 400) kept as `res/drawable/ic_*.xml`. Choose icons there, not at call sites; its comment says how to add one. |
-| `ui/components` | Shared pieces: `PageHeader` (☰ · title · search), `SelectionHeader` + `SelectionBar` + `Selection` (multi-select), `BackHeader`, `BottomNav` (with `CountBadge`), `DestinationScaffold`, `PageScaffold`, `CompactRow`, `SwipeRow`, `GoyoMenu*`, `GoyoTabs`, `GoyoChip`, `PersonaDot`, `SectionLabel`, `AddRow` + `InlineAddState` + `KeyboardBar`, `TitleBodyEditor`, `Toast`/`Toaster`, `PagerDots`, `BottomBar`, `SplitButton`, `GoyoButton`, `GoyoIconButton`, `GoyoTextField`, `GoyoSwitch` |
-| `app` | The shell: `GoyoApp` provides the store, the navigator and the toaster, and shows Settings, search, Trash and the ☰ drawer (`Drawer.kt`) over the destinations. Landing is Today (`Destination.Overview`). |
-| `navigation` | The contract between the shell and the screens: `Destination`, `OpenRequest`, `AppNavigator`. |
-| `data` | `GoyoStore` with one sub-store per destination, `GoyoPersistence` (one versioned JSON file, migrated on load), `DevicePrefs` (device-only settings in DataStore) and the trash helpers. `data/model` holds the entities and value types: UUIDv7 ids (`Ids`), moments that keep their zone, fractional-index `position`s (`Positions`), `TrashEntry`, `UserSettings`. `local/`, `remote/`, `session/` and `sync/` come with Room and goyo-api. |
-| `feature/<name>` | One package per destination, plus `search`, `settings` and `trash`. |
+Everything is under `app/src/main/java/com/danjolabs/goyo`.
 
-Imports go one way: `app` → `feature/*` → `ui`, `navigation` and `data`. `ui` never imports `app` or a feature.
+| Folder | What is in it |
+| --- | --- |
+| `feature/<name>` | What the user sees, one folder per feature: `today`, `inbox`, `tasks`, `appointments`, `memos`, `areas`, `search`, `settings`, `trash`. |
+| `data/<name>` | What the app keeps, one folder per kind of item: the item itself (`Task.kt`) and its store (`TaskStore.kt`), which holds the items and every change that can be made to them. |
+| `data/storage` | Saves the stores to the Room database on the device. |
+| `data/sync` | The outbox: changes that wait to be sent to the server. Nothing is kept there until an account is connected. |
+| `data/backup` | The JSON file that Settings exports and imports, and the upgrades of older files. |
+| `data/samples` | The sample data that Settings can load, also used by tests. |
+| `app` | The frame around the screens: which screen shows, the drawer, the toasts. |
+| `navigation` | The destinations, and how a screen or a widget opens another. |
+| `ui` | Buttons, rows, bars, icons, colours and text styles shared by all features. |
+| `widget` | The home-screen widgets. |
+| `lib` | Small helpers that know nothing about Goyo's items: ids, positions, reordering, limits. |
+
+Every feature folder has the same shape:
+
+| Place | What is in it |
+| --- | --- |
+| `TasksScreen.kt`, `TaskScreen.kt` | One file per full page, named `…Screen`. Start here. |
+| `components/` | The parts that the pages are made of. |
+| `logic/` | Rules and wording without any UI: filters, sorting, date texts. |
+
+Tests are in the same folders under `app/src/test`.
+
+### Following a change through the code
+
+Ticking a task shows how the parts work together:
+
+1. `feature/tasks/TasksScreen.kt` draws the row, and calls the store when the circle is tapped.
+2. `data/tasks/TaskStore.kt` replaces the task in its list.
+3. Compose sees that the list changed, and draws again the parts of the screen that read it.
+4. `data/storage/StoreAutoSaver.kt` waits for half a second of quiet, and `GoyoStorage.kt` writes the rows that changed to the database.
+
+### Reading Kotlin and Compose
+
+- A function marked `@Composable` is a piece of UI, like a function component in React.
+- `remember { mutableStateOf(x) }` is `useState(x)`, and `LocalGoyoStore.current` is `useContext`.
+- `Modifier.padding(…).clickable { … }` is the styling and behaviour of an element, applied in order.
+- `data class` is a plain object, and `task.copy(title = "New")` is `{ ...task, title: "New" }`.
+- `task?.title` and `title ?: "Untitled"` are `task?.title` and `title ?? "Untitled"`.
+- `fun Task.toRow()` adds a function to `Task` from outside the class.
+
+### Which part may use which
+
+`app` uses `feature`; `feature` uses `ui`, `navigation` and `data`; and everything may use `lib`.
+`ui` never uses `app` or a feature.
 
 ## Build and screenshots
 
@@ -33,6 +70,7 @@ Use JDK 21 or later; Android Studio's bundled JBR works.
 ./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest            # unit tests
 ./gradlew :app:recordRoborazziDebug         # screenshot tests -> app/build/screenshots/*.png
+./gradlew spotlessApply                     # formats the Kotlin code; spotlessCheck only checks it
 ```
 
-The screenshot tests run on Robolectric at 390 × 844 dp, the canvas phone size. See `app/src/test/.../screenshot/Screenshots.kt`.
+The screenshot tests run on Robolectric at 390 × 844 dp, the canvas phone size. See `testing/Screenshots.kt` in the tests.
