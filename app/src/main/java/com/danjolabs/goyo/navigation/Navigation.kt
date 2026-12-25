@@ -25,6 +25,13 @@ enum class Destination(val label: String) {
     Memos("Memos"),
 }
 
+/** What a long press on + offers to create. */
+enum class NewItem(val label: String) {
+    InboxItem("Inbox"),
+    Task("Task"),
+    Memo("Memo"),
+}
+
 /** Something another screen asks a destination to open (search results, the drawer). */
 sealed interface OpenRequest {
     data class InboxItem(val id: Id) : OpenRequest
@@ -41,7 +48,7 @@ sealed interface OpenRequest {
 
 /**
  * Which destination is showing, and how to switch. Provided by the app shell. Also holds the shell's overlays:
- * the ☰ drawer, the search screen (opened from [searchFrom]) and Settings.
+ * the ☰ drawer, the search screen (opened from [searchFrom]), the create screens and Settings.
  */
 @Stable
 class AppNavigator(initial: Destination, private val onChange: (Destination) -> Unit = {}) {
@@ -60,6 +67,9 @@ class AppNavigator(initial: Destination, private val onChange: (Destination) -> 
 
     /** The drawer's Trash, over the destinations like Settings. */
     var trashOpen by androidx.compose.runtime.mutableStateOf(false)
+
+    /** What the create screen makes, over the destinations like Settings; null while it is closed. */
+    var creating by androidx.compose.runtime.mutableStateOf<NewItem?>(null)
 
     /** A pending [OpenRequest]; the destination that handles it sets it back to null. */
     var request by androidx.compose.runtime.mutableStateOf<OpenRequest?>(null)
@@ -84,6 +94,7 @@ class AppNavigator(initial: Destination, private val onChange: (Destination) -> 
         settingsOpen = false
         areasOpen = false
         trashOpen = false
+        creating = null
         val r = link.request
         if (r != null) open(link.destination, r) else select(link.destination)
     }
@@ -100,17 +111,27 @@ class AppNavigator(initial: Destination, private val onChange: (Destination) -> 
     companion object {
         /**
          * Keeps where the user is across rotation and process death: the destination, and whether search, Settings,
-         * Areas or Trash covers it. The drawer and a pending request are moments, not places, so they aren't kept.
+         * Areas, Trash or a create screen covers it. The drawer and a pending request are moments, not places, so they aren't kept.
          */
         fun saver(onChange: (Destination) -> Unit = {}): androidx.compose.runtime.saveable.Saver<AppNavigator, Any> =
             androidx.compose.runtime.saveable.listSaver(
-                save = { listOf(it.current.name, it.searchFrom?.name, it.settingsOpen, it.trashOpen, it.areasOpen) },
+                save = {
+                    listOf(
+                        it.current.name,
+                        it.searchFrom?.name,
+                        it.settingsOpen,
+                        it.trashOpen,
+                        it.areasOpen,
+                        it.creating?.name,
+                    )
+                },
                 restore = { v ->
                     AppNavigator(Destination.valueOf(v[0] as String), onChange).apply {
                         searchFrom = (v[1] as String?)?.let(Destination::valueOf)
                         settingsOpen = v[2] as Boolean
                         trashOpen = v[3] as Boolean
                         areasOpen = v[4] as Boolean
+                        creating = (v[5] as String?)?.let(NewItem::valueOf)
                     }
                 },
             )

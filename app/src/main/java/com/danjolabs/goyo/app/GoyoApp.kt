@@ -22,10 +22,13 @@ import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.feature.appointments.AppointmentsScreen
 import com.danjolabs.goyo.feature.areas.AreasScreen
+import com.danjolabs.goyo.feature.inbox.InboxCreateScreen
 import com.danjolabs.goyo.feature.inbox.InboxScreen
+import com.danjolabs.goyo.feature.memos.MemoCreateScreen
 import com.danjolabs.goyo.feature.memos.MemosScreen
 import com.danjolabs.goyo.feature.search.SearchScreen
 import com.danjolabs.goyo.feature.settings.SettingsScreen
+import com.danjolabs.goyo.feature.tasks.TaskCreateScreen
 import com.danjolabs.goyo.feature.tasks.TasksScreen
 import com.danjolabs.goyo.feature.today.TodayScreen
 import com.danjolabs.goyo.feature.trash.TrashScreen
@@ -33,6 +36,7 @@ import com.danjolabs.goyo.navigation.AppNavigator
 import com.danjolabs.goyo.navigation.DeepLink
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.LocalAppNavigator
+import com.danjolabs.goyo.navigation.NewItem
 import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.Toaster
 
@@ -65,7 +69,8 @@ private fun ClockTicks(store: GoyoStore) {
 /**
  * The app shell: provides the store, the navigator and the toaster, and shows the current destination.
  * Landing is Today. Back from any other destination returns to Today.
- * Each destination keeps its own saved state while you switch between them, or while Settings or search covers it.
+ * Each destination keeps its own saved state while you switch between them, or while Settings, search or a
+ * create screen covers it.
  * The ☰ drawer draws over everything. A [link] from outside the app is followed once, then [onLinkFollowed] clears it.
  */
 @Composable
@@ -92,6 +97,7 @@ fun GoyoApp(
     ) {
         Box(Modifier.fillMaxSize()) {
             val searchFrom = navigator.searchFrom
+            val creating = navigator.creating
             when {
                 navigator.areasOpen -> AreasScreen(onBack = { navigator.areasOpen = false })
 
@@ -102,6 +108,15 @@ fun GoyoApp(
                 navigator.trashOpen -> TrashScreen(onBack = { navigator.trashOpen = false })
 
                 searchFrom != null -> SearchScreen(searchFrom, onClose = { navigator.searchFrom = null })
+
+                creating != null -> {
+                    val close = { navigator.creating = null }
+                    when (creating) {
+                        NewItem.InboxItem -> InboxCreateScreen(close)
+                        NewItem.Task -> TaskCreateScreen(close)
+                        NewItem.Memo -> MemoCreateScreen(close)
+                    }
+                }
 
                 else -> {
                     BackHandler(enabled = navigator.current != Destination.Today) {

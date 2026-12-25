@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,12 +42,16 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.memos.Memo
 import com.danjolabs.goyo.feature.memos.components.FieldsCard
 import com.danjolabs.goyo.feature.memos.components.MemoType
 import com.danjolabs.goyo.feature.memos.logic.MemoEditorState
 import com.danjolabs.goyo.lib.MEMO_TEXT_MAX_LENGTH
 import com.danjolabs.goyo.lib.TITLE_MAX_LENGTH
+import com.danjolabs.goyo.navigation.Destination
+import com.danjolabs.goyo.navigation.LocalAppNavigator
+import com.danjolabs.goyo.navigation.OpenRequest
 import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.DiscardChangesDialog
 import com.danjolabs.goyo.ui.components.GoyoIcon
@@ -54,12 +59,35 @@ import com.danjolabs.goyo.ui.components.GoyoTextField
 import com.danjolabs.goyo.ui.components.KeyboardBar
 import com.danjolabs.goyo.ui.components.LimitedField
 import com.danjolabs.goyo.ui.components.PageScaffold
+import com.danjolabs.goyo.ui.components.jsonSaver
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
 /**
- * The memo editor: ← Edit, the title, the fields card, and the
+ * The memo editor for a memo that doesn't exist yet. Saving opens its page; [onClose] leaves the screen.
+ */
+@Composable
+fun MemoCreateScreen(onClose: () -> Unit) {
+    val store = LocalGoyoStore.current
+    val nav = LocalAppNavigator.current
+    val draft = rememberSaveable(saver = jsonSaver(Memo.serializer())) { store.memos.draft("", "") }
+    val titleFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { titleFocus.requestFocus() }
+    MemoEditScreen(
+        memo = draft,
+        onCancel = onClose,
+        onSave = {
+            nav.open(Destination.Memos, OpenRequest.Memo(store.memos.add(it).id))
+            onClose()
+        },
+        heading = "New memo",
+        titleFocus = titleFocus,
+    )
+}
+
+/**
+ * The memo editor: ← [heading], the title, the fields card, and the
  * description edited as plain text. Cancel and Save sit above the keyboard with the ☑ tool on the left. Save
  * waits for a change; ← and Back with changes ask "Discard changes?"; the draft survives rotation.
  */
@@ -70,6 +98,8 @@ internal fun MemoEditScreen(
     onSave: (Memo) -> Unit,
     /** A memo that isn't saved yet (Move to → Memo): Save works without a change. */
     isNew: Boolean = false,
+    heading: String = "Edit",
+    titleFocus: FocusRequester? = null,
     state: MemoEditorState = rememberSaveable(memo.id, saver = MemoEditorState.Saver) { MemoEditorState(memo) },
 ) {
     // ← and Back ask before throwing changes away; Cancel is the explicit way to.
@@ -83,7 +113,7 @@ internal fun MemoEditScreen(
         }, onKeepEditing = { confirmDiscard = false })
     }
     PageScaffold(
-        header = { BackHeader(leave, title = "Edit") },
+        header = { BackHeader(leave, title = heading) },
         bottomBar = {
             KeyboardBar(
                 onCancel = onCancel,
@@ -106,7 +136,10 @@ internal fun MemoEditScreen(
                 GoyoTextField(
                     state.title,
                     { state.title = it },
-                    Modifier.fillMaxWidth().padding(start = GoyoDimens.gutter, end = GoyoDimens.gutter, top = 4.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = GoyoDimens.gutter, end = GoyoDimens.gutter, top = 4.dp)
+                        .then(if (titleFocus != null) Modifier.focusRequester(titleFocus) else Modifier),
                     placeholder = "Title",
                     maxLength = TITLE_MAX_LENGTH,
                     textStyle = Goyo.type.detailTitle.copy(fontSize = 19.sp),
