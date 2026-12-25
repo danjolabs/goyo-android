@@ -11,22 +11,26 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-/** The state tabs. Open is the model's `open`; Archived is its `archive`. */
+/** The state tabs. An unarchived task is in exactly one of the first three, by its deadline ([of]). */
 enum class TaskTab(val label: String) {
     Open("Open"),
     Due("Due"),
-    Done("Done"),
+    Backlog("Backlog"),
     Archived("Archived"),
     ;
 
-    /** Open and Due end with an add row; Due's adds a task due today. */
+    /** Open and Due have an add row; Due's adds a task due today. */
     val adds: Boolean get() = this == Open || this == Due
 
-    fun holds(state: TaskState): Boolean = when (this) {
-        Open -> state == TaskState.Open
-        Due -> state == TaskState.Due || state == TaskState.Backlog
-        Done -> state == TaskState.Done
-        Archived -> state == TaskState.Archive
+    companion object {
+        /** The tab [task] is in. A done task is never late, so with a passed deadline it is in Due, not Backlog. */
+        fun of(task: Task, today: LocalDate): TaskTab = when (task.state(today)) {
+            TaskState.Open -> Open
+            TaskState.Due -> Due
+            TaskState.Backlog -> Backlog
+            TaskState.Done -> if (task.deadline == null) Open else Due
+            TaskState.Archive -> Archived
+        }
     }
 }
 
@@ -35,31 +39,36 @@ enum class SortMode(val label: String) { Custom("Custom order"), Recent("Recentl
 
 /**
  * A run of rows under one section label. [label] is null for an unlabelled list. [late] draws the label in
- * `--destructive` (`.sec.late`).
+ * `--destructive` (`.sec.late`). [done] marks a tab's Done section.
  */
-data class TaskGroup(val key: String, val label: String?, val tasks: List<Task>, val late: Boolean = false)
+data class TaskGroup(
+    val key: String,
+    val label: String?,
+    val tasks: List<Task>,
+    val late: Boolean = false,
+    val done: Boolean = false,
+)
 
 /** Grouping, sorting and wording for the Tasks lists. Plain Kotlin, so it is unit tested. */
 object TaskLists {
     private val time = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 
-    /** The rows of [tab], filtered to [areaId] (null = All), grouped and sorted. */
+    /** The rows of [tab], filtered to [areaId] (null = All), grouped and sorted. No group is empty. */
     fun groups(tasks: List<Task>, tab: TaskTab, sort: SortMode, areaId: Id?, today: LocalDate): List<TaskGroup> {
-        val shown = tasks.filter { tab.holds(it.state(today)) && (areaId == null || it.areaId == areaId) }
-        return when (tab) {
-            TaskTab.Open -> listOf(TaskGroup("open", null, shown.sortedWith(comparator(sort))))
+        val shown = tasks.filter { TaskTab.of(it, today) == tab && (areaId == null || it.areaId == areaId) }
+        val (done, notDone) = shown.partition { it.state(today) == TaskState.Done }
+        val groups = when (tab) {
+            TaskTab.Open -> listOf(TaskGroup("open", null, notDone.sortedWith(comparator(sort))))
 
-            TaskTab.Due -> dueGroups(shown, sort, today)
+            TaskTab.Due -> notDone.groupBy { it.deadline!! }.toSortedMap().map { (day, ts) ->
+                TaskGroup("due:$day", dueDayLabel(day, today), ts.sortedWith(comparator(sort)))
+            }
 
-            TaskTab.Done -> shown.groupBy { it.completedAt!!.toLocalDate() }.toSortedMap(reverseOrder())
-                .map { (day, ts) ->
-                    val byTime = compareByDescending<Task> { it.completedAt }
-                    TaskGroup(
-                        "done:$day",
-                        doneDayLabel(day, today),
-                        ts.sortedWith(if (sort == SortMode.Custom) byTime else comparator(sort)),
-                    )
-                }
+            TaskTab.Backlog -> {
+                // Most late first; tasks due the same day keep the chosen order.
+                val byLate = compareBy<Task> { it.deadline }.then(comparator(sort))
+                listOf(TaskGroup("backlog", null, notDone.sortedWith(byLate)))
+            }
 
             TaskTab.Archived -> {
                 val byArchived = compareByDescending<Task> { it.archivedAt }
@@ -67,25 +76,13 @@ object TaskLists {
                     TaskGroup(
                         "archived",
                         null,
-                        shown.sortedWith(if (sort == SortMode.Custom) byArchived else comparator(sort)),
+                        notDone.sortedWith(if (sort == SortMode.Custom) byArchived else comparator(sort)),
                     ),
                 )
             }
         }
-    }
-
-    private fun dueGroups(shown: List<Task>, sort: SortMode, today: LocalDate): List<TaskGroup> {
-        val (late, ahead) = shown.partition { it.deadline!! < today }
-        val out = mutableListOf<TaskGroup>()
-        if (late.isNotEmpty()) {
-            // Most late first; tasks due the same day keep the chosen order.
-            val rows = late.sortedWith(compareBy<Task> { it.deadline }.then(comparator(sort)))
-            out += TaskGroup("overdue", "Overdue · ${late.size}", rows, late = true)
-        }
-        ahead.groupBy { it.deadline!! }.toSortedMap().forEach { (day, ts) ->
-            out += TaskGroup("due:$day", dueDayLabel(day, today), ts.sortedWith(comparator(sort)))
-        }
-        return out
+        val doneGroup = TaskGroup("done", "Done", done.sortedByDescending { it.completedAt }, done = true)
+        return (groups + doneGroup).filter { it.tasks.isNotEmpty() }
     }
 
     fun comparator(sort: SortMode): Comparator<Task> = when (sort) {
@@ -95,11 +92,11 @@ object TaskLists {
     }
 
     /**
-     * Rows that may be dragged past each other share a key. Only Open in Custom order reorders; elsewhere the key
-     * is null and a long press selects instead.
+     * Rows that may be dragged past each other share a key. Only Open's not-done tasks in Custom order
+     * reorder; elsewhere the key is null and a long press selects instead.
      */
-    fun dragKey(tab: TaskTab, sort: SortMode): String? =
-        if (tab == TaskTab.Open && sort == SortMode.Custom) "open" else null
+    fun dragKey(task: Task, tab: TaskTab, sort: SortMode): String? =
+        if (tab == TaskTab.Open && sort == SortMode.Custom && task.completedAt == null) "open" else null
 
     /** [ids] with [id] moved to [target]'s index (so it lands above the target going up, below it going down). */
     fun reorder(ids: List<Id>, id: Id, target: Id): List<Id> {
@@ -119,12 +116,9 @@ object TaskLists {
         }
     }
 
-    /** "Today", "Yesterday", then "Nov 30th (Mon)". */
-    fun doneDayLabel(day: LocalDate, today: LocalDate): String = when (ChronoUnit.DAYS.between(day, today)) {
-        0L -> "Today"
-        1L -> "Yesterday"
-        else -> Formats.weekdayDate(day, today)
-    }
+    /** When a done task was completed: "10:42" today, else "Dec 2nd". */
+    fun doneText(at: LocalDateTime, today: LocalDate): String =
+        if (at.toLocalDate() == today) time(at) else Formats.dateNear(at.toLocalDate(), today)
 
     /** "1 day late", "3 days late". */
     fun lateText(deadline: LocalDate, today: LocalDate): String {

@@ -96,7 +96,7 @@ internal fun TaskStore.seed() {
                 tree = steps(2, "Archive 2024 projects", "Delete duplicates", "Fix folder names"),
             ),
             t(105, "Reorganise the photo library", personal, createdDaysAgo = 2),
-            // Due: overdue
+            // Backlog
             t(111, "Return the library books", personal, deadline = today.minusDays(3), createdDaysAgo = 21),
             t(
                 112,

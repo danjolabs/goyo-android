@@ -3,11 +3,15 @@ package com.danjolabs.goyo.feature.tasks
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -63,9 +67,21 @@ class TasksScreenshots {
         rule.shoot("03-mobile-state-tabs-c-dark")
     }
 
-    @Test fun stateTabsD_done() {
-        rule.setGoyo { TasksScreen(initialTab = TaskTab.Done) }
+    @Test fun stateTabsD_backlog() {
+        rule.setGoyo { TasksScreen(initialTab = TaskTab.Backlog) }
         rule.shoot("03-mobile-state-tabs-d")
+    }
+
+    @Test fun backlogEmpty() {
+        val store = canvasStore().apply { areaFilter = sampleId(3) }
+        rule.setGoyo(store) { TasksScreen(initialTab = TaskTab.Backlog) }
+        rule.shoot("tasks-backlog-empty")
+    }
+
+    @Test fun dueScrolledToDone() {
+        rule.setGoyo { TasksScreen(initialTab = TaskTab.Due) }
+        rule.onAllNodes(hasScrollToIndexAction()).onLast().performScrollToNode(hasText("Prepare the sprint demo"))
+        rule.shoot("tasks-due-done")
     }
 
     @Test fun stateTabsE_archivedFirstVisit() {
