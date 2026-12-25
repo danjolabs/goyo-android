@@ -295,6 +295,28 @@ class TodayBehaviourTest {
         rule.onNodeWithText("피부과 - DDD 피부과").assertExists()
     }
 
+    @Test fun pressingTodayAgainGoesBackToTodayAndTheCurrentTime() {
+        lateinit var state: TodayState
+        rule.setGoyo(store) {
+            state = rememberTodayState()
+            TodayScreen(state)
+        }
+        rule.onNodeWithContentDescription("Dec 4th (Fri)").performClick()
+        rule.runOnIdle {
+            // Zoomed in, the hours around now are further from the top than at the usual height.
+            state.zoomTo(100f, 0f, rule.density.density)
+            runBlocking { state.gridScroll.scrollTo(0) }
+        }
+        rule.onNodeWithContentDescription("Today").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("December 3rd").assertExists()
+        rule.runOnIdle {
+            val now = store.now()
+            val line = ((now.hour + now.minute / 60f) * state.hourDp + 10) * rule.density.density
+            assertEquals(line - state.gridScroll.viewportSize / 2f, state.gridScroll.value.toFloat(), 1f)
+        }
+    }
+
     @Test fun pinchingZoomsTheGridAndADoubleTapResetsIt() {
         lateinit var state: TodayState
         rule.setGoyo(store) {

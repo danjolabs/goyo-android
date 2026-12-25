@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.LocalGoyoStore
@@ -67,7 +68,7 @@ import kotlinx.coroutines.launch
  *
  * Tapping an appointment opens its group in Appointments. Tapping a task opens its tree in Tasks; in the carousel, tapping its circle completes it (or reopens a done one)
  * with an Undo toast, as in Tasks; tapping an inbox item opens its item page. Tapping the Today button in the
- * nav while on Today comes back to today. Back closes an open month first.
+ * nav while on Today comes back to today and scrolls to the current time. Back closes an open month first.
  */
 @Composable
 fun TodayScreen(state: TodayState = rememberTodayState()) {
@@ -75,6 +76,7 @@ fun TodayScreen(state: TodayState = rememberTodayState()) {
     val nav = LocalAppNavigator.current
     val toaster = LocalToaster.current
     val scope = rememberCoroutineScope()
+    val density = LocalDensity.current.density
     val now = store.now()
     val today = now.toLocalDate()
     val day = state.selected
@@ -85,7 +87,10 @@ fun TodayScreen(state: TodayState = rememberTodayState()) {
     BackHandler(enabled = state.monthOpen) { scope.launch { state.settle(open = false) } }
     val reselects = remember { nav.reselectCount }
     LaunchedEffect(nav.reselectCount) {
-        if (nav.reselectCount != reselects) state.pick(today)
+        if (nav.reselectCount != reselects) {
+            state.pick(today)
+            state.scrollTo(now.toLocalTime(), density)
+        }
     }
 
     val openTask = { id: Id -> nav.open(Destination.Tasks, OpenRequest.Task(id)) }
