@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.navigation.Destination
@@ -55,7 +55,7 @@ class ShellScreenshots {
     @Test fun inboxAdding() {
         val app = canvasStore()
         rule.setGoyo { GoyoApp(app, start = Destination.Inbox) }
-        rule.onNodeWithText("Add item").performClick()
+        rule.onNodeWithContentDescription("New").performClick()
         rule.shoot("shell-inbox-adding")
     }
 

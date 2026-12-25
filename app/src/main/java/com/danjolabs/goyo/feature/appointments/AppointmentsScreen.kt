@@ -38,7 +38,6 @@ import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.navigation.OpenRequest
-import com.danjolabs.goyo.ui.components.AddButton
 import com.danjolabs.goyo.ui.components.AddRow
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.DestinationScaffold
@@ -84,8 +83,8 @@ fun AppointmentsScreen() {
 /**
  * The list: the Tasks area bar without its sort button (it sets the app-wide area
  * filter, so an area shows only its categories), then each category (`.vcat`: area-colour dot, name, group
- * count, + to add a group) with its group rows (`.vrow`: Last | Next). "+ Add category" ends the list and sticks
- * above the nav on a long list ([AddRowList]). A category's + opens an inline "Add group" row at the end of
+ * count, + to add a group) with its group rows (`.vrow`: Last | Next). The + button opens a row for a
+ * new category at the end ([AddRowList]). A category's + opens an inline "Add group" row at the end of
  * its groups. A category's ⋮ holds its area, Rename and Delete; a deleted category's groups move to "No category",
  * which follows the categories while it has groups, whatever the area filter.
  *
@@ -110,7 +109,7 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
     }
     val loose = appts.groupsIn(null)
     val showLoose = loose.isNotEmpty() || (groupAdding.editing && groupTarget == NO_CATEGORY)
-    // Index of the "+ Add category" item: per section its header, groups and maybe the add-group row; then a gap.
+    // Index of the new category's row: per section its header, groups and maybe the add-group row; then a gap.
     val addIndex = (cats.map { it.id } + listOfNotNull(NO_CATEGORY.takeIf { showLoose })).sumOf { id ->
         1 + appts.groupsIn(
             id.takeUnless {
@@ -172,7 +171,7 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
             catAdding.editing -> ({ InlineAddKeyboardBar(catAdding) })
             else -> null
         },
-        fab = { NewItemFab(visible = !groupAdding.editing && !catAdding.editing) },
+        fab = { NewItemFab(visible = !groupAdding.editing && !catAdding.editing, onClick = catAdding::start) },
     ) {
         TaskFilterBar(
             areas = store.areas.items,
@@ -180,10 +179,11 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
             onArea = { store.areaFilter = it },
         )
         AddRowList(
-            "Add category",
+            "New category",
             catAdding,
             listState,
             Modifier.fillMaxWidth().weight(1f).finishAddOnTapOutside(groupAdding),
+            restingRow = false,
             bottomPadding = FabClearance,
             empty = if (cats.isEmpty() && !showLoose && !catAdding.editing) {
                 {
@@ -191,7 +191,7 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
                         if (filter == null) "No appointments yet" else "No appointments for this area",
                         R.drawable.empty_appointments,
                         barsAbove = TaskFilterBarHeight,
-                    ) { AddButton("Add category", catAdding) }
+                    )
                 }
             } else {
                 null

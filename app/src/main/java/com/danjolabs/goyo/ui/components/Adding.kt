@@ -329,12 +329,6 @@ fun TitleBodyEditor(
     }
 }
 
-/** Stands in for the [AddRow] of an empty list, under its message. */
-@Composable
-fun AddButton(label: String, state: InlineAddState) {
-    GoyoButton(label, state::start, Modifier.heightIn(min = GoyoDimens.targetMin), icon = GoyoIcons.Add)
-}
-
 /**
  * A list with a "+ Add …" row after its items ([AddRow] labelled [label], adding with [state]) that keeps that row
  * in reach, like CSS `position: sticky; bottom: 0`: while the row's place is below the visible part, it is
@@ -344,7 +338,7 @@ fun AddButton(label: String, state: InlineAddState) {
  * [showAddRow] false leaves it out (multi-select). [animateAddRow] slides the row with [LazyItemScope.animateItem] as
  * rows above it come and go.
  * [bottomPadding] lets the end of the list scroll clear of a floating button. [empty], given while the list has no
- * items, takes the place of the list and the add row; an [AddButton] in it starts adding.
+ * items, takes the place of the list and the add row.
  * [restingRow] false shows the row only while [state] edits, for a screen that starts adding from elsewhere; [label]
  * is then the field's placeholder.
  *

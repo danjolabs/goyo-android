@@ -97,7 +97,7 @@ class NavigationTest {
         rule.onNodeWithText("Settings").performClick()
         rule.onNodeWithText("Export JSON").assertExists()
         rule.onNodeWithContentDescription("Back").performClick()
-        rule.onNodeWithText("Add item").assertExists()
+        rule.onNodeWithContentDescription("New").assertExists()
     }
 
     @Test fun multiSelectDeleteHasOneUndo() {
@@ -119,6 +119,6 @@ class NavigationTest {
         rule.onNodeWithText("Gift ideas").performTouchInput { longClick() }
         rule.onNodeWithText("1 selected").assertExists()
         rule.onNodeWithContentDescription("Leave selection").performClick()
-        rule.onNodeWithText("Add memo").assertExists()
+        rule.onNodeWithContentDescription("New").assertExists()
     }
 }

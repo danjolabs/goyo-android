@@ -259,7 +259,7 @@ class TodayBehaviourTest {
         rule.waitForIdle()
         // Appointments is open on the group page.
         rule.onNodeWithText("안과 - BBB 안과").assertExists()
-        rule.onNodeWithText("Add category").assertDoesNotExist()
+        rule.onNodeWithContentDescription("New").assertDoesNotExist()
     }
 
     @Test fun anHourLongBlockShowsTheNoteUnderTheTitleAndTime() {

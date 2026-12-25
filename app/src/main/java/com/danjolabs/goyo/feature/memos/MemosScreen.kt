@@ -30,7 +30,6 @@ import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.navigation.OpenRequest
-import com.danjolabs.goyo.ui.components.AddButton
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.CompactRow
 import com.danjolabs.goyo.ui.components.DestinationScaffold
@@ -114,9 +113,9 @@ fun MemosScreen() {
 
 /**
  * The list: pinned memos first (pin icon before the title), then the rest. Each part keeps a
- * fixed order, oldest first like the inbox, so a new memo lands right above "+ Add memo"; long-press and drag a row
- * to move it within its part. The add row follows the last memo and sticks above the nav when the list is longer
- * than the screen ([AddRowList]). No headings and no search box: search is the top bar's icon.
+ * fixed order, oldest first like the inbox, so a new memo lands at the end; long-press and drag a row
+ * to move it within its part. + opens a row for a new one after the last ([AddRowList]). No headings and no
+ * search box: search is the top bar's icon.
  * Multi-select works as in Tasks: long-press a row and let go.
  * Swipe right to edit, left to delete, as in the inbox; not while selecting or dragging.
  */
@@ -170,21 +169,18 @@ internal fun MemoList(
         },
         keyboardBar = if (adding.editing) ({ InlineAddKeyboardBar(adding) }) else null,
         bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
-        fab = { NewItemFab(visible = !selecting && !adding.editing) },
+        fab = { NewItemFab(visible = !selecting && !adding.editing, onClick = adding::start) },
     ) {
         AddRowList(
-            "Add memo",
+            "New memo",
             adding,
             listState,
             Modifier.fillMaxWidth().weight(1f),
             showAddRow = !selecting,
+            restingRow = false,
             bottomPadding = FabClearance,
             empty = if (memos.isEmpty() && !adding.editing) {
-                (
-                    {
-                        EmptyListMessage("No memos yet", R.drawable.empty_memos) { AddButton("Add memo", adding) }
-                    }
-                    )
+                { EmptyListMessage("No memos yet", R.drawable.empty_memos) }
             } else {
                 null
             },
