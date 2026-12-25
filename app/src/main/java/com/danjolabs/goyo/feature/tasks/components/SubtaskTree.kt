@@ -145,7 +145,7 @@ internal fun TreeBody(
     val order = before.flatten()
 
     // The lifted card is placed in the subtasks' own coordinates, so they get a box of their own under [top].
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = GoyoDimens.pageEnd)) {
         top()
         Box(Modifier.fillMaxWidth()) {
             Column(

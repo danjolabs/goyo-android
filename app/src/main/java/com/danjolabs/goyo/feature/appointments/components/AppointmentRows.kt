@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -81,7 +80,7 @@ internal fun CategoryHeader(
             Modifier
                 .fillMaxWidth()
                 .then(gesture)
-                .padding(start = 16.dp, end = 2.dp, top = 6.dp)
+                .padding(start = GoyoDimens.gutter, end = 2.dp, top = 6.dp)
                 .height(38.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -182,7 +181,14 @@ internal fun GroupRow(
             .clickable(onClick = onClick)
             .then(gesture),
     ) {
-        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(
+                start = GoyoDimens.gutter,
+                end = GoyoDimens.gutter,
+                top = 10.dp,
+                bottom = 12.dp,
+            ),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     group.title,
@@ -257,23 +263,5 @@ private fun VisitColumn(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-    }
-}
-
-/** `.maddrow` as a plain button ("+ Add visit"): muted + and label, 48 tall. */
-@Composable
-internal fun AddButtonRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val c = Goyo.colors
-    Row(
-        modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = GoyoDimens.targetMin)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        GoyoIcon(GoyoIcons.Add, null, size = 16.dp, tint = c.mutedForeground)
-        Text(label, style = Goyo.type.label, color = c.mutedForeground)
     }
 }

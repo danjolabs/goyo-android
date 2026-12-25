@@ -14,12 +14,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.appointments.Appointment
 import com.danjolabs.goyo.data.appointments.AppointmentGroup
 import com.danjolabs.goyo.data.appointments.GroupView
-import com.danjolabs.goyo.feature.appointments.components.AddButtonRow
 import com.danjolabs.goyo.feature.appointments.components.CategoryLine
 import com.danjolabs.goyo.feature.appointments.components.EditGroupDialog
 import com.danjolabs.goyo.feature.appointments.components.QuickVisitFlow
@@ -28,6 +26,7 @@ import com.danjolabs.goyo.feature.appointments.components.SummaryView
 import com.danjolabs.goyo.feature.appointments.components.TimelineView
 import com.danjolabs.goyo.feature.appointments.components.VisitDialog
 import com.danjolabs.goyo.ui.Formats
+import com.danjolabs.goyo.ui.components.ActionRow
 import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.GoyoIconButton
 import com.danjolabs.goyo.ui.components.GoyoMenu
@@ -38,6 +37,7 @@ import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.PageScaffold
 import com.danjolabs.goyo.ui.components.jsonSaver
 import com.danjolabs.goyo.ui.icons.GoyoIcons
+import com.danjolabs.goyo.ui.theme.GoyoDimens
 import kotlinx.serialization.builtins.nullable
 
 /**
@@ -85,7 +85,6 @@ internal fun GroupScreen(
                 }
             })
         },
-        toastOffset = 16.dp,
     ) {
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
             CategoryLine(group, visits)
@@ -95,10 +94,10 @@ internal fun GroupScreen(
                 GroupView.Summary -> SummaryView(visits, today, onSlot, onVisit)
                 GroupView.Timeline -> TimelineView(visits, today, onSlot, onVisit)
             }
-            AddButtonRow("Add visit", {
+            ActionRow(GoyoIcons.Add, "Add visit", {
                 draft = Appointment(NEW_VISIT_ID, group.id, today, createdAt = store.moment())
             })
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(GoyoDimens.pageEnd))
         }
     }
 

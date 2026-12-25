@@ -200,7 +200,7 @@ fun CompactRow(
                 .combinedClickable(onLongClick = onLongClick, onClick = onClick)
                 .then(gesture)
                 .semantics { if (picked != null) this.selected = picked }
-                .padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 2.dp),
+                .padding(start = GoyoDimens.gutter, top = 10.dp, bottom = 10.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (picked != null) {

@@ -113,7 +113,6 @@ fun TaskScreen(taskId: Id, onBack: () -> Unit) {
             }
         },
         bottomBar = { if (add.editing) InlineAddKeyboardBar(add) },
-        toastOffset = 24.dp,
     ) {
         // A tap anywhere below the header, outside the subtask add row, finishes adding.
         Column(Modifier.weight(1f).fillMaxWidth().finishAddOnTapOutside(add)) {

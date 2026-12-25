@@ -203,7 +203,7 @@ internal fun FieldsCard(state: MemoEditorState) {
     val drag = state.drag
     val target = drag?.target
 
-    Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+    Box(Modifier.padding(horizontal = GoyoDimens.gutter).fillMaxWidth()) {
         Column(
             Modifier
                 .fillMaxWidth()

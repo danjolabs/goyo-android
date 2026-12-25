@@ -43,6 +43,7 @@ import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.components.SectionLabel
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
+import com.danjolabs.goyo.ui.theme.GoyoDimens
 import java.time.LocalDate
 
 /** What a tap on an empty slot asks for (`vslot`): a visit to come, or one that already happened. */
@@ -55,7 +56,7 @@ internal fun CategoryLine(group: AppointmentGroup, visits: GroupVisits) {
     val cat = store.appointments.category(group.categoryId)
     val gap = visits.usualGapDays?.let(AppointmentFormats::usualGap)
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 4.dp),
+        Modifier.fillMaxWidth().padding(start = GoyoDimens.gutter, end = GoyoDimens.gutter, top = 2.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -85,7 +86,7 @@ internal fun SummaryView(
     val shape = RoundedCornerShape(14.dp)
     Row(
         Modifier
-            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)
+            .padding(start = GoyoDimens.gutter, end = GoyoDimens.gutter, top = 4.dp, bottom = 8.dp)
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .clip(shape)
@@ -119,7 +120,7 @@ internal fun SummaryView(
     }
     if (visits.upcoming.isEmpty() && visits.past.isEmpty()) return
     SectionLabel("All visits")
-    Column(Modifier.padding(horizontal = 16.dp)) {
+    Column(Modifier.padding(horizontal = GoyoDimens.gutter)) {
         visits.upcoming.asReversed().forEach { a -> HistoryRow(a, upcoming = true, onClick = { onVisit(a) }) }
         visits.past.forEach { a -> HistoryRow(a, upcoming = false, onClick = { onVisit(a) }) }
     }

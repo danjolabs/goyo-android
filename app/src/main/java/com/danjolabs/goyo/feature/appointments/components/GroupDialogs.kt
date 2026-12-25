@@ -2,8 +2,6 @@ package com.danjolabs.goyo.feature.appointments.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -21,13 +19,13 @@ import com.danjolabs.goyo.data.appointments.AppointmentGroup
 import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.lib.TITLE_MAX_LENGTH
 import com.danjolabs.goyo.ui.components.ButtonVariant
+import com.danjolabs.goyo.ui.components.ChipFlow
 import com.danjolabs.goyo.ui.components.GoyoChip
 import com.danjolabs.goyo.ui.components.GoyoTextField
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
 /** Edit group (⋯): its title and its category, or none. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EditGroupDialog(group: AppointmentGroup, onSave: (String, Id?) -> Unit, onDismiss: () -> Unit) {
     val store = LocalGoyoStore.current
@@ -41,7 +39,7 @@ internal fun EditGroupDialog(group: AppointmentGroup, onSave: (String, Id?) -> U
                 GoyoTextField(title, {
                     title = it
                 }, Modifier.fillMaxWidth(), placeholder = "Title", maxLength = TITLE_MAX_LENGTH)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ChipFlow {
                     store.appointments.categories.forEach { cat ->
                         GoyoChip(cat.name, cat.id == categoryId, {
                             categoryId = cat.id

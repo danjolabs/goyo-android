@@ -4,11 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,6 +43,7 @@ import com.danjolabs.goyo.feature.search.logic.SearchStore
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.navigation.OpenRequest
+import com.danjolabs.goyo.ui.components.ActionRow
 import com.danjolabs.goyo.ui.components.CompactRow
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.SectionLabel
@@ -99,7 +98,7 @@ fun SearchScreen(from: Destination, onClose: () -> Unit, initialQuery: String = 
                     item(key = "none:$where") {
                         Text(
                             "No ${where.label.lowercase()} match",
-                            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            Modifier.padding(horizontal = GoyoDimens.gutter, vertical = 8.dp),
                             style = Goyo.type.label,
                             color = c.mutedForeground,
                         )
@@ -110,7 +109,14 @@ fun SearchScreen(from: Destination, onClose: () -> Unit, initialQuery: String = 
                 }
             }
             if (query.isNotBlank() && !everywhere && scope != null) {
-                item(key = "everywhere") { EverywhereRow(query.trim()) { everywhere = true } }
+                item(key = "everywhere") {
+                    ActionRow(
+                        GoyoIcons.Search,
+                        "Search everywhere for “${query.trim()}”",
+                        { everywhere = true },
+                        maxLines = 1,
+                    )
+                }
             }
             if (query.isNotBlank() && groups.isEmpty()) {
                 item(key = "nothing") {
@@ -178,22 +184,4 @@ private fun IconTarget(icon: androidx.compose.ui.graphics.vector.ImageVector, la
         ).clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { GoyoIcon(icon, label, tint = Goyo.colors.foreground) }
-}
-
-/** "Search everywhere for “ba”", in the add row's style (`.maddrow` with a search icon). */
-@Composable
-private fun EverywhereRow(query: String, onClick: () -> Unit) {
-    val c = Goyo.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = GoyoDimens.targetMin)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        GoyoIcon(GoyoIcons.Search, null, size = 16.dp, tint = c.mutedForeground)
-        Text("Search everywhere for “$query”", style = Goyo.type.label, color = c.mutedForeground, maxLines = 1)
-    }
 }
