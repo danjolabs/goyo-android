@@ -19,7 +19,7 @@ enum class TaskTab(val label: String) {
     Archived("Archived"),
     ;
 
-    /** Open and Due have an add row; Due's adds a task due today. */
+    /** Tasks are added on Open and on Due, where a new one is due today. */
     val adds: Boolean get() = this == Open || this == Due
 
     companion object {

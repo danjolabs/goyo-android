@@ -24,17 +24,16 @@ class TaskTabSwipeTest {
 
     @Test fun swipeMovesBetweenTabs() {
         rule.setGoyo(canvasStore()) { TasksScreen() }
-        rule.onNodeWithText("Add task").performTouchInput { swipeLeft() }
+        rule.onNodeWithText("Set up the new NAS").performTouchInput { swipeLeft() }
         rule.waitForIdle()
         rule.onNodeWithText("Due").assertIsSelected()
-        rule.onNodeWithText("Add task due today").assertIsDisplayed()
-        rule.onNodeWithText("Add task due today").performTouchInput { swipeLeft() }
+        rule.onNodeWithText("Quarterly report draft").performTouchInput { swipeLeft() }
         rule.waitForIdle()
         rule.onNodeWithText("Backlog").assertIsSelected()
         rule.onNodeWithText("Return the library books").performTouchInput { swipeRight() }
         rule.waitForIdle()
         rule.onNodeWithText("Due").assertIsSelected()
-        rule.onNodeWithText("Add task due today").performTouchInput { swipeRight() }
+        rule.onNodeWithText("Quarterly report draft").performTouchInput { swipeRight() }
         rule.waitForIdle()
         rule.onNodeWithText("Open").assertIsSelected()
     }

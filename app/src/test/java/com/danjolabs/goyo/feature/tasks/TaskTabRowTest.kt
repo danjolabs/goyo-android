@@ -49,7 +49,7 @@ class TaskTabRowTest {
         rule.waitForIdle()
         rule.onNodeWithText("Backlog").assertIsSelected()
         rule.onNodeWithText("3 days late").assertIsDisplayed()
-        rule.onNodeWithText("Add task", substring = true).assertDoesNotExist()
+        rule.onNodeWithContentDescription("New task", substring = true).assertDoesNotExist()
     }
 
     @Test fun swipingPastBacklogReachesArchived() {

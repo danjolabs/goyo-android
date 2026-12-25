@@ -51,16 +51,15 @@ import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.navigation.OpenRequest
-import com.danjolabs.goyo.ui.components.AddButton
 import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.DestinationScaffold
 import com.danjolabs.goyo.ui.components.EmptyListMessage
 import com.danjolabs.goyo.ui.components.FabClearance
+import com.danjolabs.goyo.ui.components.GoyoFab
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
 import com.danjolabs.goyo.ui.components.InlineAddState
 import com.danjolabs.goyo.ui.components.ListDrag
 import com.danjolabs.goyo.ui.components.LocalToaster
-import com.danjolabs.goyo.ui.components.NewItemFab
 import com.danjolabs.goyo.ui.components.PageHeader
 import com.danjolabs.goyo.ui.components.SectionLabel
 import com.danjolabs.goyo.ui.components.Selection
@@ -183,7 +182,17 @@ private fun TaskListScreen(
         },
         keyboardBar = if (add.editing) ({ InlineAddKeyboardBar(add) }) else null,
         bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
-        fab = { NewItemFab(visible = !selecting && !add.editing) },
+        fab = {
+            GoyoFab(
+                GoyoIcons.Add,
+                newTaskLabel(tab),
+                visible = tab.adds && !selecting && !add.editing,
+                onClick = {
+                    listStates[tab.ordinal].stayInPlace()
+                    add.start()
+                },
+            )
+        },
     ) {
         TaskFilterBar(
             areas = store.areas.items,
@@ -226,8 +235,8 @@ private fun TaskListScreen(
 private fun LazyListState.stayInPlace() = requestScrollToItem(firstVisibleItemIndex, firstVisibleItemScrollOffset)
 
 /**
- * One state tab's list: the not-done rows by group, the add row (Open and Due; Due's adds a task due today), then the
- * Done section.
+ * One state tab's list: the not-done rows by group, the row for a new task while one is typed (Open and Due), then
+ * the Done section.
  */
 @Composable
 private fun TaskTabPage(
@@ -253,8 +262,6 @@ private fun TaskTabPage(
             g.tasks.map { it.id to TaskLists.dragKey(it, tab, sort) }
         }.toMap(),
     )
-
-    val addLabel = if (tab == TaskTab.Due) "Add task due today" else "Add task"
 
     fun LazyListScope.rows(shown: List<TaskGroup>) {
         shown.forEach { group ->
@@ -319,12 +326,13 @@ private fun TaskTabPage(
     }
 
     AddRowList(
-        addLabel,
+        newTaskLabel(tab),
         add,
         listState,
         Modifier.fillMaxSize(),
         showAddRow = tab.adds && !selecting,
         animateAddRow = true,
+        restingRow = false,
         bottomPadding = FabClearance,
         itemsAfterAddRow = doneGroups.sumOf { it.tasks.size + 1 },
         afterAddRow = { rows(doneGroups) },
@@ -334,7 +342,6 @@ private fun TaskTabPage(
                     "No tasks in ${tab.label}",
                     R.drawable.empty_tasks,
                     barsAbove = TaskFilterBarHeight + TaskTabRowHeight,
-                    action = if (tab.adds) ({ AddButton(addLabel, add) }) else null,
                 )
             }
         } else {
@@ -344,6 +351,8 @@ private fun TaskTabPage(
         rows(notDoneGroups)
     }
 }
+
+private fun newTaskLabel(tab: TaskTab) = if (tab == TaskTab.Due) "New task due today" else "New task"
 
 /** One row of a state tab, with its tab's meta, end and check action. */
 @Composable

@@ -49,6 +49,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -344,6 +345,8 @@ fun AddButton(label: String, state: InlineAddState) {
  * rows above it come and go.
  * [bottomPadding] lets the end of the list scroll clear of a floating button. [empty], given while the list has no
  * items, takes the place of the list and the add row; an [AddButton] in it starts adding.
+ * [restingRow] false shows the row only while [state] edits, for a screen that starts adding from elsewhere; [label]
+ * is then the field's placeholder.
  *
  * While [state] edits, the row stays where editing started, so its text field (and the keyboard) isn't torn down
  * when the list moves under it.
@@ -356,29 +359,41 @@ fun AddRowList(
     modifier: Modifier = Modifier,
     showAddRow: Boolean = true,
     animateAddRow: Boolean = false,
+    restingRow: Boolean = true,
     bottomPadding: Dp = 0.dp,
     itemsAfterAddRow: Int = 0,
     afterAddRow: LazyListScope.() -> Unit = {},
     empty: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    val withAddRow = showAddRow && empty == null
+    val withAddRow = showAddRow && empty == null && (restingRow || state.editing)
+    val placeholder = if (restingRow) "" else label
+    val rowHeight = with(LocalDensity.current) { GoyoDimens.targetMin.roundToPx() }
     val itemsAfter by rememberUpdatedState(itemsAfterAddRow)
-    val below by remember(listState) {
+    val outOfReach by remember(listState, restingRow, rowHeight) {
         derivedStateOf {
             val info = listState.layoutInfo
             val visible = info.visibleItemsInfo
             val item = visible.firstOrNull { it.key == ADD_ROW_KEY }
             if (item != null) {
                 item.offset + item.size > info.viewportEndOffset
-            } else {
+            } else if (restingRow) {
                 val addRowIndex = info.totalItemsCount - 1 - itemsAfter
                 visible.isNotEmpty() && visible.last().index < addRowIndex
+            } else {
+                // The row isn't in the list yet: is there room for it where it will come?
+                val addRowIndex = info.totalItemsCount - itemsAfter
+                val before = visible.firstOrNull { it.index == addRowIndex - 1 }
+                when {
+                    before != null -> before.offset + before.size + rowHeight > info.viewportEndOffset
+                    addRowIndex == 0 -> listState.firstVisibleItemIndex > 0
+                    else -> visible.isNotEmpty()
+                }
             }
         }
     }
-    val atEditStart = remember(state.editing) { below }
-    val pinned = withAddRow && if (state.editing) atEditStart else below
+    val atEditStart = remember(state.editing) { outOfReach }
+    val pinned = withAddRow && if (state.editing) atEditStart else outOfReach
     Box(modifier.finishAddOnTapOutside(state)) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = bottomPadding)) {
             content()
@@ -386,7 +401,11 @@ fun AddRowList(
                 item(key = ADD_ROW_KEY, contentType = "add") {
                     // While pinned the row is drawn at the list's bottom edge, so the item keeps only its space.
                     val m = if (animateAddRow) Modifier.animateItem() else Modifier
-                    if (pinned) Spacer(m.fillMaxWidth().height(GoyoDimens.targetMin)) else AddRow(label, state, m)
+                    if (pinned) {
+                        Spacer(m.fillMaxWidth().height(GoyoDimens.targetMin))
+                    } else {
+                        AddRow(label, state, m, placeholder)
+                    }
                 }
             }
             afterAddRow()
@@ -395,7 +414,7 @@ fun AddRowList(
         if (pinned) {
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Goyo.colors.background)) {
                 Hairline()
-                AddRow(label, state)
+                AddRow(label, state, placeholder = placeholder)
             }
         }
     }

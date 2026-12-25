@@ -106,7 +106,7 @@ class NavigationTest {
         rule.onNodeWithText("1 selected").assertExists()
         rule.onNodeWithText("Plan Minji's birthday").performClick()
         rule.onNodeWithText("2 selected").assertExists()
-        rule.onNodeWithText("Add task").assertDoesNotExist()
+        rule.onNodeWithContentDescription("New task").assertDoesNotExist()
         rule.onNodeWithText("Delete").performClick()
         rule.onNodeWithText("Deleted 2 tasks and 10 subtasks").assertExists()
         assertNull(store.tasks.get(sampleId(102)))

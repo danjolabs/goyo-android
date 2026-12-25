@@ -26,7 +26,7 @@ class TaskStore(internal val store: GoyoStore) {
     fun addFromText(title: String, note: String = ""): Task = add(title, note, deadline = null)
 
     /**
-     * A new task with [deadline] (Due's "Add task due today" passes today) in [areaId] (the area the list is
+     * A new task with [deadline] (adding on Due passes today) in [areaId] (the area the list is
      * filtered to), or the default area when that is null or no longer exists.
      */
     fun add(title: String, note: String = "", deadline: LocalDate?, areaId: Id? = null): Task = Task(
