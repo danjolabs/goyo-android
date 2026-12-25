@@ -1,0 +1,1639 @@
+{
+    "version": 12,
+    "settings": {
+        "defaultAreaId": "00000000-0000-7000-8000-000000000001"
+    },
+    "areas": [
+        {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "name": "Personal",
+            "color": "#2563eb",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "position": "1",
+            "deletedAt": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000002",
+            "name": "Work",
+            "color": "#737373",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "position": "2",
+            "deletedAt": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000003",
+            "name": "Family",
+            "color": "#92400e",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "position": "3",
+            "deletedAt": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000004",
+            "name": "Health",
+            "color": "#16a34a",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "position": "4",
+            "deletedAt": null
+        }
+    ],
+    "tasks": [
+        {
+            "id": "00000000-0000-7000-8000-000000000065",
+            "title": "Fix the bike's back brake",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000001",
+            "deadline": null,
+            "dueTime": null,
+            "deadlineZone": null,
+            "completedAt": null,
+            "archivedAt": null,
+            "createdAt": "2026-11-21T10:00+09:00[Asia/Seoul]",
+            "position": "1",
+            "subtaskById": {},
+            "layout": [],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000067",
+            "title": "Plan Minji's birthday",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000003",
+            "deadline": null,
+            "dueTime": null,
+            "deadlineZone": null,
+            "completedAt": null,
+            "archivedAt": null,
+            "createdAt": "2026-11-27T10:00+09:00[Asia/Seoul]",
+            "position": "3",
+            "subtaskById": {
+                "00000000-0000-7000-8000-00000000138e": {
+                    "id": "00000000-0000-7000-8000-00000000138e",
+                    "title": "Pick a date",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-00000000138f": {
+                    "id": "00000000-0000-7000-8000-00000000138f",
+                    "title": "Book the restaurant",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-000000001390": {
+                    "id": "00000000-0000-7000-8000-000000001390",
+                    "title": "Order the cake",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-000000001391": {
+                    "id": "00000000-0000-7000-8000-000000001391",
+                    "title": "Invite friends",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                }
+            },
+            "layout": [
+                [
+                    "00000000-0000-7000-8000-00000000138e"
+                ],
+                [
+                    "00000000-0000-7000-8000-00000000138f"
+                ],
+                [
+                    "00000000-0000-7000-8000-000000001390"
+                ],
+                [
+                    "00000000-0000-7000-8000-000000001391"
+                ]
+            ],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000068",
+            "title": "Clean up the shared drive",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000002",
+            "deadline": null,
+            "dueTime": null,
+            "deadlineZone": null,
+            "completedAt": null,
+            "archivedAt": null,
+            "createdAt": "2026-11-13T10:00+09:00[Asia/Seoul]",
+            "position": "4",
+            "subtaskById": {
+                "00000000-0000-7000-8000-000000001392": {
+                    "id": "00000000-0000-7000-8000-000000001392",
+                    "title": "Archive 2024 projects",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-000000001393": {
+                    "id": "00000000-0000-7000-8000-000000001393",
+                    "title": "Delete duplicates",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-000000001394": {
+                    "id": "00000000-0000-7000-8000-000000001394",
+                    "title": "Fix folder names",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                }
+            },
+            "layout": [
+                [
+                    "00000000-0000-7000-8000-000000001392"
+                ],
+                [
+                    "00000000-0000-7000-8000-000000001393"
+                ],
+                [
+                    "00000000-0000-7000-8000-000000001394"
+                ]
+            ],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000069",
+            "title": "Reorganise the photo library",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000001",
+            "deadline": null,
+            "dueTime": null,
+            "deadlineZone": null,
+            "completedAt": null,
+            "archivedAt": null,
+            "createdAt": "2026-12-01T10:00+09:00[Asia/Seoul]",
+            "position": "5",
+            "subtaskById": {},
+            "layout": [],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-00000000006f",
+            "title": "Return the library books",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000001",
+            "deadline": "2026-11-30",
+            "dueTime": null,
+            "deadlineZone": "Asia/Seoul",
+            "completedAt": null,
+            "archivedAt": null,
+            "createdAt": "2026-11-12T10:00+09:00[Asia/Seoul]",
+            "position": "6",
+            "subtaskById": {},
+            "layout": [],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000070",
+            "title": "Submit the expense report",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000002",
+            "deadline": "2026-12-02",
+            "dueTime": null,
+            "deadlineZone": "Asia/Seoul",
+            "completedAt": null,
+            "archivedAt": null,
+            "createdAt": "2026-11-25T10:00+09:00[Asia/Seoul]",
+            "position": "7",
+            "subtaskById": {
+                "00000000-0000-7000-8000-000000001395": {
+                    "id": "00000000-0000-7000-8000-000000001395",
+                    "title": "Collect the receipts",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-000000001396": {
+                    "id": "00000000-0000-7000-8000-000000001396",
+                    "title": "Fill in the form",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                }
+            },
+            "layout": [
+                [
+                    "00000000-0000-7000-8000-000000001395"
+                ],
+                [
+                    "00000000-0000-7000-8000-000000001396"
+                ]
+            ],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000071",
+            "title": "Send invoice to Acme",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000002",
+            "deadline": "2026-12-03",
+            "dueTime": "17:00",
+            "deadlineZone": "Asia/Seoul",
+            "completedAt": null,
+            "archivedAt": null,
+            "createdAt": "2026-11-29T10:00+09:00[Asia/Seoul]",
+            "position": "8",
+            "subtaskById": {},
+            "layout": [],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000072",
+            "title": "Quarterly report draft",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000002",
+            "deadline": "2026-12-03",
+            "dueTime": null,
+            "deadlineZone": "Asia/Seoul",
+            "completedAt": null,
+            "archivedAt": null,
+            "createdAt": "2026-11-18T10:00+09:00[Asia/Seoul]",
+            "position": "9",
+            "subtaskById": {
+                "00000000-0000-7000-8000-000000001397": {
+                    "id": "00000000-0000-7000-8000-000000001397",
+                    "title": "Pull the numbers",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-000000001398": {
+                    "id": "00000000-0000-7000-8000-000000001398",
+                    "title": "Write the summary",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-000000001399": {
+                    "id": "00000000-0000-7000-8000-000000001399",
+                    "title": "Make the charts",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-00000000139a": {
+                    "id": "00000000-0000-7000-8000-00000000139a",
+                    "title": "Send for review",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                }
+            },
+            "layout": [
+                [
+                    "00000000-0000-7000-8000-000000001397"
+                ],
+                [
+                    "00000000-0000-7000-8000-000000001398"
+                ],
+                [
+                    "00000000-0000-7000-8000-000000001399"
+                ],
+                [
+                    "00000000-0000-7000-8000-00000000139a"
+                ]
+            ],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000073",
+            "title": "Book the car service",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000001",
+            "deadline": "2026-12-04",
+            "dueTime": null,
+            "deadlineZone": "Asia/Seoul",
+            "completedAt": null,
+            "archivedAt": null,
+            "createdAt": "2026-11-03T10:00+09:00[Asia/Seoul]",
+            "position": "A",
+            "subtaskById": {},
+            "layout": [],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000074",
+            "title": "Renew passport",
+            "note": "The old one runs out in March.\nBring the old one along to the visit.",
+            "areaId": "00000000-0000-7000-8000-000000000001",
+            "deadline": "2026-12-11",
+            "dueTime": null,
+            "deadlineZone": "Asia/Seoul",
+            "completedAt": null,
+            "archivedAt": null,
+            "createdAt": "2026-11-23T10:00+09:00[Asia/Seoul]",
+            "position": "B",
+            "subtaskById": {
+                "00000000-0000-7000-8000-00000000139b": {
+                    "id": "00000000-0000-7000-8000-00000000139b",
+                    "title": "Take a passport photo",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-00000000139c": {
+                    "id": "00000000-0000-7000-8000-00000000139c",
+                    "title": "Fill in the online form",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-00000000139d": {
+                    "id": "00000000-0000-7000-8000-00000000139d",
+                    "title": "Pay the fee",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": 10,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-00000000139e": {
+                    "id": "00000000-0000-7000-8000-00000000139e",
+                    "title": "Book a visit at the district office",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": 15,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-00000000139f": {
+                    "id": "00000000-0000-7000-8000-00000000139f",
+                    "title": "Pick up the passport",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": 30,
+                    "deletedAt": null,
+                    "conflictOf": null
+                }
+            },
+            "layout": [
+                [
+                    "00000000-0000-7000-8000-00000000139b"
+                ],
+                [
+                    "00000000-0000-7000-8000-00000000139c"
+                ],
+                [
+                    "00000000-0000-7000-8000-00000000139d",
+                    "00000000-0000-7000-8000-00000000139e",
+                    "00000000-0000-7000-8000-00000000139f"
+                ]
+            ],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000075",
+            "title": "Write the onboarding guide",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000002",
+            "deadline": "2026-12-18",
+            "dueTime": null,
+            "deadlineZone": "Asia/Seoul",
+            "completedAt": null,
+            "archivedAt": null,
+            "createdAt": "2026-11-19T10:00+09:00[Asia/Seoul]",
+            "position": "C",
+            "subtaskById": {
+                "00000000-0000-7000-8000-0000000013a0": {
+                    "id": "00000000-0000-7000-8000-0000000013a0",
+                    "title": "Collect questions from new hires",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013a1": {
+                    "id": "00000000-0000-7000-8000-0000000013a1",
+                    "title": "Outline the sections",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013a2": {
+                    "id": "00000000-0000-7000-8000-0000000013a2",
+                    "title": "Draft the setup chapter",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013a3": {
+                    "id": "00000000-0000-7000-8000-0000000013a3",
+                    "title": "Draft the tools chapter",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013a4": {
+                    "id": "00000000-0000-7000-8000-0000000013a4",
+                    "title": "Review with Jisoo",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013a5": {
+                    "id": "00000000-0000-7000-8000-0000000013a5",
+                    "title": "Take screenshots",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013a6": {
+                    "id": "00000000-0000-7000-8000-0000000013a6",
+                    "title": "Publish to the wiki",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                }
+            },
+            "layout": [
+                [
+                    "00000000-0000-7000-8000-0000000013a0"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013a1"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013a2",
+                    "00000000-0000-7000-8000-0000000013a3",
+                    "00000000-0000-7000-8000-0000000013a4"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013a5"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013a6"
+                ]
+            ],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000076",
+            "title": "Call the bank",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000001",
+            "deadline": "2026-12-04",
+            "dueTime": "11:00",
+            "deadlineZone": "Asia/Seoul",
+            "completedAt": null,
+            "archivedAt": null,
+            "createdAt": "2026-11-28T10:00+09:00[Asia/Seoul]",
+            "position": "D",
+            "subtaskById": {},
+            "layout": [],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000077",
+            "title": "Pick up dry cleaning",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000003",
+            "deadline": "2026-12-04",
+            "dueTime": null,
+            "deadlineZone": "Asia/Seoul",
+            "completedAt": null,
+            "archivedAt": null,
+            "createdAt": "2026-12-01T10:00+09:00[Asia/Seoul]",
+            "position": "E",
+            "subtaskById": {},
+            "layout": [],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000079",
+            "title": "Buy bus card",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000001",
+            "deadline": "2026-12-03",
+            "dueTime": null,
+            "deadlineZone": "Asia/Seoul",
+            "completedAt": "2026-12-03T10:42+09:00[Asia/Seoul]",
+            "archivedAt": null,
+            "createdAt": "2026-11-30T10:00+09:00[Asia/Seoul]",
+            "position": "F",
+            "subtaskById": {},
+            "layout": [],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-00000000007a",
+            "title": "Pay the electricity bill",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000001",
+            "deadline": "2026-12-02",
+            "dueTime": null,
+            "deadlineZone": "Asia/Seoul",
+            "completedAt": "2026-12-02T21:05+09:00[Asia/Seoul]",
+            "archivedAt": null,
+            "createdAt": "2026-11-26T10:00+09:00[Asia/Seoul]",
+            "position": "G",
+            "subtaskById": {},
+            "layout": [],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-00000000007b",
+            "title": "Prepare the sprint demo",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000002",
+            "deadline": "2026-12-02",
+            "dueTime": null,
+            "deadlineZone": "Asia/Seoul",
+            "completedAt": "2026-12-02T16:30+09:00[Asia/Seoul]",
+            "archivedAt": null,
+            "createdAt": "2026-11-24T10:00+09:00[Asia/Seoul]",
+            "position": "H",
+            "subtaskById": {
+                "00000000-0000-7000-8000-0000000013a7": {
+                    "id": "00000000-0000-7000-8000-0000000013a7",
+                    "title": "Pick the stories",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013a8": {
+                    "id": "00000000-0000-7000-8000-0000000013a8",
+                    "title": "Record the clips",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013a9": {
+                    "id": "00000000-0000-7000-8000-0000000013a9",
+                    "title": "Write the script",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013aa": {
+                    "id": "00000000-0000-7000-8000-0000000013aa",
+                    "title": "Dry run",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                }
+            },
+            "layout": [
+                [
+                    "00000000-0000-7000-8000-0000000013a7"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013a8"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013a9"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013aa"
+                ]
+            ],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-00000000007c",
+            "title": "Send the wedding RSVP",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000003",
+            "deadline": null,
+            "dueTime": null,
+            "deadlineZone": null,
+            "completedAt": "2026-11-30T09:12+09:00[Asia/Seoul]",
+            "archivedAt": null,
+            "createdAt": "2026-11-08T10:00+09:00[Asia/Seoul]",
+            "position": "I",
+            "subtaskById": {},
+            "layout": [],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000083",
+            "title": "Kitchen renovation quotes",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000003",
+            "deadline": "2026-11-28",
+            "dueTime": null,
+            "deadlineZone": "Asia/Seoul",
+            "completedAt": null,
+            "archivedAt": "2026-11-21T20:00+09:00[Asia/Seoul]",
+            "createdAt": "2026-10-24T10:00+09:00[Asia/Seoul]",
+            "position": "J",
+            "subtaskById": {
+                "00000000-0000-7000-8000-0000000013ab": {
+                    "id": "00000000-0000-7000-8000-0000000013ab",
+                    "title": "List what to change",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013ac": {
+                    "id": "00000000-0000-7000-8000-0000000013ac",
+                    "title": "Ask three companies",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013ad": {
+                    "id": "00000000-0000-7000-8000-0000000013ad",
+                    "title": "Compare the quotes",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013ae": {
+                    "id": "00000000-0000-7000-8000-0000000013ae",
+                    "title": "Check the budget",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013af": {
+                    "id": "00000000-0000-7000-8000-0000000013af",
+                    "title": "Decide",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                }
+            },
+            "layout": [
+                [
+                    "00000000-0000-7000-8000-0000000013ab"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013ac"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013ad"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013ae"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013af"
+                ]
+            ],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000084",
+            "title": "Redesign the portfolio site",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000002",
+            "deadline": null,
+            "dueTime": null,
+            "deadlineZone": null,
+            "completedAt": null,
+            "archivedAt": "2026-11-03T18:00+09:00[Asia/Seoul]",
+            "createdAt": "2026-10-04T10:00+09:00[Asia/Seoul]",
+            "position": "K",
+            "subtaskById": {
+                "00000000-0000-7000-8000-0000000013b0": {
+                    "id": "00000000-0000-7000-8000-0000000013b0",
+                    "title": "Collect references",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013b1": {
+                    "id": "00000000-0000-7000-8000-0000000013b1",
+                    "title": "Pick a template",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013b2": {
+                    "id": "00000000-0000-7000-8000-0000000013b2",
+                    "title": "Write the about page",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013b3": {
+                    "id": "00000000-0000-7000-8000-0000000013b3",
+                    "title": "Update the case studies",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013b4": {
+                    "id": "00000000-0000-7000-8000-0000000013b4",
+                    "title": "Take new photos",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013b5": {
+                    "id": "00000000-0000-7000-8000-0000000013b5",
+                    "title": "Set up the domain",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013b6": {
+                    "id": "00000000-0000-7000-8000-0000000013b6",
+                    "title": "Launch",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                }
+            },
+            "layout": [
+                [
+                    "00000000-0000-7000-8000-0000000013b0"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013b1"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013b2"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013b3"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013b4"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013b5"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013b6"
+                ]
+            ],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000085",
+            "title": "Learn Japanese",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000001",
+            "deadline": null,
+            "dueTime": null,
+            "deadlineZone": null,
+            "completedAt": null,
+            "archivedAt": "2026-10-12T09:00+09:00[Asia/Seoul]",
+            "createdAt": "2026-08-05T10:00+09:00[Asia/Seoul]",
+            "position": "L",
+            "subtaskById": {
+                "00000000-0000-7000-8000-0000000013b7": {
+                    "id": "00000000-0000-7000-8000-0000000013b7",
+                    "title": "Lesson 1",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013b8": {
+                    "id": "00000000-0000-7000-8000-0000000013b8",
+                    "title": "Lesson 2",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013b9": {
+                    "id": "00000000-0000-7000-8000-0000000013b9",
+                    "title": "Lesson 3",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013ba": {
+                    "id": "00000000-0000-7000-8000-0000000013ba",
+                    "title": "Lesson 4",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013bb": {
+                    "id": "00000000-0000-7000-8000-0000000013bb",
+                    "title": "Lesson 5",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013bc": {
+                    "id": "00000000-0000-7000-8000-0000000013bc",
+                    "title": "Lesson 6",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013bd": {
+                    "id": "00000000-0000-7000-8000-0000000013bd",
+                    "title": "Lesson 7",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013be": {
+                    "id": "00000000-0000-7000-8000-0000000013be",
+                    "title": "Lesson 8",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013bf": {
+                    "id": "00000000-0000-7000-8000-0000000013bf",
+                    "title": "Lesson 9",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013c0": {
+                    "id": "00000000-0000-7000-8000-0000000013c0",
+                    "title": "Lesson 10",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013c1": {
+                    "id": "00000000-0000-7000-8000-0000000013c1",
+                    "title": "Lesson 11",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013c2": {
+                    "id": "00000000-0000-7000-8000-0000000013c2",
+                    "title": "Lesson 12",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013c3": {
+                    "id": "00000000-0000-7000-8000-0000000013c3",
+                    "title": "Lesson 13",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013c4": {
+                    "id": "00000000-0000-7000-8000-0000000013c4",
+                    "title": "Lesson 14",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013c5": {
+                    "id": "00000000-0000-7000-8000-0000000013c5",
+                    "title": "Lesson 15",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013c6": {
+                    "id": "00000000-0000-7000-8000-0000000013c6",
+                    "title": "Lesson 16",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013c7": {
+                    "id": "00000000-0000-7000-8000-0000000013c7",
+                    "title": "Lesson 17",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013c8": {
+                    "id": "00000000-0000-7000-8000-0000000013c8",
+                    "title": "Lesson 18",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013c9": {
+                    "id": "00000000-0000-7000-8000-0000000013c9",
+                    "title": "Lesson 19",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-0000000013ca": {
+                    "id": "00000000-0000-7000-8000-0000000013ca",
+                    "title": "Lesson 20",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": null,
+                    "conflictOf": null
+                }
+            },
+            "layout": [
+                [
+                    "00000000-0000-7000-8000-0000000013b7"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013b8"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013b9"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013ba"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013bb"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013bc"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013bd"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013be"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013bf"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013c0"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013c1"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013c2"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013c3"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013c4"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013c5"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013c6"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013c7"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013c8"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013c9"
+                ],
+                [
+                    "00000000-0000-7000-8000-0000000013ca"
+                ]
+            ],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "01a2396a-5680-76d5-b966-17da64c4b339",
+            "title": "Timed",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000001",
+            "deadline": "2026-12-04",
+            "dueTime": "09:30",
+            "deadlineZone": "Asia/Seoul",
+            "completedAt": null,
+            "archivedAt": null,
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "position": "M",
+            "subtaskById": {},
+            "layout": [],
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000066",
+            "title": "Set up the new NAS",
+            "note": "",
+            "areaId": "00000000-0000-7000-8000-000000000001",
+            "deadline": null,
+            "dueTime": null,
+            "deadlineZone": null,
+            "completedAt": null,
+            "archivedAt": null,
+            "createdAt": "2026-11-24T10:00+09:00[Asia/Seoul]",
+            "position": "2",
+            "subtaskById": {
+                "00000000-0000-7000-8000-000000001388": {
+                    "id": "00000000-0000-7000-8000-000000001388",
+                    "title": "Unbox and mount the drives",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "durationMinutes": null,
+                    "deletedAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-000000001389": {
+                    "id": "00000000-0000-7000-8000-000000001389",
+                    "title": "Install the OS",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-00000000138a": {
+                    "id": "00000000-0000-7000-8000-00000000138a",
+                    "title": "Create the shares",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-00000000138b": {
+                    "id": "00000000-0000-7000-8000-00000000138b",
+                    "title": "Move the photo backup",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-00000000138c": {
+                    "id": "00000000-0000-7000-8000-00000000138c",
+                    "title": "Set up remote access",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "conflictOf": null
+                },
+                "00000000-0000-7000-8000-00000000138d": {
+                    "id": "00000000-0000-7000-8000-00000000138d",
+                    "title": "Schedule a nightly check",
+                    "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "doneAt": null,
+                    "durationMinutes": null,
+                    "deletedAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+                    "conflictOf": null
+                }
+            },
+            "layout": [
+                [
+                    "00000000-0000-7000-8000-000000001388"
+                ],
+                [
+                    "00000000-0000-7000-8000-000000001389"
+                ],
+                [
+                    "00000000-0000-7000-8000-00000000138a"
+                ],
+                [
+                    "00000000-0000-7000-8000-00000000138b"
+                ],
+                [
+                    "00000000-0000-7000-8000-00000000138c"
+                ],
+                [
+                    "00000000-0000-7000-8000-00000000138d"
+                ]
+            ],
+            "deletedAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "conflictOf": null
+        }
+    ],
+    "memos": [
+        {
+            "id": "00000000-0000-7000-8000-0000000000c9",
+            "title": "Bank account",
+            "fields": [
+                {
+                    "type": "pair",
+                    "label": "Bank",
+                    "value": "Shinhan"
+                },
+                {
+                    "type": "pair",
+                    "label": "Account",
+                    "value": "110-123-456789"
+                },
+                {
+                    "type": "pair",
+                    "label": "Holder",
+                    "value": "Heo J."
+                }
+            ],
+            "description": [
+                {
+                    "type": "text",
+                    "text": "Before transfers"
+                },
+                {
+                    "type": "check",
+                    "text": "Check the daily limit",
+                    "done": true,
+                    "depth": 0
+                },
+                {
+                    "type": "check",
+                    "text": "OTP card in the drawer",
+                    "done": false,
+                    "depth": 0
+                }
+            ],
+            "pinned": true,
+            "position": "1",
+            "lastUsedAt": "2026-12-01T10:00+09:00[Asia/Seoul]",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "conflictOf": null,
+            "labelIds": []
+        },
+        {
+            "id": "00000000-0000-7000-8000-0000000000ca",
+            "title": "Home address",
+            "fields": [],
+            "description": [
+                {
+                    "type": "text",
+                    "text": "12-3 Yeonnam-ro, Mapo-gu"
+                },
+                {
+                    "type": "text",
+                    "text": "Seoul 03991"
+                }
+            ],
+            "pinned": true,
+            "position": "2",
+            "lastUsedAt": "2026-11-24T10:00+09:00[Asia/Seoul]",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "conflictOf": null,
+            "labelIds": []
+        },
+        {
+            "id": "00000000-0000-7000-8000-0000000000cb",
+            "title": "Wi-Fi passwords",
+            "fields": [
+                {
+                    "type": "pair",
+                    "label": "Home",
+                    "value": "goyo-home / ••••••"
+                },
+                {
+                    "type": "pair",
+                    "label": "Studio",
+                    "value": "studio-5G / ••••••"
+                },
+                {
+                    "type": "pair",
+                    "label": "Parents",
+                    "value": "parents-2G / ••••••"
+                }
+            ],
+            "description": [],
+            "pinned": false,
+            "position": "3",
+            "lastUsedAt": "2026-12-02T10:00+09:00[Asia/Seoul]",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "conflictOf": null,
+            "labelIds": []
+        },
+        {
+            "id": "00000000-0000-7000-8000-0000000000cc",
+            "title": "Packing list",
+            "fields": [],
+            "description": [
+                {
+                    "type": "check",
+                    "text": "Charger",
+                    "done": false,
+                    "depth": 0
+                },
+                {
+                    "type": "check",
+                    "text": "Passport",
+                    "done": false,
+                    "depth": 0
+                },
+                {
+                    "type": "check",
+                    "text": "Adapter (type C)",
+                    "done": false,
+                    "depth": 0
+                },
+                {
+                    "type": "check",
+                    "text": "Sunscreen",
+                    "done": false,
+                    "depth": 0
+                }
+            ],
+            "pinned": false,
+            "position": "4",
+            "lastUsedAt": "2026-11-30T10:00+09:00[Asia/Seoul]",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "conflictOf": null,
+            "labelIds": []
+        },
+        {
+            "id": "00000000-0000-7000-8000-0000000000cd",
+            "title": "Gift ideas",
+            "fields": [
+                {
+                    "type": "pair",
+                    "label": "Minji",
+                    "value": "tea set"
+                },
+                {
+                    "type": "pair",
+                    "label": "Dad",
+                    "value": "hiking socks"
+                }
+            ],
+            "description": [],
+            "pinned": false,
+            "position": "5",
+            "lastUsedAt": "2026-11-28T10:00+09:00[Asia/Seoul]",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "conflictOf": null,
+            "labelIds": []
+        },
+        {
+            "id": "00000000-0000-7000-8000-0000000000ce",
+            "title": "부산 정보",
+            "fields": [
+                {
+                    "type": "pair",
+                    "label": "주소",
+                    "value": "부산광역시 해운대구"
+                },
+                {
+                    "type": "group",
+                    "name": "계좌 번호",
+                    "pairs": [
+                        {
+                            "label": "신한은행",
+                            "value": "000-000-000000"
+                        },
+                        {
+                            "label": "카카오뱅크",
+                            "value": "0000-00-0000000"
+                        }
+                    ]
+                }
+            ],
+            "description": [
+                {
+                    "type": "check",
+                    "text": "Check the daily limit",
+                    "done": true,
+                    "depth": 0
+                },
+                {
+                    "type": "check",
+                    "text": "OTP card in the drawer",
+                    "done": false,
+                    "depth": 0
+                },
+                {
+                    "type": "gap"
+                },
+                {
+                    "type": "text",
+                    "text": "기타 등등"
+                }
+            ],
+            "pinned": false,
+            "position": "6",
+            "lastUsedAt": "2026-11-12T10:00+09:00[Asia/Seoul]",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "conflictOf": null,
+            "labelIds": []
+        }
+    ],
+    "appointmentCategories": [
+        {
+            "id": "00000000-0000-7000-8000-00000000012d",
+            "name": "병원",
+            "areaId": "00000000-0000-7000-8000-000000000004",
+            "position": "1",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-00000000012f",
+            "name": "미용",
+            "areaId": "00000000-0000-7000-8000-000000000001",
+            "position": "2",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": null
+        }
+    ],
+    "appointmentGroups": [
+        {
+            "id": "00000000-0000-7000-8000-00000000013b",
+            "title": "머리 - CCC 헤어",
+            "categoryId": "00000000-0000-7000-8000-00000000012f",
+            "position": "1",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000138",
+            "title": "안과 - BBB 안과",
+            "categoryId": "00000000-0000-7000-8000-00000000012d",
+            "position": "2",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000139",
+            "title": "피부과 - DDD 피부과",
+            "categoryId": "00000000-0000-7000-8000-00000000012d",
+            "position": "3",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000137",
+            "title": "치과 - AAA 치과",
+            "categoryId": "00000000-0000-7000-8000-00000000012d",
+            "position": "1",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": "2026-12-03T10:00:00.001+09:00[Asia/Seoul]",
+            "conflictOf": null
+        }
+    ],
+    "appointments": [
+        {
+            "id": "00000000-0000-7000-8000-00000000014d",
+            "groupId": "00000000-0000-7000-8000-000000000138",
+            "date": "2026-06-04",
+            "time": null,
+            "note": "New glasses prescription",
+            "endAt": null,
+            "zone": null,
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "remindBefore": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-00000000014e",
+            "groupId": "00000000-0000-7000-8000-000000000139",
+            "date": "2026-12-11",
+            "time": "10:30",
+            "note": "First visit. Ask about the rash on the arm.",
+            "endAt": "2026-12-11T11:15",
+            "zone": "Asia/Seoul",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "remindBefore": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-00000000014f",
+            "groupId": "00000000-0000-7000-8000-00000000013b",
+            "date": "2026-09-17",
+            "time": null,
+            "note": "Cut and perm",
+            "endAt": null,
+            "zone": null,
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "remindBefore": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000150",
+            "groupId": "00000000-0000-7000-8000-00000000013b",
+            "date": "2026-10-29",
+            "time": null,
+            "note": "Cut, a bit shorter at the back",
+            "endAt": null,
+            "zone": null,
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "remindBefore": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000151",
+            "groupId": "00000000-0000-7000-8000-00000000013b",
+            "date": "2026-12-12",
+            "time": "11:00",
+            "note": "Cut",
+            "endAt": "2026-12-12T12:00",
+            "zone": "Asia/Seoul",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "remindBefore": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-00000000014b",
+            "groupId": "00000000-0000-7000-8000-000000000137",
+            "date": "2026-11-12",
+            "time": null,
+            "note": "Filling, lower left",
+            "endAt": null,
+            "zone": null,
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": "2026-12-03T10:00:00.001+09:00[Asia/Seoul]",
+            "remindBefore": null,
+            "conflictOf": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-00000000014c",
+            "groupId": "00000000-0000-7000-8000-000000000137",
+            "date": "2026-12-15",
+            "time": "15:00",
+            "note": "Scaling. Bring the insurance card.",
+            "endAt": "2026-12-15T16:00",
+            "zone": "Asia/Seoul",
+            "createdAt": "2026-12-03T10:00+09:00[Asia/Seoul]",
+            "deletedAt": "2026-12-03T10:00:00.001+09:00[Asia/Seoul]",
+            "remindBefore": null,
+            "conflictOf": null
+        }
+    ],
+    "inbox": [
+        {
+            "id": "00000000-0000-7000-8000-000000000004",
+            "title": "Groceries",
+            "body": "Eggs, tofu, green onion, rice",
+            "createdAt": "2026-11-28T18:30+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "conflictOf": null,
+            "movedTo": null,
+            "movedToId": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000003",
+            "title": "Wi-Fi password at the studio",
+            "body": "studio-5G / ••••••",
+            "createdAt": "2026-11-30T14:02+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "conflictOf": null,
+            "movedTo": null,
+            "movedToId": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000002",
+            "title": "Busan trip in spring? Check the cherry blossom forecast first",
+            "body": "Check KTX prices, ask Minji\nMaybe the weekend of 14 March.",
+            "createdAt": "2026-12-02T21:10+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "conflictOf": null,
+            "movedTo": null,
+            "movedToId": null
+        },
+        {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "title": "Call the dentist about Friday",
+            "body": "Ask whether the 3pm slot is still open. Bring the insurance card.\n\nIf Friday is full, Monday after 6 works too. Clinic: 02-332-1234.",
+            "createdAt": "2026-12-03T09:41+09:00[Asia/Seoul]",
+            "deletedAt": null,
+            "conflictOf": null,
+            "movedTo": null,
+            "movedToId": null
+        }
+    ]
+}
