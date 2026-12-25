@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeDown
@@ -34,6 +35,7 @@ import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.testing.PHONE
 import com.danjolabs.goyo.testing.setGoyo
 import com.danjolabs.goyo.ui.theme.GoyoTheme
+import java.time.LocalTime
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -100,6 +102,19 @@ class TodayBehaviourTest {
         rule.onAllNodesWithText("Send invoice to Acme").assertCountEquals(1)
         rule.onAllNodesWithText("Quarterly report draft").assertCountEquals(1)
         rule.onAllNodesWithText("Due").assertCountEquals(1) // the carousel's section
+    }
+
+    @Test fun tasksDueAtTheSameTimeShowItOnce() {
+        rule.runOnIdle {
+            for (title in listOf("Water the plants", "Call the landlord")) {
+                val task = store.tasks.add(title, deadline = store.today())
+                store.tasks.update(task.id) { it.copy(dueTime = LocalTime.of(20, 10)) }
+            }
+        }
+        app()
+        rule.onAllNodesWithText("20:10", substring = true).assertCountEquals(1)
+        rule.onNode(hasText("Call the landlord") and hasStateDescription("20:10")).performScrollTo().performClick()
+        rule.onNodeWithText("Add subtask").assertExists()
     }
 
     @Test fun theDueStripShowsTheFirstTaskAndPlusTheRestWhichOpensTasks() {

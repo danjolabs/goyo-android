@@ -357,14 +357,9 @@ private fun HourGrid(
                     // A task in the right half starts where the split blocks end, so it slides in from the right edge
                     // and out to it as they widen, never over them.
                     val half = lerp(maxWidth, maxWidth / 2, tasksShown)
-                    grid.tasks.forEach { (t, inHalf, drop) ->
-                        if (inHalf) {
-                            TimedTask(t, hourDp, half, maxWidth - half, drop.dp, tasksShown, onClick = {
-                                onOpenTask(t.id)
-                            })
-                        } else {
-                            TimedTask(t, hourDp, 0.dp, maxWidth, drop.dp, tasksShown, onClick = { onOpenTask(t.id) })
-                        }
+                    grid.tasks.forEach { placed ->
+                        val start = if (placed.half) half else 0.dp
+                        TimedTask(placed, hourDp, start, maxWidth - start, tasksShown) { onOpenTask(placed.task.id) }
                     }
                 }
             }
