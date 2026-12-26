@@ -35,6 +35,7 @@ import com.danjolabs.goyo.ui.components.GoyoMenuDivider
 import com.danjolabs.goyo.ui.components.GoyoMenuItem
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
+import com.danjolabs.goyo.ui.components.InlineAddState
 import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.PageScaffold
 import com.danjolabs.goyo.ui.components.finishAddOnTapOutside
@@ -46,7 +47,8 @@ import com.danjolabs.goyo.ui.theme.Goyo
  * A task's page, full screen with no bottom nav: ← title · Edit · ⋯, then the task's area and deadline as rows
  * (each opens its menu), the description (selectable for copying), and the subtasks under a "Subtasks" label that
  * counts the done ones. Subtasks are plain rows with ↓ arrows between the members of a sequence, "+ Add subtask",
- * and long-press drag to reorder or sequence (see [Sequences]). Edit opens [TaskEditScreen] for the title and
+ * and long-press drag to reorder or sequence (see [Sequences]). The selected one can be renamed in its row and
+ * deleted. Edit opens [TaskEditScreen] for the title and
  * description.
  */
 @Composable
@@ -59,6 +61,9 @@ fun TaskScreen(taskId: Id, onBack: () -> Unit) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf<String?>(null) }
     val add = rememberInlineAddState { store.tasks.addSubtask(taskId, it) }
+    val rename = rememberInlineAddState(onBack = InlineAddState::cancel) { title ->
+        selected?.let { store.tasks.renameSubtask(taskId, it, title) }
+    }
 
     if (editing) {
         TaskEditScreen(
@@ -74,13 +79,23 @@ fun TaskScreen(taskId: Id, onBack: () -> Unit) {
 
     PageScaffold(
         header = {
-            BackHeader(onBack = onBack, title = task.title) {
+            BackHeader(
+                onBack = {
+                    rename.finish()
+                    onBack()
+                },
+                title = task.title,
+            ) {
                 GoyoIconButton(GoyoIcons.Edit, "Edit", {
+                    rename.finish()
                     menu = null
                     editing = true
                 })
                 Box {
-                    GoyoIconButton(GoyoIcons.More, "More", { menu = "more" }, selected = menu == "more")
+                    GoyoIconButton(GoyoIcons.More, "More", {
+                        rename.finish()
+                        menu = "more"
+                    }, selected = menu == "more")
                     GoyoMenu(menu == "more", { menu = null }) {
                         val done = task.state(today) == TaskState.Done
                         GoyoMenuItem(if (done) "Reopen" else "Complete", {
@@ -114,12 +129,13 @@ fun TaskScreen(taskId: Id, onBack: () -> Unit) {
         },
         bottomBar = { if (add.editing) InlineAddKeyboardBar(add) },
     ) {
-        // A tap anywhere below the header, outside the subtask add row, finishes adding.
-        Column(Modifier.weight(1f).fillMaxWidth().finishAddOnTapOutside(add)) {
+        // A tap anywhere below the header, outside the row being typed in, finishes adding or renaming.
+        Column(Modifier.weight(1f).fillMaxWidth().finishAddOnTapOutside(add, rename)) {
             TreeBody(
                 task,
                 selected,
                 { selected = it },
+                rename,
                 top = {
                     TaskMeta(task, menu, { menu = it })
                     TaskDescription(task.note)
