@@ -92,10 +92,10 @@ private class TreeDrag {
 @Composable
 internal fun TreeBody(
     task: Task,
-    selected: Id?,
-    onSelect: (Id?) -> Unit,
-    /** Edits the [selected] subtask's title in its row. */
+    /** The subtask whose title [rename] edits in its row. */
+    renaming: Id?,
     rename: InlineAddState,
+    onRename: (Subtask) -> Unit,
     top: @Composable () -> Unit,
     addRow: @Composable () -> Unit,
 ) {
@@ -232,14 +232,13 @@ internal fun TreeBody(
                                 DisposableEffect(sid) { onDispose { rows.remove(sid) } }
                                 NodeRow(
                                     sub,
-                                    selected = dragId == null && sid == selected,
+                                    rename = rename.takeIf { sid == renaming },
                                     target = target?.first == sid &&
                                         (target.second == Drop.Then || target.second == Drop.Before),
                                     onToggle = { store.tasks.toggleSubtask(task.id, sid) },
-                                    onSelect = { onSelect(if (selected == sid) null else sid) },
-                                    rename = rename,
+                                    onRename = { onRename(sub) },
                                     onDelete = {
-                                        onSelect(null)
+                                        rename.cancel()
                                         toaster.show("Deleted “${sub.title}”", store.tasks.deleteSubtask(task.id, sid))
                                     },
                                     modifier = Modifier.onGloballyPositioned { rows[sid] = it }.treeActions(
@@ -285,45 +284,45 @@ internal fun TreeBody(
 private fun List<List<Subtask>>.ids(): List<List<Id>> = map { g -> g.map { it.id } }
 
 /**
- * `.tree .node` (mobile): a plain row; the selected one gets the accent shade, a 3 px foreground bar, and Rename and
- * Delete at its end. While [rename] edits, the selected row's title is a text field.
+ * `.tree .node` (mobile): a plain row; a tap edits its title. With [rename] the title is a text field, and the row
+ * gets the accent shade, a 3 px foreground bar and Delete at its end.
  */
 @Composable
 private fun NodeRow(
     sub: Subtask,
-    selected: Boolean,
+    rename: InlineAddState?,
     target: Boolean,
     onToggle: () -> Unit,
-    onSelect: () -> Unit,
-    rename: InlineAddState,
+    onRename: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = Goyo.colors
-    val renaming = selected && rename.editing
     Box(
         modifier
             .fillMaxWidth()
-            .then(if (renaming) Modifier.onGloballyPositioned { rename.bounds = it.boundsInRoot() } else Modifier)
+            .then(if (rename != null) Modifier.onGloballyPositioned { rename.bounds = it.boundsInRoot() } else Modifier)
             .heightIn(min = 44.dp) // `.frame.mobile .tree .node`: 10 + 24 + 10
-            .background(if (selected || target) c.rowSelectedBg else Color.Transparent)
-            .drawBehind { if (selected) drawRect(c.rowSelectedRule, size = Size(3.dp.toPx(), size.height)) }
-            .clickable(enabled = !renaming, onClick = onSelect),
+            .background(if (rename != null || target) c.rowSelectedBg else Color.Transparent)
+            .drawBehind { if (rename != null) drawRect(c.rowSelectedRule, size = Size(3.dp.toPx(), size.height)) }
+            .clickable(enabled = rename == null, onClickLabel = "Edit", onClick = onRename),
     ) {
         Row(
             Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(start = 42.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val text = Modifier.weight(
-                1f,
-            ).padding(end = if (selected && !renaming) 8.dp else 16.dp).padding(vertical = 10.dp)
-            if (renaming) {
-                InlineEditField(rename, "Subtask title", text)
+            val text = Modifier.weight(1f).padding(vertical = 10.dp)
+            if (rename != null) {
+                InlineEditField(rename, "Subtask title", text.padding(end = 8.dp))
+                sub.durationMinutes?.let {
+                    Text(TaskLists.duration(it), style = Goyo.type.caption, color = c.mutedForeground)
+                }
+                GoyoIconButton(GoyoIcons.Delete, "Delete subtask", onDelete, height = 44.dp)
                 return@Row
             }
             Text(
                 sub.title,
-                text,
+                text.padding(end = 16.dp),
                 style = Goyo.type.control.copy(
                     textDecoration = if (sub.done) TextDecoration.LineThrough else TextDecoration.None,
                 ),
@@ -331,21 +330,6 @@ private fun NodeRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            val minutes = sub.durationMinutes
-            if (selected && minutes != null) {
-                Text(
-                    TaskLists.duration(minutes),
-                    style = Goyo.type.caption,
-                    color = c.mutedForeground,
-                )
-            }
-            if (selected) {
-                GoyoIconButton(GoyoIcons.Edit, "Rename subtask", {
-                    rename.text = sub.title
-                    rename.start()
-                }, height = 44.dp)
-                GoyoIconButton(GoyoIcons.Delete, "Delete subtask", onDelete, height = 44.dp)
-            }
         }
         // A 48 dp wide check target, as tall as the row, whose 16 dp icon lines up with the 16 dp gutter.
         Box(
