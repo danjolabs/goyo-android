@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalDensity
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.feature.today.components.WeekStrip
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlin.math.roundToInt
 
 /** The two carousel pages, in order. */
@@ -70,6 +71,12 @@ class TodayState(
     }
 
     val gridScroll = ScrollState(gridScroll)
+
+    /** Scrolls the grid so [time] is in its middle, or as near to it as the day's ends allow. */
+    suspend fun scrollTo(time: LocalTime, density: Float) {
+        val y = ((time.hour + time.minute / 60f) * hourDp + GRID_TOP_DP) * density
+        gridScroll.animateScrollTo((y - gridScroll.viewportSize / 2f).roundToInt())
+    }
 
     /** How tall an hour is on the day column's grid, in dp; pinching changes it ([GridZoom]). */
     var hourDp by mutableFloatStateOf(GridZoom.clamp(hourDp))

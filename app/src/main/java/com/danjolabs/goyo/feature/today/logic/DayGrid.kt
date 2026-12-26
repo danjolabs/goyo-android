@@ -17,9 +17,10 @@ data class PlacedBlock(val slot: TimedSlot, val half: Boolean)
 
 /**
  * A timed task on the grid: in the item area's right [half] or across all of it, its row [drop] dp below where its
- * time puts it ([DayGridLayout.rowDrops]), so it doesn't cover the task before it.
+ * time puts it ([DayGridLayout.rowDrops]), so it doesn't cover the task before it. Of the tasks due at the same time
+ * only the first [leads]: it has the line and the time for all of them.
  */
-data class PlacedTask(val task: Task, val half: Boolean, val drop: Float = 0f)
+data class PlacedTask(val task: Task, val half: Boolean, val drop: Float = 0f, val leads: Boolean = true)
 
 /** Everything on a day's hour grid, placed ([DayGridLayout.of]). */
 data class DayGrid(val blocks: List<PlacedBlock>, val tasks: List<PlacedTask>)
@@ -81,7 +82,8 @@ object DayGridLayout {
      * [DayTaskLayout.SplitOnOverlap]: a task whose row as drawn (after [rowDrops], [TASK_ROW_DP] tall) overlaps a
      * block (from its start to its end, the nominal hour when it has none; [DayAppointment.startMinute],
      * [DayAppointment.endMinute]) goes in the right half, and that block in the left, with the blocks that overlap it
-     * (its [TimedSlot.run]), so they keep sharing one set of lanes. Every other block and task takes the full width
+     * (its [TimedSlot.run]), so they keep sharing one set of lanes. Tasks due at the same time stay together: one that
+     * overlaps a block takes the others to the right half with it. Every other block and task takes the full width
      * (blocks still split among the ones they overlap).
      */
     fun of(
@@ -96,21 +98,26 @@ object DayGridLayout {
         val byTime = minutes.indices.filter { minutes[it] != null }.sortedBy { minutes[it] }
         val dropOf = FloatArray(tasks.size)
         rowDrops(byTime.map { minutes[it]!! }, hourDp).forEachIndexed { k, drop -> dropOf[byTime[k]] = drop }
+        val leading = byTime.distinctBy { minutes[it] }.toSet()
         if (layout == DayTaskLayout.AlwaysSplit) {
             return DayGrid(
                 slots.map { PlacedBlock(it, half = true) },
-                tasks.mapIndexed { i, t -> PlacedTask(t, half = true, dropOf[i]) },
+                tasks.mapIndexed { i, t -> PlacedTask(t, half = true, dropOf[i], leads = i in leading) },
             )
         }
         val splitRuns = mutableSetOf<Int>()
-        val placedTasks = tasks.mapIndexed { i, t ->
+        val splitTimes = mutableSetOf<Int>()
+        tasks.indices.forEach { i ->
             val hit = minutes[i]?.let { m ->
                 val top = y(m, hourDp) - TASK_ROW_DP / 2f + dropOf[i]
                 val bottom = top + TASK_ROW_DP
                 slots.filter { top < y(it.item.endMinute, hourDp) && bottom > y(it.item.startMinute, hourDp) }
             }.orEmpty()
             hit.forEach { splitRuns += it.run }
-            PlacedTask(t, half = hit.isNotEmpty(), dropOf[i])
+            if (hit.isNotEmpty()) splitTimes += minutes[i]!!
+        }
+        val placedTasks = tasks.mapIndexed { i, t ->
+            PlacedTask(t, half = minutes[i] in splitTimes, dropOf[i], leads = i in leading)
         }
         return DayGrid(slots.map { PlacedBlock(it, half = it.run in splitRuns) }, placedTasks)
     }

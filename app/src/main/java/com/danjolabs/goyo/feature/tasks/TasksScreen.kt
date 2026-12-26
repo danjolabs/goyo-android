@@ -55,11 +55,11 @@ import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.DestinationScaffold
 import com.danjolabs.goyo.ui.components.EmptyListMessage
 import com.danjolabs.goyo.ui.components.FabClearance
-import com.danjolabs.goyo.ui.components.GoyoFab
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
 import com.danjolabs.goyo.ui.components.InlineAddState
 import com.danjolabs.goyo.ui.components.ListDrag
 import com.danjolabs.goyo.ui.components.LocalToaster
+import com.danjolabs.goyo.ui.components.NewItemFab
 import com.danjolabs.goyo.ui.components.PageHeader
 import com.danjolabs.goyo.ui.components.SectionLabel
 import com.danjolabs.goyo.ui.components.Selection
@@ -183,14 +183,13 @@ private fun TaskListScreen(
         keyboardBar = if (add.editing) ({ InlineAddKeyboardBar(add) }) else null,
         bottomBar = if (selecting) ({ SelectionBar(::deleteSelected) }) else null,
         fab = {
-            GoyoFab(
-                GoyoIcons.Add,
-                newTaskLabel(tab),
+            NewItemFab(
                 visible = tab.adds && !selecting && !add.editing,
                 onClick = {
                     listStates[tab.ordinal].stayInPlace()
                     add.start()
                 },
+                label = newTaskLabel(tab),
             )
         },
     ) {
