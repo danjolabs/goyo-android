@@ -16,25 +16,26 @@ import org.junit.rules.TemporaryFolder
 class DevicePrefsTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    @Test fun groupViewIsRememberedOnTheDevice() {
+    @Test fun groupViewAndThemeAreRememberedOnTheDevice() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val dataStore = PreferenceDataStoreFactory.create(scope = scope) { tmp.root.resolve("device.preferences_pb") }
         try {
             val first = GoyoStore.empty(GoyoStore.CanvasClock)
             val prefs = DevicePrefs(dataStore, scope).also { it.bind(first) }
             first.appointments.view = GroupView.Timeline
+            first.theme = ThemeChoice.Dark
             Snapshot.sendApplyNotifications()
 
             // A later launch reads it back.
             val deadline = System.currentTimeMillis() + 5_000
-            var view = GroupView.Summary
-            while (view != GroupView.Timeline && System.currentTimeMillis() < deadline) {
+            var read = GroupView.Summary to ThemeChoice.System
+            while (read.first != GroupView.Timeline && System.currentTimeMillis() < deadline) {
                 Thread.sleep(20)
-                view = GoyoStore.empty(GoyoStore.CanvasClock).also {
+                read = GoyoStore.empty(GoyoStore.CanvasClock).also {
                     DevicePrefs(dataStore, scope).bind(it)
-                }.appointments.view
+                }.let { it.appointments.view to it.theme }
             }
-            assertEquals(GroupView.Timeline, view)
+            assertEquals(GroupView.Timeline to ThemeChoice.Dark, read)
             prefs.stop()
         } finally {
             scope.cancel()

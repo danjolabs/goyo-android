@@ -62,7 +62,7 @@ class AppNavigator(initial: Destination, private val onChange: (Destination) -> 
 
     var settingsOpen by androidx.compose.runtime.mutableStateOf(false)
 
-    /** Areas, from the drawer or from Settings, which it then covers. */
+    /** Areas, over Settings. */
     var areasOpen by androidx.compose.runtime.mutableStateOf(false)
 
     /** The open source licenses, over Settings. */

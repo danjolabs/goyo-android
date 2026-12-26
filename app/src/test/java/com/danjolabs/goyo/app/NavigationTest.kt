@@ -4,8 +4,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -61,16 +59,8 @@ class NavigationTest {
         assertEquals(listOf(SearchStore.Tasks, SearchStore.Inbox), Search.everywhere(store, "dentist").map { it.first })
     }
 
-    @Test fun drawerAreaFiltersTasksAndTrashOpens() {
+    @Test fun trashOpensFromTheDrawer() {
         app(Destination.Tasks)
-        rule.onNodeWithContentDescription("Open menu").performClick()
-        rule.onAllNodesWithText("Work").onLast().performClick() // the drawer draws over the chips
-        assertEquals(sampleId(2), store.areaFilter)
-        rule.onNodeWithText("Fix the bike's back brake").assertDoesNotExist()
-        rule.onNodeWithText("Clean up the shared drive").assertExists()
-        rule.onNodeWithContentDescription("Open menu").performClick()
-        rule.onAllNodesWithText("All").onLast().performClick()
-        assertNull(store.areaFilter)
         rule.onNodeWithContentDescription("Open menu").performClick()
         rule.onNodeWithText("Trash").performClick()
         rule.onNodeWithText("Nothing in the trash").assertExists()

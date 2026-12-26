@@ -11,6 +11,8 @@ import com.danjolabs.goyo.data.inbox.InboxStore
 import com.danjolabs.goyo.data.memos.Memo
 import com.danjolabs.goyo.data.memos.MemoStore
 import com.danjolabs.goyo.data.samples.seed
+import com.danjolabs.goyo.data.settings.DevicePrefs
+import com.danjolabs.goyo.data.settings.ThemeChoice
 import com.danjolabs.goyo.data.settings.UserSettings
 import com.danjolabs.goyo.data.storage.GoyoStorage
 import com.danjolabs.goyo.data.tasks.Task
@@ -80,7 +82,10 @@ class GoyoStore(val clock: Clock = DeviceClock) {
     /** The user's settings ([UserSettings]), saved and (later) synced with the data. */
     var settings by mutableStateOf(UserSettings())
 
-    /** The drawer's area filter (null = All). The Tasks chips show and set the same filter. */
+    /** Light, dark or as the device (per device, saved by [DevicePrefs]). */
+    var theme by mutableStateOf(ThemeChoice.System)
+
+    /** The area Tasks and Appointments are filtered to (null = All), which the chips on both show and set. */
     var areaFilter by mutableStateOf<Id?>(null)
 
     /** What is saved between launches (see [GoyoData]). Reads every list, so a snapshotFlow over it sees each change. */

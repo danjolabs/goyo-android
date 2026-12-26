@@ -67,7 +67,7 @@ import com.danjolabs.goyo.ui.theme.GoyoDimens
 import kotlinx.coroutines.launch
 
 /**
- * Areas, from the drawer's Manage areas and Settings: tap one to change its name and colour, ⋮ for the default and
+ * Areas, from Settings: tap one to change its name and colour, ⋮ for the default and
  * Delete, long-press and drag to reorder. The default area can't be deleted, as what is in a deleted one moves there.
  */
 @Composable

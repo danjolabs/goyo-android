@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -26,21 +27,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.BuildConfig
 import com.danjolabs.goyo.data.GoyoData
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.backup.GoyoBackup
 import com.danjolabs.goyo.data.samples.addSamples
+import com.danjolabs.goyo.data.settings.ThemeChoice
 import com.danjolabs.goyo.ui.components.BackHeader
 import com.danjolabs.goyo.ui.components.ConfirmDialog
 import com.danjolabs.goyo.ui.components.GoyoIcon
+import com.danjolabs.goyo.ui.components.GoyoMenu
+import com.danjolabs.goyo.ui.components.GoyoMenuItem
 import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.PageScaffold
@@ -54,9 +55,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Settings, opened from the drawer's foot: a back screen with no bottom bar.
- * Sections Account, Organise, Appearance, Data and About. Most rows are placeholders in this prototype, drawn faint
- * ([Setting.unavailable]); Data exports to and imports from a file the user picks, and has Load sample data and
- * Clear all data. All but the export ask first. Trash is in the drawer.
+ * Data exports to and imports from a file the user picks. Testing fills the app with samples or empties it.
+ * All but the export ask first. Trash is in the drawer.
  *
  * [version] is shown under About; tests pin it, as its commit hash changes with every build.
  */
@@ -77,38 +77,41 @@ fun SettingsScreen(
             val areas = store.areas.items.joinToString(" · ") {
                 if (store.areas.isDefault(it)) "${it.name} (default)" else it.name
             }
-            SettingsCard("Account", listOf(Setting("Account and devices", NOT_YET)))
-            SettingsCard("Organise", listOf(Setting("Areas", areas, onClick = onAreas)))
-            SettingsCard("Appearance", listOf(Setting("Theme and language", "System · English · Sunday")))
+            SettingsCard("Areas", listOf(Setting("Manage areas", areas, chevron = true, onClick = onAreas)))
+            SettingsCard("Appearance", listOf(Setting("Theme", store.theme.name) { close -> ThemeOptions(close) }))
             SettingsCard(
                 "Data",
                 listOf(
-                    Setting("Sync", NOT_YET),
+                    Setting("Export JSON", "Saves everything to a file, the trash too", onClick = files.export),
+                    Setting("Import JSON", "Replaces what is on this device", onClick = files.import),
+                ),
+            )
+            SettingsCard(
+                "Testing",
+                listOf(
                     Setting(
-                        "Export JSON",
-                        "Saves everything to a file, the trash too",
-                        chevron = false,
-                        onClick = files.export,
+                        "Load sample data",
+                        "Adds the demo data to what you have",
+                        onClick = { confirm = Confirm.LoadSamples },
                     ),
-                    Setting("Import JSON", "Replaces what is on this device", chevron = false, onClick = files.import),
-                    Setting("Load sample data", "Adds the demo data to what you have", chevron = false) {
-                        confirm = Confirm.LoadSamples
-                    },
                     Setting(
                         "Clear all data",
                         "Deletes everything on this device",
-                        chevron = false,
                         destructive = true,
-                    ) {
-                        confirm = Confirm.ClearAll
-                    },
+                        onClick = { confirm = Confirm.ClearAll },
+                    ),
                 ),
             )
             SettingsCard(
                 "About",
                 listOf(
-                    Setting("Version", version, chevron = false),
-                    Setting("Open source licenses", "Libraries, font and icons", onClick = onLicenses),
+                    Setting("Version", version),
+                    Setting(
+                        "Open source licenses",
+                        "Libraries, font and icons",
+                        chevron = true,
+                        onClick = onLicenses,
+                    ),
                 ),
             )
         }
@@ -156,8 +159,20 @@ fun SettingsScreen(
     }
 }
 
-/** The sub line of a row that has nothing behind it yet: no made-up status ("2 signed-in devices"). */
-private const val NOT_YET = "Not available yet"
+@Composable
+private fun ThemeOptions(close: () -> Unit) {
+    val store = LocalGoyoStore.current
+    ThemeChoice.entries.forEach { choice ->
+        GoyoMenuItem(
+            choice.name,
+            {
+                store.theme = choice
+                close()
+            },
+            selected = choice == store.theme,
+        )
+    }
+}
 
 private sealed interface Confirm {
     data object LoadSamples : Confirm
@@ -217,18 +232,18 @@ private fun rememberDataFiles(onRead: (GoyoData) -> Unit): DataFiles {
     )
 }
 
-private data class Setting(
+private class Setting(
     val title: String,
-    val sub: String? = null,
-    val chevron: Boolean = true,
+    val sub: String,
+    /** It leads to another page. */
+    val chevron: Boolean = false,
     val destructive: Boolean = false,
     val onClick: (() -> Unit)? = null,
-) {
-    /** A row that leads somewhere (a chevron) but has nothing behind it yet in this prototype. */
-    val unavailable: Boolean get() = chevron && onClick == null
-}
+    /** The options of a menu a tap opens, instead of [onClick]. */
+    val menu: (@Composable (close: () -> Unit) -> Unit)? = null,
+)
 
-/** `sec(…)` then `.card` with `.r` rows: title over a muted sub line, chevron on the right. */
+/** `sec(…)` then `.card` with `.r` rows. */
 @Composable
 private fun SettingsCard(section: String, rows: List<Setting>) {
     val c = Goyo.colors
@@ -237,37 +252,32 @@ private fun SettingsCard(section: String, rows: List<Setting>) {
     Column(Modifier.padding(horizontal = GoyoDimens.gutter).fillMaxWidth().clip(shape).border(1.dp, c.border, shape)) {
         rows.forEachIndexed { i, r ->
             if (i > 0) Hairline()
-            Row(
-                Modifier.fillMaxWidth()
-                    .then(
-                        if (r.onClick != null) {
-                            Modifier.clickable(
-                                role = Role.Button,
-                                onClick = r.onClick,
-                            )
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .defaultMinSize(minHeight = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp)
-                    .then(
-                        if (r.unavailable) {
-                            Modifier.alpha(GoyoDimens.UNAVAILABLE_ALPHA).semantics {
-                                disabled()
-                            }
-                        } else {
-                            Modifier
-                        },
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(r.title, style = Goyo.type.control, color = if (r.destructive) c.destructive else c.foreground)
-                    if (r.sub != null) Text(r.sub, style = Goyo.type.rowMeta, color = c.mutedForeground)
-                }
-                if (r.chevron) GoyoIcon(GoyoIcons.Next, null, size = 18.dp, tint = c.mutedForeground)
-            }
+            SettingRow(r)
         }
+    }
+}
+
+/** Title over a muted sub line, and on the right a chevron, or a ▾ when a tap opens a menu. */
+@Composable
+private fun SettingRow(r: Setting) {
+    val c = Goyo.colors
+    var menuOpen by remember { mutableStateOf(false) }
+    val onClick = if (r.menu != null) ({ menuOpen = true }) else r.onClick
+    Box {
+        Row(
+            Modifier.fillMaxWidth()
+                .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+                .defaultMinSize(minHeight = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(r.title, style = Goyo.type.control, color = if (r.destructive) c.destructive else c.foreground)
+                Text(r.sub, style = Goyo.type.rowMeta, color = c.mutedForeground)
+            }
+            if (r.chevron) GoyoIcon(GoyoIcons.Next, null, size = 18.dp, tint = c.mutedForeground)
+            if (r.menu != null) GoyoIcon(GoyoIcons.Expand, null, size = 18.dp, tint = c.mutedForeground)
+        }
+        if (r.menu != null) GoyoMenu(menuOpen, { menuOpen = false }) { r.menu.invoke { menuOpen = false } }
     }
 }
