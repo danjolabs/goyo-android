@@ -65,6 +65,9 @@ class AppNavigator(initial: Destination, private val onChange: (Destination) -> 
     /** Areas, from the drawer or from Settings, which it then covers. */
     var areasOpen by androidx.compose.runtime.mutableStateOf(false)
 
+    /** The open source licenses, over Settings. */
+    var licensesOpen by androidx.compose.runtime.mutableStateOf(false)
+
     /** The drawer's Trash, over the destinations like Settings. */
     var trashOpen by androidx.compose.runtime.mutableStateOf(false)
 
@@ -93,6 +96,7 @@ class AppNavigator(initial: Destination, private val onChange: (Destination) -> 
         searchFrom = null
         settingsOpen = false
         areasOpen = false
+        licensesOpen = false
         trashOpen = false
         creating = null
         val r = link.request
@@ -111,7 +115,7 @@ class AppNavigator(initial: Destination, private val onChange: (Destination) -> 
     companion object {
         /**
          * Keeps where the user is across rotation and process death: the destination, and whether search, Settings,
-         * Areas, Trash or a create screen covers it. The drawer and a pending request are moments, not places, so they aren't kept.
+         * Areas, the licenses, Trash or a create screen covers it. The drawer and a pending request are moments, not places, so they aren't kept.
          */
         fun saver(onChange: (Destination) -> Unit = {}): androidx.compose.runtime.saveable.Saver<AppNavigator, Any> =
             androidx.compose.runtime.saveable.listSaver(
@@ -123,6 +127,7 @@ class AppNavigator(initial: Destination, private val onChange: (Destination) -> 
                         it.trashOpen,
                         it.areasOpen,
                         it.creating?.name,
+                        it.licensesOpen,
                     )
                 },
                 restore = { v ->
@@ -132,6 +137,7 @@ class AppNavigator(initial: Destination, private val onChange: (Destination) -> 
                         trashOpen = v[3] as Boolean
                         areasOpen = v[4] as Boolean
                         creating = (v[5] as String?)?.let(NewItem::valueOf)
+                        licensesOpen = v[6] as Boolean
                     }
                 },
             )

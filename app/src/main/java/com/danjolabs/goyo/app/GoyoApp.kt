@@ -27,6 +27,7 @@ import com.danjolabs.goyo.feature.inbox.InboxScreen
 import com.danjolabs.goyo.feature.memos.MemoCreateScreen
 import com.danjolabs.goyo.feature.memos.MemosScreen
 import com.danjolabs.goyo.feature.search.SearchScreen
+import com.danjolabs.goyo.feature.settings.LicensesScreen
 import com.danjolabs.goyo.feature.settings.SettingsScreen
 import com.danjolabs.goyo.feature.tasks.TaskCreateScreen
 import com.danjolabs.goyo.feature.tasks.TasksScreen
@@ -101,9 +102,13 @@ fun GoyoApp(
             when {
                 navigator.areasOpen -> AreasScreen(onBack = { navigator.areasOpen = false })
 
-                navigator.settingsOpen -> SettingsScreen(onBack = {
-                    navigator.settingsOpen = false
-                }, onAreas = { navigator.areasOpen = true })
+                navigator.licensesOpen -> LicensesScreen(onBack = { navigator.licensesOpen = false })
+
+                navigator.settingsOpen -> SettingsScreen(
+                    onBack = { navigator.settingsOpen = false },
+                    onAreas = { navigator.areasOpen = true },
+                    onLicenses = { navigator.licensesOpen = true },
+                )
 
                 navigator.trashOpen -> TrashScreen(onBack = { navigator.trashOpen = false })
 
