@@ -106,6 +106,12 @@ data class Task(
         return group.take(group.indexOf(id) + 1)
     }
 
+    /** [id] and the subtasks after it in its sequence. */
+    fun startingAt(id: Id): List<Id> {
+        val group = tree.map { g -> g.map { it.id } }.firstOrNull { id in it } ?: return listOf(id)
+        return group.drop(group.indexOf(id))
+    }
+
     /** Changes one subtask's content; the structure stays as it is. */
     fun updateSubtask(id: Id, change: (Subtask) -> Subtask): Task {
         val s = subtaskById[id] ?: return this

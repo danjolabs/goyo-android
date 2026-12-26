@@ -136,12 +136,12 @@ class TaskStore(internal val store: GoyoStore) {
         Subtask(store.nextId(), title, store.moment()).also { s -> update(id) { it.withSubtask(s) } }
 
     /**
-     * Marks the subtask as done or not. Completing one also completes those before it in its sequence, as they come
-     * first.
+     * Marks the subtask as done or not. In a sequence one step waits for the one before it, so completing one also
+     * completes those before it, and undoing one also undoes those after it.
      */
     fun toggleSubtask(id: Id, subtaskId: Id): () -> Unit = update(id) { t ->
         if (t.subtaskById[subtaskId]?.done == true) {
-            t.updateSubtask(subtaskId) { it.copy(doneAt = null) }
+            t.startingAt(subtaskId).fold(t) { task, sid -> task.updateSubtask(sid) { it.copy(doneAt = null) } }
         } else {
             val at = store.moment()
             t.upTo(subtaskId).fold(t) { task, sid ->
