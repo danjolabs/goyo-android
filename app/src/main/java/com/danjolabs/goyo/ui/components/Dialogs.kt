@@ -12,7 +12,10 @@ import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import kotlinx.serialization.KSerializer
 
-/** A confirm step in the app's dialog style (the appointment dialogs): Cancel, then the action. */
+/**
+ * A confirm step in the app's dialog style (the appointment dialogs): Cancel, then the action.
+ * A [destructive] action is outlined in red, as on web, so it reads as a button and not as red text.
+ */
 @Composable
 fun ConfirmDialog(
     title: String,
@@ -32,7 +35,7 @@ fun ConfirmDialog(
                 action,
                 onConfirm,
                 Modifier.heightIn(min = GoyoDimens.targetMin),
-                variant = if (destructive) ButtonVariant.Danger else ButtonVariant.Primary,
+                variant = if (destructive) ButtonVariant.DangerOutline else ButtonVariant.Primary,
             )
         },
         dismissButton = {
