@@ -47,6 +47,7 @@ class AreasTest {
     private fun open() {
         rule.setGoyo(store) { GoyoApp(store, Destination.Inbox) }
         rule.onNodeWithContentDescription("Open menu").performClick()
+        rule.onNodeWithText("Settings").performClick()
         rule.onNodeWithText("Manage areas").performClick()
     }
 
@@ -172,7 +173,7 @@ class AreasTest {
         rule.setGoyo(store) { GoyoApp(store, Destination.Inbox) }
         rule.onNodeWithContentDescription("Open menu").performClick()
         rule.onNodeWithText("Settings").performClick()
-        rule.onNodeWithText("Areas").performClick()
+        rule.onNodeWithText("Manage areas").performClick()
         rule.onNodeWithText("Add area").assertExists()
         rule.onNodeWithContentDescription("Back").performClick()
         rule.onNodeWithText("Export JSON").assertExists()

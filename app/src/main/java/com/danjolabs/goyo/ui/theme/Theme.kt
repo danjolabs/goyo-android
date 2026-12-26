@@ -20,9 +20,6 @@ val LocalGoyoTypography = staticCompositionLocalOf { GoyoTypography() }
 
 /** Spacing, radius and size tokens. */
 object GoyoDimens {
-    /** How faint a control is drawn when it has nothing behind it yet (Settings rows, drawer items). */
-    const val UNAVAILABLE_ALPHA: Float = 0.4f
-
     /** Smallest tap target. */
     val targetMin: Dp = 48.dp
 

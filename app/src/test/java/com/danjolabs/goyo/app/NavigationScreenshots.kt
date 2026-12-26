@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import com.danjolabs.goyo.data.GoyoStore
+import com.danjolabs.goyo.data.settings.ThemeChoice
 import com.danjolabs.goyo.feature.search.SearchScreen
 import com.danjolabs.goyo.feature.settings.SettingsScreen
 import com.danjolabs.goyo.feature.trash.TrashScreen
@@ -17,6 +18,7 @@ import com.danjolabs.goyo.testing.PHONE
 import com.danjolabs.goyo.testing.canvasStore
 import com.danjolabs.goyo.testing.setGoyo
 import com.danjolabs.goyo.testing.shoot
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,6 +56,11 @@ class NavigationScreenshots {
     @Test fun settingsC() {
         rule.setGoyo(store) { SettingsScreen(onBack = {}, version = "v0.0.2-dev.12+1a2b3c4") }
         rule.shoot("12-mobile-drawer-and-search-c")
+        rule.onNodeWithText("Theme").performClick()
+        rule.onNodeWithText("Dark").performClick()
+        assertEquals(ThemeChoice.Dark, store.theme)
+        rule.onNodeWithText("Theme").performClick()
+        rule.shoot("settings-theme")
     }
 
     @Test fun trash() {
