@@ -23,7 +23,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The selected subtask's Rename and Delete, and completing a subtask in a sequence. */
+/** Editing a subtask in its row, deleting it there, and completing and undoing one in a sequence. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = PHONE)
@@ -42,55 +42,53 @@ class SubtaskEditTest {
         rule.setGoyo(store) { TasksScreen(initialTaskId = task) }
     }
 
-    private fun rename(title: String) {
-        rule.onNodeWithText(title).performClick()
-        rule.onNodeWithContentDescription("Rename subtask").performClick()
-    }
+    private fun edit(title: String) = rule.onNodeWithText(title).performClick()
 
     @Test fun enterSavesTheNewTitle() {
-        rule.onNodeWithContentDescription("Rename subtask").assertDoesNotExist()
-        rule.onNodeWithText("Pack").performClick()
-        rule.shoot("subtask-selected")
-        rule.onNodeWithContentDescription("Rename subtask").performClick()
-        rule.shoot("subtask-rename")
+        rule.onNodeWithContentDescription("Delete subtask").assertDoesNotExist()
+        edit("Pack")
+        rule.onNodeWithContentDescription("Delete subtask").assertIsDisplayed()
+        rule.shoot("subtask-edit")
         // Typed at the end of the old title.
         field().performTextInput(" bags")
         field().performImeAction()
         field().assertDoesNotExist()
+        rule.onNodeWithContentDescription("Delete subtask").assertDoesNotExist()
         assertEquals(listOf(listOf("Book", "Pack bags", "Leave")), shown())
     }
 
     @Test fun aTapElsewhereSavesAndDoesNothingElse() {
-        rename("Pack")
+        edit("Pack")
         field().performTextReplacement("Pack bags")
         rule.onNodeWithText("Leave").performClick()
         field().assertDoesNotExist()
         assertEquals(listOf(listOf("Book", "Pack bags", "Leave")), shown())
         rule.onNodeWithText("Pack bags").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Rename subtask").assertIsDisplayed()
     }
 
     @Test fun theHeaderSavesToo() {
-        rename("Pack")
+        edit("Pack")
         field().performTextReplacement("Pack bags")
         rule.onNodeWithContentDescription("Back").performClick()
         assertEquals(listOf(listOf("Book", "Pack bags", "Leave")), shown())
     }
 
     @Test fun backAndAnEmptyTitleKeepTheOldOne() {
-        rename("Pack")
+        edit("Pack")
         field().performTextReplacement("Something else")
         rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
         field().assertDoesNotExist()
-        rule.onNodeWithContentDescription("Rename subtask").performClick()
+        edit("Pack")
         field().performTextReplacement(" ")
         field().performImeAction()
         assertEquals(listOf(listOf("Book", "Pack", "Leave")), shown())
     }
 
     @Test fun deletingLeavesTheRestInSequenceAndUndoPutsItBack() {
-        rule.onNodeWithText("Pack").performClick()
+        edit("Pack")
+        field().performTextReplacement("Not saved")
         rule.onNodeWithContentDescription("Delete subtask").performClick()
+        field().assertDoesNotExist()
         assertEquals(listOf(listOf("Book", "Leave")), shown())
         rule.onNodeWithText("Pack").assertDoesNotExist()
         rule.shoot("subtask-deleted")
@@ -103,11 +101,17 @@ class SubtaskEditTest {
         store.tasks.addSubtask(task, "Alone")
         store.tasks.toggleSubtask(task, steps[1])
         assertEquals(listOf("Book", "Pack"), done())
-        store.tasks.toggleSubtask(task, steps[0])
-        assertEquals(listOf("Pack"), done())
         val undo = store.tasks.toggleSubtask(task, steps[2])
         assertEquals(listOf("Book", "Pack", "Leave"), done())
         undo()
-        assertEquals(listOf("Pack"), done())
+        assertEquals(listOf("Book", "Pack"), done())
+    }
+
+    @Test fun undoingOneUndoesThoseAfterIt() {
+        val alone = store.tasks.addSubtask(task, "Alone").id
+        store.tasks.toggleSubtask(task, alone)
+        store.tasks.toggleSubtask(task, steps[2])
+        store.tasks.toggleSubtask(task, steps[1])
+        assertEquals(listOf("Book", "Alone"), done())
     }
 }

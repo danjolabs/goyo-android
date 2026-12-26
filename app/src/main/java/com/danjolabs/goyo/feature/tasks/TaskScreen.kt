@@ -47,8 +47,8 @@ import com.danjolabs.goyo.ui.theme.Goyo
  * A task's page, full screen with no bottom nav: ← title · Edit · ⋯, then the task's area and deadline as rows
  * (each opens its menu), the description (selectable for copying), and the subtasks under a "Subtasks" label that
  * counts the done ones. Subtasks are plain rows with ↓ arrows between the members of a sequence, "+ Add subtask",
- * and long-press drag to reorder or sequence (see [Sequences]). The selected one can be renamed in its row and
- * deleted. Edit opens [TaskEditScreen] for the title and
+ * and long-press drag to reorder or sequence (see [Sequences]). A tap on one edits its title in the row, where it can
+ * also be deleted. Edit opens [TaskEditScreen] for the title and
  * description.
  */
 @Composable
@@ -57,12 +57,12 @@ fun TaskScreen(taskId: Id, onBack: () -> Unit) {
     val task = store.tasks.get(taskId) ?: return
     val toaster = LocalToaster.current
     val today = store.today()
-    var selected by rememberSaveable { mutableStateOf<Id?>(null) }
+    var renaming by rememberSaveable { mutableStateOf<Id?>(null) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf<String?>(null) }
     val add = rememberInlineAddState { store.tasks.addSubtask(taskId, it) }
     val rename = rememberInlineAddState(onBack = InlineAddState::cancel) { title ->
-        selected?.let { store.tasks.renameSubtask(taskId, it, title) }
+        renaming?.let { store.tasks.renameSubtask(taskId, it, title) }
     }
 
     if (editing) {
@@ -133,9 +133,14 @@ fun TaskScreen(taskId: Id, onBack: () -> Unit) {
         Column(Modifier.weight(1f).fillMaxWidth().finishAddOnTapOutside(add, rename)) {
             TreeBody(
                 task,
-                selected,
-                { selected = it },
+                renaming.takeIf { rename.editing },
                 rename,
+                onRename = {
+                    rename.finish()
+                    renaming = it.id
+                    rename.text = it.title
+                    rename.start()
+                },
                 top = {
                     TaskMeta(task, menu, { menu = it })
                     TaskDescription(task.note)
