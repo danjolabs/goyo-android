@@ -135,10 +135,29 @@ class TaskStore(internal val store: GoyoStore) {
     fun addSubtask(id: Id, title: String): Subtask =
         Subtask(store.nextId(), title, store.moment()).also { s -> update(id) { it.withSubtask(s) } }
 
-    fun toggleSubtask(id: Id, subtaskId: Id): () -> Unit =
-        update(id) { t -> t.updateSubtask(subtaskId) { it.copy(doneAt = if (it.done) null else store.moment()) } }
+    /**
+     * Marks the subtask as done or not. Completing one also completes those before it in its sequence, as they come
+     * first.
+     */
+    fun toggleSubtask(id: Id, subtaskId: Id): () -> Unit = update(id) { t ->
+        if (t.subtaskById[subtaskId]?.done == true) {
+            t.updateSubtask(subtaskId) { it.copy(doneAt = null) }
+        } else {
+            val at = store.moment()
+            t.upTo(subtaskId).fold(t) { task, sid ->
+                task.updateSubtask(sid) { if (it.done) it else it.copy(doneAt = at) }
+            }
+        }
+    }
 
     fun renameSubtask(id: Id, subtaskId: Id, title: String) {
         update(id) { t -> t.updateSubtask(subtaskId) { it.copy(title = title) } }
+    }
+
+    /** Deletes one subtask and returns its undo. The layout keeps its place, so it comes back where it was. */
+    fun deleteSubtask(id: Id, subtaskId: Id): () -> Unit {
+        val at = store.deleteMoment()
+        update(id) { t -> t.updateSubtask(subtaskId) { it.copy(deletedAt = at) } }
+        return { update(id) { t -> t.updateSubtask(subtaskId) { it.copy(deletedAt = null) } } }
     }
 }

@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
@@ -43,6 +44,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -52,17 +54,22 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.lib.TITLE_MAX_LENGTH
+import com.danjolabs.goyo.lib.limitEdit
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 
 /**
- * State of a list's "+ Add …" row. Tapping the row starts editing; Enter (or Add in the [KeyboardBar]) adds the
+ * State of a list's "+ Add …" row, or of a row whose title is edited in place ([InlineEditField]). Tapping the row starts editing; Enter (or Add in the [KeyboardBar]) adds the
  * text and opens the next empty row; Cancel stops. A tap
  * outside the row ([finishAddOnTapOutside]) adds the text if there is any and stops.
  */
@@ -131,9 +138,13 @@ fun Modifier.finishAddOnTapOutside(vararg states: InlineAddState): Modifier = co
 }
 
 @Composable
-fun rememberInlineAddState(maxLength: Int = TITLE_MAX_LENGTH, onAdd: (String) -> Unit): InlineAddState {
+fun rememberInlineAddState(
+    maxLength: Int = TITLE_MAX_LENGTH,
+    onBack: (InlineAddState) -> Unit = InlineAddState::finish,
+    onAdd: (String) -> Unit,
+): InlineAddState {
     val latest = androidx.compose.runtime.rememberUpdatedState(onAdd)
-    // The row and its text survive rotation; Back while adding stops adding (keeping any text) instead of leaving.
+    // The row and its text survive rotation; Back while editing is [onBack]'s instead of leaving.
     val state = rememberSaveable(
         saver = androidx.compose.runtime.saveable.listSaver(
             save = { listOf(it.editing, it.text) },
@@ -145,7 +156,7 @@ fun rememberInlineAddState(maxLength: Int = TITLE_MAX_LENGTH, onAdd: (String) ->
             },
         ),
     ) { InlineAddState(maxLength) { latest.value(it) } }
-    androidx.activity.compose.BackHandler(state.editing) { state.finish() }
+    androidx.activity.compose.BackHandler(state.editing) { onBack(state) }
     return state
 }
 
@@ -190,6 +201,32 @@ fun AddRow(label: String, state: InlineAddState, modifier: Modifier = Modifier, 
             keyboardActions = KeyboardActions(onDone = { state.commit() }),
         )
     }
+}
+
+/** A row's title edited in place: Enter saves it with [InlineAddState.finish], as a tap elsewhere does ([finishAddOnTapOutside]). */
+@Composable
+fun InlineEditField(state: InlineAddState, label: String, modifier: Modifier = Modifier) {
+    val c = Goyo.colors
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    var field by remember { mutableStateOf(TextFieldValue(state.text, TextRange(state.text.length))) }
+    BasicTextField(
+        value = field,
+        onValueChange = {
+            val text = limitEdit(field.text, it.text, state.maxLength)
+            field = if (text == it.text) it else it.copy(text = text)
+            state.text = text
+        },
+        modifier = modifier.focusRequester(focus).semantics { contentDescription = label },
+        textStyle = Goyo.type.control.copy(color = c.foreground),
+        singleLine = true,
+        cursorBrush = SolidColor(c.foreground),
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Sentences,
+            imeAction = ImeAction.Done,
+        ),
+        keyboardActions = KeyboardActions(onDone = { state.finish() }),
+    )
 }
 
 /** `.maddrow` as a plain button ("+ Add visit", "Search everywhere"): muted icon and label, 48 tall. */

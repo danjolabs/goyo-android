@@ -330,9 +330,19 @@ class TodayModelTest {
         val third = timedTask("Third", d(11), LocalTime.of(17, 0))
         val g = grid(d(11), listOf(first, second, third), DayTaskLayout.SplitOnOverlap)
         // Each row 24 dp below the last: the second's reaches past 17:30, so it and the third overlap 치과.
+        // The first is clear of it, but shares its line and time with them.
         assertEquals(listOf(0f, 24f, 48f), g.tasks.map { it.drop })
-        assertEquals(listOf(false, true, true), g.tasks.map { it.half })
+        assertEquals(listOf(true, true, true), g.tasks.map { it.half })
         assertEquals(listOf(false, true), g.blocks.map { it.half })
+    }
+
+    @Test fun onlyTheFirstOfTheTasksAtATimeLeads() {
+        val tasks = listOf(17 to 0, 17 to 15, 17 to 0, 9 to 0).mapIndexed { i, (hour, minute) ->
+            timedTask("Task $i", d(20), LocalTime.of(hour, minute))
+        }
+        for (layout in DayTaskLayout.entries) {
+            assertEquals(listOf(true, true, false, true), grid(d(20), tasks, layout).tasks.map { it.leads })
+        }
     }
 
     @Test fun aNarrowBlockShowsTheTimeThenTheTitle() {
