@@ -1,4 +1,5 @@
 import java.util.Properties
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 
 plugins {
     alias(libs.plugins.android.application)
@@ -66,7 +67,7 @@ fun buildVersionOf(releaseVersion: String): BuildVersion {
     return BuildVersion(name, hash, isRelease = name == tagged)
 }
 
-val releaseVersion = "0.0.5"
+val releaseVersion = "0.0.6"
 val buildVersion = buildVersionOf(releaseVersion)
 
 android {
@@ -120,6 +121,18 @@ android {
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+    }
+}
+
+// A test checks that each group of the libraries in a release has its license in the app.
+androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+    val groups = variant.runtimeConfiguration.incoming.artifacts.resolvedArtifacts.map { artifacts ->
+        artifacts.mapNotNull { (it.id.componentIdentifier as? ModuleComponentIdentifier)?.group }.distinct()
+    }
+    tasks.withType<Test>().configureEach {
+        jvmArgumentProviders.add(
+            CommandLineArgumentProvider { listOf("-Dgoyo.shippedGroups=${groups.get().joinToString(",")}") },
+        )
     }
 }
 

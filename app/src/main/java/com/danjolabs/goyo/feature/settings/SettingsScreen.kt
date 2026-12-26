@@ -61,7 +61,12 @@ import kotlinx.coroutines.withContext
  * [version] is shown under About; tests pin it, as its commit hash changes with every build.
  */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onAreas: () -> Unit = {}, version: String = "v${BuildConfig.VERSION_NAME}") {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onAreas: () -> Unit = {},
+    onLicenses: () -> Unit = {},
+    version: String = "v${BuildConfig.VERSION_NAME}",
+) {
     val store = LocalGoyoStore.current
     val toaster = LocalToaster.current
     var confirm by remember { mutableStateOf<Confirm?>(null) }
@@ -99,7 +104,13 @@ fun SettingsScreen(onBack: () -> Unit, onAreas: () -> Unit = {}, version: String
                     },
                 ),
             )
-            SettingsCard("About", listOf(Setting("Version", version, chevron = false)))
+            SettingsCard(
+                "About",
+                listOf(
+                    Setting("Version", version, chevron = false),
+                    Setting("Open source licenses", "Libraries, font and icons", onClick = onLicenses),
+                ),
+            )
         }
     }
     when (val asked = confirm) {
