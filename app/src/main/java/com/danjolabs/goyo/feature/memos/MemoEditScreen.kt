@@ -94,8 +94,6 @@ internal fun MemoEditScreen(
     memo: Memo,
     onCancel: () -> Unit,
     onSave: (Memo) -> Unit,
-    /** A memo that isn't saved yet (Move to → Memo): Save works without a change. */
-    isNew: Boolean = false,
     heading: String = "Edit",
     titleFocus: FocusRequester? = null,
     state: MemoEditorState = rememberSaveable(memo.id, saver = MemoEditorState.Saver) { MemoEditorState(memo) },
@@ -117,7 +115,7 @@ internal fun MemoEditScreen(
                 onCancel = onCancel,
                 onConfirm = { onSave(state.toMemo()) },
                 confirmLabel = "Save",
-                confirmEnabled = isNew || state.changed,
+                confirmEnabled = state.changed,
                 leading = { ChecklistTool(state.checkOn, state::toggleCheckLine) },
             )
         },

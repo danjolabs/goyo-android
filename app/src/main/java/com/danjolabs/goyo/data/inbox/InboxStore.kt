@@ -97,7 +97,7 @@ class InboxStore(internal val store: GoyoStore) {
         }
     }
 
-    /** Move to → Memo, saved from the memo editor: [memo] is the draft ([MemoStore.draft]). Returns an undo. */
+    /** Move to → Memo, from the Move to form: [memo] is the draft ([MemoStore.draft]). Returns an undo for the toast. */
     fun moveToMemo(id: Id, memo: Memo): () -> Unit = moveOut(id, MoveTarget.Memo) {
         val m = store.memos.add(memo)
         m.id to { store.memos.remove(m.id) }

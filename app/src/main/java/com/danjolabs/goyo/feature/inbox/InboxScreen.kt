@@ -18,11 +18,10 @@ import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.inbox.InboxItem
 import com.danjolabs.goyo.data.inbox.MoveTarget
 import com.danjolabs.goyo.data.inbox.indexAfterRemoval
-import com.danjolabs.goyo.data.memos.Memo
 import com.danjolabs.goyo.feature.inbox.components.MoveToAppointmentDialog
+import com.danjolabs.goyo.feature.inbox.components.MoveToMemoDialog
 import com.danjolabs.goyo.feature.inbox.components.MoveToTaskDialog
 import com.danjolabs.goyo.feature.inbox.logic.InboxFormats
-import com.danjolabs.goyo.feature.memos.MemoEditScreen
 import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.navigation.LocalAppNavigator
@@ -46,7 +45,6 @@ import com.danjolabs.goyo.ui.components.Selection
 import com.danjolabs.goyo.ui.components.SelectionBar
 import com.danjolabs.goyo.ui.components.SelectionHeader
 import com.danjolabs.goyo.ui.components.count
-import com.danjolabs.goyo.ui.components.jsonSaver
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.components.rememberSelection
 import com.danjolabs.goyo.ui.icons.GoyoIcons
@@ -106,18 +104,6 @@ fun InboxScreen(initialPageId: Id? = null, initialEditId: Id? = null) {
 
     val editing = editId?.let(store.inbox::get)
     when {
-        moving != null && movingTarget == MoveTarget.Memo -> {
-            val draft = rememberSaveable(moving.id, saver = jsonSaver(Memo.serializer())) {
-                store.memos.draft(moving.title, moving.body)
-            }
-            MemoEditScreen(
-                memo = draft,
-                onCancel = ::endMove,
-                onSave = { memo -> moved(MoveTarget.Memo, store.inbox.moveToMemo(moving.id, memo)) },
-                isNew = true,
-            )
-        }
-
         editing != null -> InboxEditScreen(
             item = editing,
             onDone = { edited ->
@@ -140,7 +126,8 @@ fun InboxScreen(initialPageId: Id? = null, initialEditId: Id? = null) {
         when (movingTarget) {
             MoveTarget.Task -> MoveToTaskDialog(moving, { moved(MoveTarget.Task, it) }, ::endMove)
             MoveTarget.Appointment -> MoveToAppointmentDialog(moving, { moved(MoveTarget.Appointment, it) }, ::endMove)
-            MoveTarget.Memo, null -> Unit
+            MoveTarget.Memo -> MoveToMemoDialog(moving, { moved(MoveTarget.Memo, it) }, ::endMove)
+            null -> Unit
         }
     }
 }
