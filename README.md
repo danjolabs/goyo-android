@@ -31,3 +31,9 @@ The screenshot tests run on Robolectric at 390 × 844 dp, the phone size of the 
 
 A release build is signed with the key named in `keystore.properties`, which isn't in Git.
 Without that file it is signed with the debug key, and can't update an installed release.
+
+## Contribute
+
+- [Branches](.agents/skills/branching/SKILL.md): where work happens, and what `main`, `history` and `develop/<version>` hold
+- [Commits](.agents/skills/commit/SKILL.md): how a commit message is written
+- [Releases](.agents/skills/bump-version/SKILL.md): how a version is made and published
