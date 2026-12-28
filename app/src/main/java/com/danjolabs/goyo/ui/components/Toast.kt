@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -205,7 +206,12 @@ fun Toast(msg: ToastMessage, onAction: () -> Unit, modifier: Modifier = Modifier
             Box(
                 Modifier.defaultMinSize(
                     minHeight = GoyoDimens.targetMin,
-                ).clickable(role = Role.Button, onClick = onAction)
+                ).clickable(
+                    interactionSource = null,
+                    indication = ripple(color = c.toastFg),
+                    role = Role.Button,
+                    onClick = onAction,
+                )
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -137,7 +138,14 @@ fun GoyoButton(
             .clip(shape)
             .background(bg)
             .border(1.dp, border, shape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = null,
+                // In the text's colour, as the content colour out here is as dark as a primary button.
+                indication = ripple(color = fg),
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .padding(
                 if (compact) {
                     PaddingValues(
@@ -186,13 +194,15 @@ fun GoyoChip(
 ) {
     val c = Goyo.colors
     val shape = CircleShape
+    val ink = if (selected) c.chipOnFg else c.foreground
+    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier
             .height(GoyoDimens.targetMin)
             // Selectable, so TalkBack says whether the chip is on.
             .selectable(
                 selected = selected,
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
                 role = Role.Tab,
                 onClick = onClick,
@@ -204,12 +214,13 @@ fun GoyoChip(
                 .clip(shape)
                 .background(if (selected) c.chipOnBg else Color.Transparent)
                 .border(1.dp, if (selected) c.chipOnBg else c.border, shape)
+                .indication(interaction, ripple(color = ink))
                 .padding(horizontal = 11.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             leading?.invoke()
-            Text(text, style = Goyo.type.chip, color = if (selected) c.chipOnFg else c.foreground, maxLines = 1)
+            Text(text, style = Goyo.type.chip, color = ink, maxLines = 1)
         }
     }
 }

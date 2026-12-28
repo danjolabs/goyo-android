@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -151,12 +153,13 @@ private val NewItem.icon: ImageVector
 @Composable
 private fun FanButton(kind: NewItem, onClick: () -> Unit) {
     val c = Goyo.colors
+    val interaction = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(GoyoDimens.radius)
     Row(
         Modifier
             .heightIn(min = GoyoDimens.targetMin)
             .clickable(
-                remember { MutableInteractionSource() },
+                interaction,
                 indication = null,
                 role = Role.Button,
                 onClickLabel = "Create",
@@ -169,13 +172,15 @@ private fun FanButton(kind: NewItem, onClick: () -> Unit) {
             kind.label,
             Modifier
                 .shadow(4.dp, shape)
-                .background(c.background, shape)
+                .clip(shape)
+                .background(c.background)
                 .border(GoyoDimens.hairline, c.border, shape)
+                .indication(interaction, ripple())
                 .padding(horizontal = 10.dp, vertical = 6.dp),
             style = Goyo.type.label,
             color = c.foreground,
         )
-        FabCircle(kind.icon, null, FAN_SIZE, Modifier)
+        FabCircle(kind.icon, null, FAN_SIZE, Modifier.indication(interaction, ripple()))
     }
 }
 

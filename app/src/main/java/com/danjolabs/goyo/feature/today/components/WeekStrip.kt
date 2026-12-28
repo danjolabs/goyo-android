@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +39,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -281,11 +284,12 @@ private fun DayCell(
         isToday -> FontWeight.Bold
         else -> FontWeight.Normal
     }
+    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier
             .requiredHeight(ROW_HEIGHT)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
                 onClick = onClick,
@@ -297,7 +301,10 @@ private fun DayCell(
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(DAY_DISC).background(fill, CircleShape), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(DAY_DISC).clip(CircleShape).background(fill).indication(interaction, ripple(color = ink)),
+            contentAlignment = Alignment.Center,
+        ) {
             Text(
                 "${day.dayOfMonth}",
                 style = Goyo.type.control.copy(fontSize = 15.sp, fontWeight = weight, fontFeatureSettings = "tnum"),
@@ -349,8 +356,6 @@ private fun GrabHandle(held: Boolean, open: Boolean, onClick: () -> Unit) {
             .fillMaxWidth()
             .height(16.dp)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
                 role = Role.Button,
                 onClick = onClick,
             )

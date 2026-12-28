@@ -3,6 +3,7 @@ package com.danjolabs.goyo.feature.memos.components
 import android.content.ClipData
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -118,6 +120,7 @@ internal fun CopyButton(
     modifier: Modifier = Modifier,
 ) {
     val c = Goyo.colors
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier
             .drawnSize(height = 26.dp)
@@ -126,9 +129,7 @@ internal fun CopyButton(
                 role = Role.Button,
                 onClickLabel = contentDescription,
                 onClick = onClick,
-                interactionSource = remember {
-                    MutableInteractionSource()
-                },
+                interactionSource = interaction,
                 indication = null,
             ),
         contentAlignment = Alignment.CenterEnd,
@@ -137,6 +138,7 @@ internal fun CopyButton(
             Modifier
                 .clip(RoundedCornerShape(GoyoDimens.radius))
                 .background(if (copied) c.muted else Color.Transparent)
+                .indication(interaction, ripple())
                 .padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),

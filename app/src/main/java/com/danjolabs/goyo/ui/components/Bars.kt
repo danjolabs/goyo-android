@@ -3,6 +3,8 @@ package com.danjolabs.goyo.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -211,12 +214,13 @@ fun BottomNav(selected: Destination, inboxCount: Int, onSelect: (Destination) ->
         ) {
             Destination.entries.forEach { d ->
                 val on = d == selected
+                val interaction = remember { MutableInteractionSource() }
                 Box(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
                         .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
+                            interactionSource = interaction,
                             indication = null,
                             role = Role.Tab,
                         ) { onSelect(d) }
@@ -234,21 +238,31 @@ fun BottomNav(selected: Destination, inboxCount: Int, onSelect: (Destination) ->
                     contentAlignment = Alignment.Center,
                 ) {
                     if (d == Destination.Today) {
-                        HomeButton(on)
+                        HomeButton(on, interaction)
                     } else {
                         val pillBg = if (on) c.muted else Color.Transparent
-                        // The pill's fill is drawn, not clipped, so the badge can overflow its top edge.
-                        Box(Modifier.background(pillBg, CircleShape).padding(horizontal = 20.dp, vertical = 6.dp)) {
-                            GoyoIcon(d.icon(), null, size = 22.dp, tint = if (on) c.foreground else c.mutedForeground)
-                            if (d == Destination.Inbox) {
-                                // top: -6px, right: -9px on the canvas, measured from the icon; the ring adds 2.
-                                CountBadge(
-                                    inboxCount,
-                                    ring = pillBg.takeIf { on } ?: c.background,
-                                    Modifier.align(
-                                        Alignment.TopEnd,
-                                    ).offset(x = 11.dp, y = (-8).dp).widthIn(min = 20.dp),
-                                )
+                        // The pill is a box of its own: clipped around the icon it would cut off the badge.
+                        Box(contentAlignment = Alignment.Center) {
+                            Box(
+                                Modifier
+                                    .matchParentSize()
+                                    .clip(CircleShape)
+                                    .background(pillBg)
+                                    .indication(interaction, ripple()),
+                            )
+                            Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                                val tint = if (on) c.foreground else c.mutedForeground
+                                GoyoIcon(d.icon(), null, size = 22.dp, tint = tint)
+                                if (d == Destination.Inbox) {
+                                    // top: -6px, right: -9px on the canvas, measured from the icon; the ring adds 2.
+                                    CountBadge(
+                                        inboxCount,
+                                        ring = pillBg.takeIf { on } ?: c.background,
+                                        Modifier.align(
+                                            Alignment.TopEnd,
+                                        ).offset(x = 11.dp, y = (-8).dp).widthIn(min = 20.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -260,17 +274,20 @@ fun BottomNav(selected: Destination, inboxCount: Int, onSelect: (Destination) ->
 
 /** `.mi.home .hbtn`: the centre Today button. 52 round, 24 px house icon. */
 @Composable
-private fun HomeButton(on: Boolean) {
+private fun HomeButton(on: Boolean, interaction: InteractionSource) {
     val c = Goyo.colors
+    val ink = if (on) c.primaryForeground else c.foreground
     Box(
         Modifier
             .size(52.dp)
             .then(if (on) Modifier.shadow(4.dp, CircleShape) else Modifier)
-            .background(if (on) c.primary else c.muted, CircleShape)
-            .then(if (on) Modifier else Modifier.border(1.5.dp, c.border, CircleShape)),
+            .clip(CircleShape)
+            .background(if (on) c.primary else c.muted)
+            .then(if (on) Modifier else Modifier.border(1.5.dp, c.border, CircleShape))
+            .indication(interaction, ripple(color = ink)),
         contentAlignment = Alignment.Center,
     ) {
-        GoyoIcon(GoyoIcons.Today, null, size = 24.dp, tint = if (on) c.primaryForeground else c.foreground)
+        GoyoIcon(GoyoIcons.Today, null, size = 24.dp, tint = ink)
     }
 }
 
