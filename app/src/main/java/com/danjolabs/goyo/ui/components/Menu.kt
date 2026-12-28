@@ -18,6 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.ui.icons.GoyoIcons
@@ -51,14 +55,17 @@ fun GoyoMenu(
     )
 }
 
-/** `.menu .opt`: 48 tall, icon 18, 15 px text; [danger] is `.opt.danger`; [trailing] is the muted `.s` text. */
+/**
+ * `.menu .opt`: 48 tall, icon 18, 15 px text; [danger] is `.opt.danger`; [trailing] is the muted `.s` text.
+ * [selected] is given for a choice of which one is on, which gets a check; null for an action.
+ */
 @Composable
 fun GoyoMenuItem(
     text: String,
     onClick: () -> Unit,
     icon: ImageVector? = null,
     danger: Boolean = false,
-    selected: Boolean = false,
+    selected: Boolean? = null,
     trailing: String? = null,
 ) {
     val c = Goyo.colors
@@ -75,16 +82,21 @@ fun GoyoMenuItem(
         },
         onClick = onClick,
         leadingIcon = icon?.let { { GoyoIcon(it, null, size = 18.dp, tint = fg) } },
-        trailingIcon = if (selected) {
+        trailingIcon = if (selected == true) {
             (
                 {
-                    GoyoIcon(com.danjolabs.goyo.ui.icons.GoyoIcons.Check, "Selected", size = 18.dp, tint = c.foreground)
+                    GoyoIcon(com.danjolabs.goyo.ui.icons.GoyoIcons.Check, null, size = 18.dp, tint = c.foreground)
                 }
                 )
         } else {
             null
         },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().semantics {
+            if (selected != null) {
+                role = Role.RadioButton
+                this.selected = selected
+            }
+        },
         contentPadding = PaddingValues(horizontal = 12.dp),
         colors = MenuDefaults.itemColors(textColor = fg, leadingIconColor = fg),
     )

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -78,7 +79,7 @@ fun SettingsScreen(
                 if (store.areas.isDefault(it)) "${it.name} (default)" else it.name
             }
             SettingsCard("Areas", listOf(Setting("Manage areas", areas, chevron = true, onClick = onAreas)))
-            SettingsCard("Appearance", listOf(Setting("Theme", store.theme.name) { close -> ThemeOptions(close) }))
+            SettingsCard("Appearance", listOf(Setting("Theme", store.theme.label) { close -> ThemeOptions(close) }))
             SettingsCard(
                 "Data",
                 listOf(
@@ -162,15 +163,17 @@ fun SettingsScreen(
 @Composable
 private fun ThemeOptions(close: () -> Unit) {
     val store = LocalGoyoStore.current
-    ThemeChoice.entries.forEach { choice ->
-        GoyoMenuItem(
-            choice.name,
-            {
-                store.theme = choice
-                close()
-            },
-            selected = choice == store.theme,
-        )
+    Column(Modifier.selectableGroup()) {
+        ThemeChoice.entries.forEach { choice ->
+            GoyoMenuItem(
+                choice.label,
+                {
+                    store.theme = choice
+                    close()
+                },
+                selected = choice == store.theme,
+            )
+        }
     }
 }
 
@@ -263,10 +266,11 @@ private fun SettingRow(r: Setting) {
     val c = Goyo.colors
     var menuOpen by remember { mutableStateOf(false) }
     val onClick = if (r.menu != null) ({ menuOpen = true }) else r.onClick
+    val role = if (r.menu != null) Role.DropdownList else Role.Button
     Box {
         Row(
             Modifier.fillMaxWidth()
-                .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+                .then(if (onClick != null) Modifier.clickable(role = role, onClick = onClick) else Modifier)
                 .defaultMinSize(minHeight = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
