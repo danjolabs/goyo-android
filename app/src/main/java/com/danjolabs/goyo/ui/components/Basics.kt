@@ -50,6 +50,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -166,12 +168,15 @@ fun GoyoButton(
     }
 }
 
-/** `.sec`: section label, e.g. "Pinned". */
+/** `.sec`: section label, e.g. "Pinned"; a heading for screen readers. */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        modifier.fillMaxWidth().padding(start = GoyoDimens.gutter, end = GoyoDimens.gutter, top = 16.dp, bottom = 6.dp),
+        modifier
+            .fillMaxWidth()
+            .padding(start = GoyoDimens.gutter, end = GoyoDimens.gutter, top = 16.dp, bottom = 6.dp)
+            .semantics { heading() },
         style = Goyo.type.section,
         color = Goyo.colors.mutedForeground,
     )
