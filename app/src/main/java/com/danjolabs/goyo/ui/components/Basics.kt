@@ -257,7 +257,7 @@ fun GoyoSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: M
             },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(36.dp, 20.dp).clip(CircleShape).background(if (checked) c.primary else c.border)) {
+        Box(Modifier.size(36.dp, 20.dp).clip(CircleShape).background(if (checked) c.primary else c.input)) {
             Box(
                 Modifier
                     .offset(x = if (checked) 18.dp else 2.dp, y = 2.dp)
@@ -318,7 +318,7 @@ fun GoyoTextField(
                                 shape,
                             ).background(
                                 c.background,
-                            ).border(1.dp, if (focused) c.foreground else c.border, shape)
+                            ).border(1.dp, if (focused) c.foreground else c.input, shape)
                         } else {
                             Modifier
                         },

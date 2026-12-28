@@ -16,7 +16,9 @@ internal object Palette {
     val Neutral200 = Color(0xFFE5E5E5)
     val Neutral300 = Color(0xFFD4D4D4)
     val Neutral400 = Color(0xFFA1A1A1)
+    val Neutral450 = Color(0xFF8A8A8A)
     val Neutral500 = Color(0xFF737373)
+    val Neutral550 = Color(0xFF6B6B6B)
     val Neutral600 = Color(0xFF525252)
     val Neutral700 = Color(0xFF404040)
     val Neutral750 = Color(0xFF2E2E2E)
@@ -38,6 +40,8 @@ data class GoyoColors(
     val muted: Color,
     val mutedForeground: Color,
     val border: Color,
+    /** The edge of a field and the off switch, which nothing else shows: 3:1 or more in both themes. */
+    val input: Color,
     val primary: Color,
     val primaryForeground: Color,
     val primaryForegroundFaint: Color,
@@ -74,8 +78,9 @@ val LightGoyoColors = GoyoColors(
     foreground = Palette.Neutral950,
     card = Palette.Neutral0,
     muted = Palette.Neutral100,
-    mutedForeground = Palette.Neutral500,
+    mutedForeground = Palette.Neutral550,
     border = Palette.Neutral200,
+    input = Palette.Neutral450,
     primary = Palette.Neutral900,
     primaryForeground = Palette.Neutral50,
     primaryForegroundFaint = Palette.WhiteA30,
@@ -99,6 +104,7 @@ val DarkGoyoColors = GoyoColors(
     muted = Palette.Neutral800,
     mutedForeground = Palette.Neutral400,
     border = Palette.Neutral750,
+    input = Palette.Neutral550,
     primary = Palette.Neutral200,
     primaryForeground = Palette.Neutral900,
     primaryForegroundFaint = Palette.WhiteA30,

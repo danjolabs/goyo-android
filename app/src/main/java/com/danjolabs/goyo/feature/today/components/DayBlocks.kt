@@ -118,18 +118,20 @@ internal fun TimedAppointment(
         )
     }
     val shape = RoundedCornerShape(6.dp)
+    // Only the colour of a passed one fades: its text has to stay readable.
+    val strength = if (a.passed) 0.5f else 1f
+    val ink = if (a.passed) c.mutedForeground else c.foreground
     Row(
         Modifier
             .offset(x = areaStart + laneWidth * slot.lane, y = hourY(start, hourDp) + 1.dp)
             .width(blockWidth)
             .height(height)
-            .alpha(if (a.passed) 0.5f else 1f)
             .clip(shape)
             .background(c.background)
-            .background(accent.copy(alpha = if (c.isDark) 0.28f else 0.16f))
+            .background(accent.copy(alpha = (if (c.isDark) 0.28f else 0.16f) * strength))
             .clickable(role = Role.Button, onClickLabel = "Open appointment", onClick = onClick),
     ) {
-        Box(Modifier.width(BLOCK_BAR).fillMaxHeight().background(accent))
+        Box(Modifier.width(BLOCK_BAR).fillMaxHeight().background(accent.copy(alpha = strength)))
         Column(Modifier.weight(1f).padding(horizontal = BLOCK_PAD_H, vertical = BLOCK_PAD_V)) {
             lines.forEach { line ->
                 when (line) {
@@ -138,7 +140,7 @@ internal fun TimedAppointment(
                             a.title,
                             Modifier.weight(1f, fill = false),
                             style = titleStyle,
-                            color = c.foreground,
+                            color = ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -159,7 +161,7 @@ internal fun TimedAppointment(
                     BlockLine.Title -> Text(
                         a.title,
                         style = titleStyle,
-                        color = c.foreground,
+                        color = ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -179,7 +181,6 @@ internal fun AllDayAppointment(a: DayAppointment, onClick: () -> Unit) {
     Row(
         Modifier
             .height(24.dp)
-            .alpha(if (a.passed) 0.5f else 1f)
             .clip(RoundedCornerShape(6.dp))
             .background(c.background)
             .clickable(role = Role.Button, onClickLabel = "Open appointment", onClick = onClick)
@@ -192,7 +193,7 @@ internal fun AllDayAppointment(a: DayAppointment, onClick: () -> Unit) {
             a.title,
             Modifier.weight(1f, fill = false),
             style = Goyo.type.caption.copy(fontWeight = FontWeight.Medium),
-            color = c.foreground,
+            color = if (a.passed) c.mutedForeground else c.foreground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
