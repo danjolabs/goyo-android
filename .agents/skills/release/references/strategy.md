@@ -1,6 +1,6 @@
 # Goyo's versioning and release strategy
 
-The decisions the `bump-version` and `branching` skills follow, with the reason for each.
+The decisions the `release` and `branching` skills follow, with the reason for each.
 When the owner changes a decision, change it here first, then in the skills, and ask whether the other projects should follow.
 
 ## Contents
@@ -40,10 +40,10 @@ Semver over CalVer: releases happen when something is ready, not on a schedule, 
 
 - The build files hold the last released version (`releaseVersion` in `app/build.gradle.kts` for Android, `version` in `package.json` once the API and web are released), and the build reads it from there.
 - The annotated tag `v<version>` on the release commit is the record of a release.
-- The bump skill changes both together; the build warns when the latest tag and the build file disagree.
+- The release skill changes both together; the build warns when the latest tag and the build file disagree.
 
 Keeping the version in the build files means builds without git still know their version, and tools such as Android Studio see it.
-The cost is two places to keep in step, which is the bump skill's job.
+The cost is two places to keep in step, which is the release skill's job.
 
 ## 4. The release commit and tag
 
@@ -81,7 +81,7 @@ Apps show a label computed at build time from `git describe --tags --long --matc
   The release APK is built again after tagging, because one built before the tag still has a `-dev` label.
 - The hash is the plain short hash, without the `g` that `git describe` adds; git may make it longer than 7 characters to keep it unique.
 - `-dev` assumes the next patch, because nobody knows the next bump yet; the label still sorts above the last release and below any real next one.
-- The label is display only: it never goes into a build file or a tag, and the bump skill never edits it.
+- The label is display only: it never goes into a build file or a tag, and the release skill never edits it.
 - The build must not fail when git is missing.
 - Anything that caches build inputs must notice new commits and new tags.
 - Screenshot or snapshot tests pin the label, so a new commit doesn't change them.

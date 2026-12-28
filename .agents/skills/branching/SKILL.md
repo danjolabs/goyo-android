@@ -19,8 +19,8 @@ history          ─────────────── ● ────�
 
 | Branch | What it holds | Who changes it |
 | --- | --- | --- |
-| `main` | The releases; each `v<version>` tag is on one of its commits | Only a release, through the `bump-version` skill |
-| `history` | Every commit of the released `develop/<version>` branches, with one merge commit per release, named after it | Only a release, through the `bump-version` skill |
+| `main` | The releases; each `v<version>` tag is on one of its commits | Only a release, through the `release` skill |
+| `history` | Every commit of the released `develop/<version>` branches, with one merge commit per release, named after it | Only a release, through the `release` skill |
 | `develop/<version>` | The work since the release `<version>`, with every commit and its reason | Everyday work |
 | `<kind>/<name>`, such as `feat/sign-in` | One larger piece of work, started from the current `develop/<version>` | Whoever does that work |
 | `develop/<version>-hotfix` | A fix for the released `<version>` | A hotfix (below) |
@@ -58,7 +58,7 @@ git log history develop/<current> --grep "Action: inbox/capture" --not "$(git lo
 ```
 
 Treat older bodies as out of date: the spec and the code say what is true now.
-What has to last longer is moved into the spec or a comment at the minor release, by the `bump-version` skill.
+What has to last longer is moved into the spec or a comment at the minor release, by the `release` skill.
 
 A released `develop/*` branch isn't needed once `origin/history` has its commits: `git merge-base --is-ancestor <branch> origin/history` succeeds.
 Delete one, locally or on GitHub, only when the owner says so.
@@ -71,7 +71,7 @@ Otherwise fix the bug there and release a patch.
 With `0.0.3` released and unfinished work on `develop/0.0.3`:
 
 1. `git switch -c develop/0.0.3-hotfix v0.0.3`, and commit the fix there.
-2. Release it as the next patch, `0.0.4`, with the `bump-version` skill.
+2. Release it as the next patch, `0.0.4`, with the `release` skill.
    The fix gets a version of its own; `v0.0.3` never moves.
 3. Bring the fix under the unfinished work.
    Never skip this: the next release would conflict with the fix or undo it.

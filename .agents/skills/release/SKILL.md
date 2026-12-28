@@ -1,9 +1,9 @@
 ---
-name: bump-version
+name: release
 description: Bump Goyo for Android's semantic version (major, minor or patch), update releaseVersion, squash the current `develop/<version>` branch into one release commit on `main`, tag it `v<version>` with the changes since the previous tag, add the branch to `history`, start the next `develop/<version>` branch, and publish it as a GitHub release with its APK and notes. Use this whenever the owner asks to bump, version up, release, publish or tag a version of the app, or asks for its release notes or change log, for example "bump the patch", "minor release", "cut 0.0.3" or "tag a new version". Use it only when asked; never bump the version as a side effect of other work.
 ---
 
-# Bumping Goyo's version
+# Releasing Goyo
 
 Goyo for Android uses semantic versioning and is before 0.1.0, so its versions are `0.0.x` until the owner says otherwise.
 The owner decides which part to bump and says so; this skill carries it out.

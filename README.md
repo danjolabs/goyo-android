@@ -36,4 +36,4 @@ Without that file it is signed with the debug key, and can't update an installed
 
 - [Branches](.agents/skills/branching/SKILL.md): where work happens, and what `main`, `history` and `develop/<version>` hold
 - [Commits](.agents/skills/commit/SKILL.md): how a commit message is written
-- [Releases](.agents/skills/bump-version/SKILL.md): how a version is made and published
+- [Releases](.agents/skills/release/SKILL.md): how a version is made and published

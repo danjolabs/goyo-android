@@ -30,7 +30,7 @@ The same words are used in goyo-spec, goyo-api, goyo-web and goyo-android, so on
 
 `feat` names where the change is, not that it is new: a fix to the inbox is `feat: (inbox)` too.
 
-The merges on `history` are the only commits without this form: their subject is the bare version, `0.0.3`, and the `bump-version` skill makes them.
+The merges on `history` are the only commits without this form: their subject is the bare version, `0.0.3`, and the `release` skill makes them.
 
 Name at most two areas, the more important first: `shared: (auth, sync) …`.
 A change across more features than that is `shared: (app)`, or `shared: (ui)` when it is only how they look.
