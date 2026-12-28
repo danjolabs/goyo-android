@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -403,17 +404,32 @@ fun Modifier.focusRing(focused: Boolean, shape: RoundedCornerShape, color: Color
  * A list's empty state, in the middle of its space: one calm, muted line ("Nothing to triage"), under a small
  * [illustration]. [barsAbove] is the height of the bars between the page's header and the list; leaving as much free
  * below puts the message at the same height on every page. The illustration only decorates, so TalkBack reads just
- * the line. The same slot will hold loading and error lines, without an
+ * the line. An [action] hangs under the line without moving it. The same slot will hold loading and error lines, without an
  * illustration, once data comes from a server.
  */
 @Composable
-fun EmptyListMessage(text: String, @DrawableRes illustration: Int? = null, barsAbove: Dp = 0.dp) {
+fun EmptyListMessage(
+    text: String,
+    @DrawableRes illustration: Int? = null,
+    barsAbove: Dp = 0.dp,
+    action: (@Composable () -> Unit)? = null,
+) {
     Column(
         Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = barsAbove),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
         if (illustration != null) Image(painterResource(illustration), contentDescription = null)
-        Text(text, style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text, style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center)
+            if (action != null) {
+                Box(
+                    Modifier.layout { measurable, constraints ->
+                        val content = measurable.measure(constraints)
+                        layout(content.width, 0) { content.place(0, 16.dp.roundToPx()) }
+                    },
+                ) { action() }
+            }
+        }
     }
 }
