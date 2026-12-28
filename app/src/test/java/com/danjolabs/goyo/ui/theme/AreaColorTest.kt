@@ -36,4 +36,10 @@ class AreaColorTest {
             }
         }
     }
+
+    @Test fun theChoicesHaveNames() {
+        val names = "Blue, Gray, Brown, Green, Purple, Teal, Orange, Pink, Yellow, Cyan"
+        assertEquals(names, AreaColor.Choices.joinToString { it.name })
+        assertEquals("#123456", AreaColor(0x123456).name)
+    }
 }

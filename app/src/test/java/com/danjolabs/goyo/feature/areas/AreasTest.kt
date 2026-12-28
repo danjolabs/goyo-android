@@ -63,10 +63,10 @@ class AreasTest {
         rule.onNodeWithContentDescription("Colour code").performTextReplacement("nope")
         assertEquals("nope", code)
         rule.onNodeWithText("Type a code such as #2563eb or 37, 99, 235.").assertExists()
-        rule.onNodeWithContentDescription("#16a34a").performClick()
+        rule.onNodeWithContentDescription("Green").performClick()
         rule.onNodeWithText("Type a code such as #2563eb or 37, 99, 235.").assertDoesNotExist()
         assertEquals("#16a34a", code)
-        rule.onNodeWithContentDescription("#16a34a").assertIsSelected()
+        rule.onNodeWithContentDescription("Green").assertIsSelected()
     }
 
     @Test fun theSquareAndTheBarSetTheCode() {

@@ -168,7 +168,7 @@ private fun Swatch(color: AreaColor, selected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.size(GoyoDimens.targetMin).clip(CircleShape)
             .selectable(selected, role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = color.toString() },
+            .semantics { contentDescription = color.name },
         contentAlignment = Alignment.Center,
     ) {
         if (selected) Box(Modifier.size(40.dp).border(2.dp, c.foreground, CircleShape))
