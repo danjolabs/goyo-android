@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import com.danjolabs.goyo.app.GoyoApp
+import com.danjolabs.goyo.feature.settings.SettingsScreen
 import com.danjolabs.goyo.feature.settings.components.ColorPicker
 import com.danjolabs.goyo.feature.settings.components.Hsv
 import com.danjolabs.goyo.navigation.Destination
@@ -43,6 +44,13 @@ class AreasTest {
     private val tasks get() = store.tasks
     private val areas get() = store.areas
     private fun area(name: String) = areas.items.first { it.name == name }
+
+    @Test fun settingsCountsTheAreasAndNamesTheDefault() {
+        rule.setGoyo(store) { SettingsScreen(onBack = {}, onAreas = {}) }
+        rule.onNodeWithText("${areas.items.size} areas · Personal is the default").assertExists()
+        rule.runOnIdle { areas.items.filterNot(areas::isDefault).forEach { areas.delete(it.id) } }
+        rule.onNodeWithText("1 area · Personal is the default").assertExists()
+    }
 
     private fun open() {
         rule.setGoyo(store) { GoyoApp(store, Destination.Inbox) }

@@ -47,6 +47,7 @@ import com.danjolabs.goyo.ui.components.Hairline
 import com.danjolabs.goyo.ui.components.LocalToaster
 import com.danjolabs.goyo.ui.components.PageScaffold
 import com.danjolabs.goyo.ui.components.SectionLabel
+import com.danjolabs.goyo.ui.components.count
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
@@ -75,9 +76,7 @@ fun SettingsScreen(
     BackHandler(onBack = onBack)
     PageScaffold(header = { BackHeader(onBack, title = "Settings") }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = GoyoDimens.pageEnd)) {
-            val areas = store.areas.items.joinToString(" · ") {
-                if (store.areas.isDefault(it)) "${it.name} (default)" else it.name
-            }
+            val areas = "${count(store.areas.items.size, "area")} · ${store.areas.default.name} is the default"
             SettingsCard("Areas", listOf(Setting("Manage areas", areas, chevron = true, onClick = onAreas)))
             SettingsCard("Appearance", listOf(Setting("Theme", store.theme.label) { close -> ThemeOptions(close) }))
             SettingsCard(
