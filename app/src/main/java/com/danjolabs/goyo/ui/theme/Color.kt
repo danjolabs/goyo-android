@@ -29,7 +29,6 @@ internal object Palette {
     val Red600 = Color(0xFFE7000B)
     val Neutral950A40 = Color(0x660A0A0A)
     val Neutral500A20 = Color(0x33737373)
-    val WhiteA30 = Color(0x4DFFFFFF)
 }
 
 @Immutable
@@ -44,7 +43,6 @@ data class GoyoColors(
     val input: Color,
     val primary: Color,
     val primaryForeground: Color,
-    val primaryForegroundFaint: Color,
     val accent: Color,
     val destructive: Color,
     /** A destructive fill (the swipe-to-delete background) and the text on it: 4.5:1 or more in both themes. */
@@ -83,7 +81,6 @@ val LightGoyoColors = GoyoColors(
     input = Palette.Neutral450,
     primary = Palette.Neutral900,
     primaryForeground = Palette.Neutral50,
-    primaryForegroundFaint = Palette.WhiteA30,
     accent = Palette.Neutral100,
     destructive = Palette.Red600,
     destructiveFill = Palette.Red600,
@@ -107,7 +104,6 @@ val DarkGoyoColors = GoyoColors(
     input = Palette.Neutral550,
     primary = Palette.Neutral200,
     primaryForeground = Palette.Neutral900,
-    primaryForegroundFaint = Palette.WhiteA30,
     accent = Palette.Neutral800,
     destructive = Palette.Red400,
     destructiveFill = Palette.Red600,

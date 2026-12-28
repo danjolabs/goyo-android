@@ -352,7 +352,7 @@ fun SplitButton(
                     Text(label, style = Goyo.type.button)
                 }
             }
-            Box(Modifier.size(1.dp, 24.dp).background(c.primaryForegroundFaint))
+            Box(Modifier.size(1.dp, 24.dp).background(c.primaryForeground.copy(alpha = 0.3f)))
             Box(
                 Modifier.size(
                     40.dp,
