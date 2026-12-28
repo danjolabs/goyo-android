@@ -25,11 +25,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -55,6 +57,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.flow.first
 
 /*
  * The canvas doesn't draw adding or editing a visit, nor editing a group. These are the plainest forms that fit:
@@ -273,11 +276,17 @@ internal fun NewAppointmentDialog(
     var title by rememberSaveable { mutableStateOf("") }
     val on = rememberWhenState(null, LocalGoyoStore.current.today(), null, null)
     val titleFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { titleFocus.requestFocus() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("New appointment", style = Goyo.type.backTitle) },
         text = {
+            // In the dialog's own content, which is composed after what is around it. The keyboard only comes up for a
+            // window that has focus.
+            val window = LocalWindowInfo.current
+            LaunchedEffect(Unit) {
+                snapshotFlow { window.isWindowFocused }.first { it }
+                titleFocus.requestFocus()
+            }
             NewAppointmentFields(title, { title = it }, on, Modifier.focusRequester(titleFocus))
         },
         confirmButton = {
