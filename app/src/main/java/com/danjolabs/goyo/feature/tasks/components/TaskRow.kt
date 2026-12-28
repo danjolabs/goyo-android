@@ -108,7 +108,7 @@ fun TaskRow(
                     .size(GoyoDimens.targetMin)
                     .then(
                         if (onCheck != null) {
-                            Modifier.clickable(role = Role.Checkbox, onClickLabel = label, onClick = onCheck)
+                            Modifier.clickable(role = Role.Checkbox, onClick = onCheck)
                                 // TalkBack says checked or not checked (picked, in multi-select).
                                 .semantics { toggleableState = ToggleableState(picked ?: (kind == TaskRowKind.Done)) }
                         } else {

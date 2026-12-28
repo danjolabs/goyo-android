@@ -127,7 +127,6 @@ internal fun CopyButton(
             .defaultMinSize(GoyoDimens.targetMin, GoyoDimens.targetMin)
             .clickable(
                 role = Role.Button,
-                onClickLabel = contentDescription,
                 onClick = onClick,
                 interactionSource = interaction,
                 indication = null,

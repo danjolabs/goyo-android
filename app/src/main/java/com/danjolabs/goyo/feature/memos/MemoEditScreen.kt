@@ -168,7 +168,7 @@ private fun ChecklistTool(on: Boolean, onClick: () -> Unit) {
             .size(GoyoDimens.targetMin)
             .clip(RoundedCornerShape(GoyoDimens.radius))
             .background(if (on) c.muted else c.background)
-            .clickable(role = Role.Switch, onClickLabel = "Checklist", onClick = onClick),
+            .clickable(role = Role.Switch, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { GoyoIcon(GoyoIcons.Tasks, "Checklist", tint = c.foreground) }
 }

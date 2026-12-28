@@ -32,6 +32,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -246,7 +247,7 @@ fun CompactRow(
                                     layout(p.width, h) { p.place(0, (h - p.height) / 2) }
                                 }
                                 .size(GoyoDimens.targetMin)
-                                .clickable(onClickLabel = "More", onClick = onMenu),
+                                .clickable(role = Role.Button, onClick = onMenu),
                             contentAlignment = Alignment.Center,
                         ) {
                             Box(
@@ -317,7 +318,7 @@ fun GoyoTabs(items: List<String>, selected: Int, onSelect: (Int) -> Unit, modifi
                 Box(
                     Modifier
                         .weight(1f)
-                        .clickable(role = androidx.compose.ui.semantics.Role.Tab) { onSelect(i) }
+                        .clickable(role = Role.Tab) { onSelect(i) }
                         .semantics { this.selected = on },
                     contentAlignment = Alignment.Center,
                 ) {

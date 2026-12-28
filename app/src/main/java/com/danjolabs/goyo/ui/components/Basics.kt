@@ -99,7 +99,7 @@ fun GoyoIconButton(
             .size(width, height)
             .clip(RoundedCornerShape(GoyoDimens.radius))
             .background(if (selected) c.muted else Color.Transparent)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         // ‹ › fade at the first or last item.

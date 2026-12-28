@@ -321,7 +321,7 @@ private fun FieldRow(state: MemoEditorState, f: EditField, sub: Boolean, modifie
             Modifier
                 .drawnSize(width = 40.dp)
                 .size(GoyoDimens.targetMin)
-                .clickable(role = Role.Button, onClickLabel = "Remove ${f.label}") { state.remove(f) },
+                .clickable(role = Role.Button) { state.remove(f) },
             contentAlignment = Alignment.Center,
         ) { GoyoIcon(GoyoIcons.Close, "Remove ${f.label.ifBlank { "field" }}", size = 16.dp, tint = c.mutedForeground) }
     }
@@ -348,7 +348,7 @@ private fun GroupRow(state: MemoEditorState, g: EditEntry.Group, modifier: Modif
             Modifier
                 .drawnSize(width = 40.dp, height = 40.dp)
                 .size(GoyoDimens.targetMin)
-                .clickable(role = Role.Button, onClickLabel = "Ungroup") { state.ungroup(g) },
+                .clickable(role = Role.Button) { state.ungroup(g) },
             contentAlignment = Alignment.Center,
         ) { GoyoIcon(GoyoIcons.Close, "Ungroup ${g.name}", size = 16.dp, tint = c.mutedForeground) }
     }

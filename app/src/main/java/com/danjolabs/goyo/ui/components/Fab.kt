@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.navigation.LocalAppNavigator
@@ -76,7 +78,6 @@ fun BoxScope.GoyoFab(
             GoyoDimens.targetMin,
             Modifier.combinedClickable(
                 role = Role.Button,
-                onClickLabel = label,
                 onLongClickLabel = onLongClickLabel,
                 onLongClick = onLongClick,
                 onClick = onClick,
@@ -100,12 +101,13 @@ fun BoxScope.NewItemFab(visible: Boolean, onClick: () -> Unit, label: String = "
         Box(
             Modifier
                 .matchParentSize()
+                .semantics { contentDescription = "Close" }
                 .clickable(
                     remember {
                         MutableInteractionSource()
                     },
                     indication = null,
-                    onClickLabel = "Close",
+                    role = Role.Button,
                 ) { fanned = false },
         )
     }

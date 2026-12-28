@@ -119,7 +119,7 @@ private fun HeaderButton(icon: ImageVector, label: String, onClick: () -> Unit) 
         Modifier
             .size(44.dp, 38.dp)
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { GoyoIcon(icon, label, size = 18.dp, tint = Goyo.colors.mutedForeground) }
 }

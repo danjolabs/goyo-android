@@ -157,7 +157,7 @@ fun TaskTabRow(
                     GoyoIcons.Sort,
                     "Sort",
                     sortMenuOpen || sort != SortMode.Custom,
-                    Modifier.clickable(role = Role.Button, onClickLabel = "Sort") { onSortMenu(true) },
+                    Modifier.clickable(role = Role.Button) { onSortMenu(true) },
                 )
                 SortMenu(sortMenuOpen, sort, {
                     onSort(it)

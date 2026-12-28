@@ -323,7 +323,7 @@ fun SplitButton(
     onClick: () -> Unit,
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
-    menuContentDescription: String = "More targets",
+    menuContentDescription: String = "Move to…",
     iconOnly: Boolean = false,
 ) {
     val c = Goyo.colors
@@ -337,7 +337,7 @@ fun SplitButton(
                     Modifier.size(
                         64.dp,
                         GoyoDimens.targetMin,
-                    ).clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+                    ).clickable(role = Role.Button, onClick = onClick),
                     contentAlignment = Alignment.Center,
                 ) { GoyoIcon(icon, label, size = 22.dp) }
             } else {
@@ -357,7 +357,7 @@ fun SplitButton(
                 Modifier.size(
                     40.dp,
                     GoyoDimens.targetMin,
-                ).clickable(role = Role.Button, onClickLabel = menuContentDescription, onClick = onMenu),
+                ).clickable(role = Role.Button, onClick = onMenu),
                 contentAlignment = Alignment.Center,
             ) { GoyoIcon(GoyoIcons.Expand, menuContentDescription, size = 18.dp) }
         }
