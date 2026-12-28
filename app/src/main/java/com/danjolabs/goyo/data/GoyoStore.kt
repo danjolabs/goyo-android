@@ -128,7 +128,7 @@ class GoyoStore(val clock: Clock = DeviceClock) {
         }
     }
 
-    /** Settings → Clear all data: everything goes, leaving the one default area the app needs. */
+    /** Settings → Delete all data: everything goes, leaving the one default area the app needs. */
     fun clearAll() {
         clearLists()
         areaFilter = null

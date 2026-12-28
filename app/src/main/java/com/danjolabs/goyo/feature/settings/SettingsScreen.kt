@@ -95,7 +95,7 @@ fun SettingsScreen(
                         onClick = { confirm = Confirm.LoadSamples },
                     ),
                     Setting(
-                        "Clear all data",
+                        "Delete all data",
                         "Deletes everything on this device",
                         destructive = true,
                         onClick = { confirm = Confirm.ClearAll },
@@ -130,9 +130,9 @@ fun SettingsScreen(
         )
 
         Confirm.ClearAll -> ConfirmDialog(
-            title = "Clear all data?",
+            title = "Delete all data?",
             text = "Every task, memo, appointment and inbox item on this device is deleted. This can't be undone.",
-            action = "Clear",
+            action = "Delete",
             destructive = true,
             onConfirm = {
                 store.clearAll()
