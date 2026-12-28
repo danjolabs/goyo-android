@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -38,6 +39,7 @@ import com.danjolabs.goyo.navigation.Destination
 import com.danjolabs.goyo.testing.PHONE
 import com.danjolabs.goyo.testing.canvasStore
 import com.danjolabs.goyo.testing.setGoyo
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -114,6 +116,10 @@ class AccessibilityTest {
         status.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
         rule.onNode(hasSetTextAction()).performTextInput("passport")
         status.assertContentDescriptionEquals("1 result")
+        // Compose keeps what another node covers from screen readers, although a test still finds it.
+        val node = status.fetchSemanticsNode()
+        val heard = (node.root as ViewRootForTest).view.accessibilityNodeProvider.createAccessibilityNodeInfo(node.id)
+        assertEquals("1 result", heard?.contentDescription)
         rule.onNode(hasSetTextAction()).performTextInput("qqq")
         status.assertContentDescriptionEquals("No results")
         rule.onNode(hasSetTextAction()).assertIsFocused()

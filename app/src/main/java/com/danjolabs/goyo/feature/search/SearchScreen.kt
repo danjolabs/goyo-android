@@ -97,7 +97,6 @@ fun SearchScreen(from: Destination, onClose: () -> Unit, initialQuery: String = 
             else -> listOf(scope to Search.find(store, query, scope))
         }
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            ResultCount(if (query.isBlank()) null else groups.sumOf { (_, hits) -> hits.size })
             LazyColumn(Modifier.fillMaxSize()) {
                 groups.forEach { (where, hits) ->
                     item(key = "sec:$where") { SectionLabel(where.label) }
@@ -136,6 +135,8 @@ fun SearchScreen(from: Destination, onClose: () -> Unit, initialQuery: String = 
                     }
                 }
             }
+            // After the list, as a screen reader isn't told of what a later sibling covers.
+            ResultCount(if (query.isBlank()) null else groups.sumOf { (_, hits) -> hits.size })
         }
     }
 }
