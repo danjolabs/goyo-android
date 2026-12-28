@@ -127,7 +127,9 @@ internal fun TimedAppointment(
     val shape = RoundedCornerShape(6.dp)
     // Only the colour of a passed one fades: its text has to stay readable.
     val strength = if (a.passed) 0.5f else 1f
+    val tint = c.areaTint(a.color)
     val ink = if (a.passed) c.mutedForeground else c.foreground
+    val metaInk = if (a.passed) c.mutedForeground else c.tintedForeground
     Row(
         Modifier
             .offset(x = areaStart + laneWidth * slot.lane, y = hourY(start, hourDp) + 1.dp)
@@ -135,7 +137,7 @@ internal fun TimedAppointment(
             .height(height)
             .clip(shape)
             .background(c.background)
-            .background(accent.copy(alpha = (if (c.isDark) 0.28f else 0.16f) * strength))
+            .background(tint.copy(alpha = tint.alpha * strength))
             .clickable(role = Role.Button, onClickLabel = "Open appointment", onClick = onClick),
     ) {
         Box(Modifier.width(BLOCK_BAR).fillMaxHeight().background(accent.copy(alpha = strength)))
@@ -151,19 +153,19 @@ internal fun TimedAppointment(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text(timeText, style = timeStyle, color = c.mutedForeground, maxLines = 1, softWrap = false)
+                        Text(timeText, style = timeStyle, color = metaInk, maxLines = 1, softWrap = false)
                     }
 
                     BlockLine.Note -> Text(
                         a.appointment.note,
                         style = Goyo.type.caption,
-                        color = c.mutedForeground,
+                        color = metaInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
 
                     BlockLine.Time ->
-                        Text(timeText, style = timeStyle, color = c.mutedForeground, maxLines = 1, softWrap = false)
+                        Text(timeText, style = timeStyle, color = metaInk, maxLines = 1, softWrap = false)
 
                     BlockLine.Title -> Text(
                         a.title,

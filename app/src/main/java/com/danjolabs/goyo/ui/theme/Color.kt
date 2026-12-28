@@ -15,11 +15,13 @@ internal object Palette {
     val Neutral100 = Color(0xFFF5F5F5)
     val Neutral200 = Color(0xFFE5E5E5)
     val Neutral300 = Color(0xFFD4D4D4)
+    val Neutral350 = Color(0xFFC0C0C0)
     val Neutral400 = Color(0xFFA1A1A1)
     val Neutral450 = Color(0xFF8A8A8A)
     val Neutral500 = Color(0xFF737373)
     val Neutral550 = Color(0xFF6B6B6B)
     val Neutral600 = Color(0xFF525252)
+    val Neutral650 = Color(0xFF494949)
     val Neutral700 = Color(0xFF404040)
     val Neutral750 = Color(0xFF2E2E2E)
     val Neutral800 = Color(0xFF262626)
@@ -38,6 +40,8 @@ data class GoyoColors(
     val card: Color,
     val muted: Color,
     val mutedForeground: Color,
+    /** Secondary text on an [areaTint]: 4.5:1 or more on any area colour in both themes. */
+    val tintedForeground: Color,
     val border: Color,
     /** The edge of a field and the off switch, which nothing else shows: 3:1 or more in both themes. */
     val input: Color,
@@ -60,6 +64,9 @@ data class GoyoColors(
 ) {
     fun area(color: AreaColor): Color = color.shade(isDark)
 
+    /** The light fill of an appointment in [color], drawn over [background]. */
+    fun areaTint(color: AreaColor): Color = area(color).copy(alpha = if (isDark) 0.28f else 0.16f)
+
     // Component tokens (tokens.css §3) that only alias a semantic colour.
     val badgeCountBg get() = primary
     val badgeCountFg get() = primaryForeground
@@ -77,6 +84,7 @@ val LightGoyoColors = GoyoColors(
     card = Palette.Neutral0,
     muted = Palette.Neutral100,
     mutedForeground = Palette.Neutral550,
+    tintedForeground = Palette.Neutral650,
     border = Palette.Neutral200,
     input = Palette.Neutral450,
     primary = Palette.Neutral900,
@@ -100,6 +108,7 @@ val DarkGoyoColors = GoyoColors(
     card = Palette.Neutral900,
     muted = Palette.Neutral800,
     mutedForeground = Palette.Neutral400,
+    tintedForeground = Palette.Neutral350,
     border = Palette.Neutral750,
     input = Palette.Neutral550,
     primary = Palette.Neutral200,
