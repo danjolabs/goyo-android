@@ -78,7 +78,7 @@ internal fun GroupScreen(
                         onView = { appts.view = it },
                         onEdit = { editGroup = true },
                         onDelete = {
-                            toaster.show("Deleted “${group.title}”", appts.deleteGroup(group.id))
+                            toaster.deleted("Deleted “${group.title}”", onUndo = appts.deleteGroup(group.id))
                             onDeleted()
                         },
                     )
@@ -132,7 +132,7 @@ internal fun GroupScreen(
             },
             onDelete = {
                 val undo = appts.deleteVisit(d.id)
-                toaster.show("Deleted the visit on ${Formats.fullDate(d.date)}", undo)
+                toaster.deleted("Deleted the visit on ${Formats.fullDate(d.date)}", onUndo = undo)
                 draft = null
             },
             onDismiss = { draft = null },

@@ -96,7 +96,7 @@ internal fun InboxItemScreen(
     /** Opens the Move to form; InboxScreen moves the item and shows the next one. */
     fun move(target: MoveTarget) = onMove(current.id, target)
     fun delete() {
-        toaster.show(InboxFormats.deleted(current), store.inbox.delete(current.id))
+        toaster.deleted(InboxFormats.deleted(current), onUndo = store.inbox.delete(current.id))
         showAfterRemoval(index)
     }
 

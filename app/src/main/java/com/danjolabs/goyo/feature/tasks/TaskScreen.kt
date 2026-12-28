@@ -120,7 +120,7 @@ fun TaskScreen(taskId: Id, onBack: () -> Unit) {
                         GoyoMenuItem("Delete", {
                             menu = null
                             val undo = store.tasks.delete(taskId)
-                            toaster.show("Deleted “${task.title}”", undo)
+                            toaster.deleted("Deleted “${task.title}”", onUndo = undo)
                             onBack()
                         }, icon = GoyoIcons.Delete, danger = true)
                     }

@@ -237,7 +237,7 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
                             onDelete = {
                                 val undo = appts.deleteCategory(cat.id)
                                 val moved = if (groups.isEmpty()) "" else "; its groups are in No category"
-                                toaster.show("Deleted “${cat.name}”$moved", undo)
+                                toaster.deleted("Deleted “${cat.name}”$moved", onUndo = undo)
                             },
                         )
                     }

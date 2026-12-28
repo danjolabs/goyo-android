@@ -192,7 +192,11 @@ internal fun InboxList(
         val only = ids.singleOrNull()?.let(store.inbox::get)
         val undo = store.inbox.deleteAll(ids)
         selection.clear()
-        toaster.show(if (only != null) InboxFormats.deleted(only) else "Deleted ${count(ids.size, "item")}", undo)
+        toaster.deleted(
+            if (only != null) InboxFormats.deleted(only) else "Deleted ${count(ids.size, "item")}",
+            ids.size,
+            undo,
+        )
     }
 
     DestinationScaffold(
@@ -235,7 +239,7 @@ internal fun InboxList(
                     onOpen = { if (selecting) selection.toggle(item.id) else onOpen(item.id) },
                     onLongClick = { selection.toggle(item.id) },
                     onEdit = { onEdit(item.id) },
-                    onDelete = { toaster.show(InboxFormats.deleted(item), store.inbox.delete(item.id)) },
+                    onDelete = { toaster.deleted(InboxFormats.deleted(item), onUndo = store.inbox.delete(item.id)) },
                     onMove = { target -> onMove(item.id, target) },
                 )
             }

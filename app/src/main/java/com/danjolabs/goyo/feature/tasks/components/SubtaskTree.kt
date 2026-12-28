@@ -239,7 +239,10 @@ internal fun TreeBody(
                                     onRename = { onRename(sub) },
                                     onDelete = {
                                         rename.cancel()
-                                        toaster.show("Deleted “${sub.title}”", store.tasks.deleteSubtask(task.id, sid))
+                                        toaster.deleted(
+                                            "Deleted “${sub.title}”",
+                                            onUndo = store.tasks.deleteSubtask(task.id, sid),
+                                        )
                                     },
                                     modifier = Modifier.onGloballyPositioned { rows[sid] = it }.treeActions(
                                         prev = order.getOrNull(order.indexOf(sid) - 1),
