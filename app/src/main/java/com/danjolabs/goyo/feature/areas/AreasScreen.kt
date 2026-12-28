@@ -204,7 +204,7 @@ private fun AreaRow(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).then(gesture)
                 .heightIn(min = 56.dp).padding(start = GoyoDimens.gutter, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceLg),
         ) {
             AreaDot(area.color, size = 10.dp)
             Text(
@@ -240,7 +240,10 @@ private fun EditAreaDialog(area: Area, onSave: (String, AreaColor) -> Unit, onDi
         onDismissRequest = onDismiss,
         title = { Text("Edit area", style = Goyo.type.backTitle) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceLg),
+            ) {
                 GoyoTextField(name, {
                     name = it
                 }, Modifier.fillMaxWidth(), placeholder = "Name", maxLength = AREA_NAME_MAX_LENGTH)

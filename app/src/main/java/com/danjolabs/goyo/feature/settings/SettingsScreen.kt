@@ -272,7 +272,7 @@ private fun SettingRow(r: Setting) {
                 .then(if (onClick != null) Modifier.clickable(role = role, onClick = onClick) else Modifier)
                 .defaultMinSize(minHeight = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd),
         ) {
             Column(Modifier.weight(1f)) {
                 Text(r.title, style = Goyo.type.control, color = if (r.destructive) c.destructive else c.foreground)

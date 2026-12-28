@@ -45,7 +45,6 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.navigation.LocalAppNavigator
 import com.danjolabs.goyo.ui.components.GoyoIcon
@@ -108,7 +107,7 @@ fun NavDrawer() {
                     .statusBarsPadding()
                     .navigationBarsPadding()
                     .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXxs),
             ) {
                 Spacer(Modifier.weight(1f))
                 val trashed = store.trash.size
@@ -174,7 +173,7 @@ private fun DrawerItem(
         GoyoIcon(icon, null, tint = c.foreground)
         Text(label, Modifier.weight(1f), color = c.foreground, maxLines = 1, style = Goyo.type.control)
         if (trailing != null) {
-            Text(trailing, style = Goyo.type.rowMeta.copy(fontSize = 13.sp), color = c.mutedForeground)
+            Text(trailing, style = Goyo.type.rowMeta, color = c.mutedForeground)
         }
     }
 }

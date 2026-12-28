@@ -63,4 +63,28 @@ data class GoyoTypography(
     val section: TextStyle = style(11, FontWeight.SemiBold),
     /** `.badge-count` (10, semibold, tabular). `--badge-count-*` */
     val badge: TextStyle = style(10, FontWeight.SemiBold, 1.6f).copy(fontFeatureSettings = "tnum"),
+    /** The title field of an edit screen (19, semibold). */
+    val titleInput: TextStyle = detailTitle.copy(fontSize = 19.sp),
+    /** The text field that fills an edit screen (15, 1.5 leading). */
+    val bodyInput: TextStyle = control.copy(lineHeight = 22.5.sp),
+    /** `.mdesc p`: a task's or memo's description on its page (14, 1.55 leading). */
+    val description: TextStyle = label.copy(lineHeight = 21.7.sp),
+    /** [control] with tabular figures: a day's number, a time that can be changed. */
+    val controlFigures: TextStyle = control.copy(fontFeatureSettings = "tnum"),
+    /** [label] with tabular figures: the dates of a list of visits. */
+    val labelFigures: TextStyle = label.copy(fontFeatureSettings = "tnum"),
+    /** `.mgrp`, `.fcard .fg`: a small title in the text, as a block's in the day column (12, semibold). */
+    val captionTitle: TextStyle = caption.copy(fontWeight = FontWeight.SemiBold),
+    /** [rowMeta] that stands out: a late deadline, a visit's time (13, medium). */
+    val rowMetaStrong: TextStyle = rowMeta.copy(fontWeight = FontWeight.Medium),
+    /** A row's title in Today's carousel (14, medium). */
+    val carouselTitle: TextStyle = label.copy(fontWeight = FontWeight.Medium),
+    /** A task's title in the day column (12, medium). */
+    val gridTask: TextStyle = caption.copy(fontWeight = FontWeight.Medium),
+    /** The hour labels of the day column (11, tabular). */
+    val gridHour: TextStyle = rowTime.copy(fontSize = 11.sp, lineHeight = 16.sp),
+    /** The labels left of the day column's strips, "All-day" and "Due" (10). */
+    val gridStrip: TextStyle = caption.copy(fontSize = 10.sp, lineHeight = 11.sp),
+    /** The time on the now line's pill (10, bold, tabular). */
+    val gridNow: TextStyle = badge.copy(fontWeight = FontWeight.Bold, lineHeight = 13.sp),
 )

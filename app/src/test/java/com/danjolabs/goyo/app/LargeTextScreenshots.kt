@@ -21,7 +21,6 @@ import com.danjolabs.goyo.testing.PHONE
 import com.danjolabs.goyo.testing.canvasStore
 import com.danjolabs.goyo.testing.setGoyo
 import com.danjolabs.goyo.testing.shoot
-import java.time.LocalDate
 import java.time.LocalTime
 import org.junit.Rule
 import org.junit.Test

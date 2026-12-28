@@ -199,7 +199,7 @@ private fun MetaRow(
             )
             Row(
                 Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 leading?.invoke()
@@ -220,7 +220,7 @@ private fun MetaRow(
                     )
                 }
             }
-            HGap(8.dp)
+            HGap(GoyoDimens.spaceMd)
             GoyoIcon(GoyoIcons.Expand, null, size = 18.dp, tint = c.mutedForeground)
         }
         if (rule) Hairline()

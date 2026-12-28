@@ -309,7 +309,7 @@ private fun FieldRow(state: MemoEditorState, f: EditField, sub: Boolean, modifie
             Modifier.width(
                 96.dp * minOf(Goyo.textScale, 1.4f) - if (sub) 14.dp else 0.dp,
             ).padding(end = 8.dp).focusFor(state, f.key),
-            MemoType.fieldKey.copy(color = c.mutedForeground),
+            Goyo.type.rowMeta.copy(color = c.mutedForeground),
             "Label",
         )
         PlainField(
@@ -343,7 +343,13 @@ private fun GroupRow(state: MemoEditorState, g: EditEntry.Group, modifier: Modif
             g.name,
             { g.name = limitEdit(g.name, it, minOf(TITLE_MAX_LENGTH, state.fieldRoom(g.name))) },
             Modifier.weight(1f).focusFor(state, g.key) { focused = it },
-            if (focused) Goyo.type.label.copy(color = c.foreground) else MemoType.group.copy(color = c.mutedForeground),
+            if (focused) {
+                Goyo.type.label.copy(
+                    color = c.foreground,
+                )
+            } else {
+                Goyo.type.captionTitle.copy(color = c.mutedForeground)
+            },
             "Group name",
         )
         Box(
@@ -398,7 +404,7 @@ private fun Lift(label: String, value: String, modifier: Modifier = Modifier) {
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, Modifier.width(82.dp), style = MemoType.fieldKey, color = c.mutedForeground, maxLines = 1)
+        Text(label, Modifier.width(82.dp), style = Goyo.type.rowMeta, color = c.mutedForeground, maxLines = 1)
         Text(value, style = Goyo.type.label, color = c.foreground, maxLines = 1)
     }
 }

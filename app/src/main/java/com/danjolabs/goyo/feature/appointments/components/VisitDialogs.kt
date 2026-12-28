@@ -118,7 +118,7 @@ internal fun VisitDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (isNew) "New visit" else "Visit", style = Goyo.type.backTitle) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXs)) {
                 WhenRows(on)
                 Spacer(Modifier.padding(top = 4.dp))
                 LimitedField(note.length, VISIT_NOTE_MAX_LENGTH) {
@@ -140,7 +140,7 @@ internal fun VisitDialog(
             }
         },
         dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd)) {
                 if (!isNew) DialogButton("Delete", ButtonVariant.Danger, onClick = onDelete)
                 DialogButton("Cancel", ButtonVariant.Ghost, onClick = onDismiss)
             }
@@ -299,7 +299,7 @@ internal fun NewAppointmentFields(
     state: WhenState,
     titleModifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXs)) {
         GoyoTextField(
             title,
             onTitle,
@@ -372,7 +372,7 @@ private fun TimeValue(text: String, muted: Boolean, label: String, onClick: () -
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .wrapContentHeight()
             .padding(horizontal = TIME_PADDING),
-        style = Goyo.type.control.copy(fontFeatureSettings = "tnum"),
+        style = Goyo.type.controlFigures,
         color = color ?: if (muted) c.mutedForeground else c.foreground,
     )
 }

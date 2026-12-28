@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.areas.Area
@@ -119,7 +118,7 @@ fun TaskRow(
                 val strong = if (picked != null) picked else kind == TaskRowKind.Done
                 GoyoIcon(icon, label, size = 22.dp, tint = if (strong) c.foreground else c.mutedForeground)
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXxs)) {
                 Text(
                     title,
                     style = Goyo.type.rowTitle,
@@ -130,7 +129,7 @@ fun TaskRow(
                 MetaLine(area, meta)
             }
             if (end != null && picked == null) {
-                HGap(12.dp)
+                HGap(GoyoDimens.spaceLg)
                 end()
             }
         }
@@ -142,7 +141,10 @@ fun TaskRow(
 @Composable
 private fun MetaLine(area: Area?, meta: List<MetaPart>) {
     val c = Goyo.colors
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceSm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         if (area != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 AreaDot(area.color)
@@ -155,7 +157,7 @@ private fun MetaLine(area: Area?, meta: List<MetaPart>) {
                 part.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = if (part.late) Goyo.type.rowMeta.copy(fontWeight = FontWeight.Medium) else Goyo.type.rowMeta,
+                style = if (part.late) Goyo.type.rowMetaStrong else Goyo.type.rowMeta,
                 color = if (part.late) c.destructive else c.mutedForeground,
             )
         }
@@ -182,7 +184,7 @@ fun PillButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVect
                 .clip(CircleShape)
                 .border(1.dp, c.border, CircleShape)
                 .padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceSm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GoyoIcon(icon, null, size = 16.dp, tint = c.foreground)

@@ -72,7 +72,7 @@ fun PageHeader(
     Row(
         modifier.fillMaxWidth().heightIn(min = GoyoDimens.headerHeight).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXs),
     ) {
         GoyoIconButton(GoyoIcons.Menu, "Open menu", onMenu ?: { nav.drawerOpen = true })
         Text(
@@ -98,7 +98,7 @@ fun SelectionHeader(count: Int, onClose: () -> Unit, onSelectAll: () -> Unit, mo
             Goyo.colors.muted,
         ).heightIn(min = GoyoDimens.headerHeight).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXs),
     ) {
         GoyoIconButton(GoyoIcons.Close, "Leave selection", onClose)
         Text(
@@ -150,7 +150,7 @@ fun BackHeader(
     Row(
         modifier.fillMaxWidth().heightIn(min = GoyoDimens.headerHeight).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXs),
     ) {
         GoyoIconButton(GoyoIcons.Back, "Back", onBack)
         when {
@@ -366,7 +366,7 @@ fun SplitButton(
                         .clickable(role = Role.Button, onClick = onClick)
                         .padding(start = 14.dp, end = 12.dp - MENU_REACH),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceSm),
                 ) {
                     if (icon != null) GoyoIcon(icon, null, size = 18.dp)
                     Text(label, style = Goyo.type.button)

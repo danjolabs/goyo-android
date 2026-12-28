@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -99,8 +98,8 @@ internal fun TimedAppointment(
     // What the text is laid out for: the block's width once the carousel stops moving ([areaWidth] at rest).
     val restBlockWidth = restAreaWidth / slot.lanes - gap
     val height = hourY(end, hourDp) - hourY(start, hourDp) - 3.dp
-    val titleStyle = Goyo.type.caption.copy(fontWeight = FontWeight.SemiBold)
-    val timeStyle = Goyo.type.caption.copy(fontFeatureSettings = "tnum")
+    val titleStyle = Goyo.type.captionTitle
+    val timeStyle = Goyo.type.rowTime
     val density = LocalDensity.current
     val scale = Goyo.textScale
     val measurer = rememberTextMeasurer()
@@ -200,7 +199,7 @@ internal fun AllDayAppointment(a: DayAppointment, onClick: () -> Unit) {
         Text(
             a.title,
             Modifier.weight(1f, fill = false),
-            style = Goyo.type.caption.copy(fontWeight = FontWeight.Medium),
+            style = Goyo.type.gridTask,
             color = if (a.passed) c.mutedForeground else c.foreground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -269,7 +268,7 @@ internal fun TaskMark(task: Task, onClick: () -> Unit, modifier: Modifier = Modi
         Text(
             task.title,
             Modifier.weight(1f, fill = false),
-            style = Goyo.type.caption.copy(fontWeight = FontWeight.Medium),
+            style = Goyo.type.gridTask,
             color = if (done) c.mutedForeground else c.foreground,
             textDecoration = if (done) TextDecoration.LineThrough else null,
             maxLines = 1,

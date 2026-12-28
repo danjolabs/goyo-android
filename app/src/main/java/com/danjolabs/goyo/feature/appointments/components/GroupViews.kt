@@ -59,7 +59,7 @@ internal fun CategoryLine(group: AppointmentGroup, visits: GroupVisits) {
     Row(
         Modifier.fillMaxWidth().padding(start = GoyoDimens.gutter, end = GoyoDimens.gutter, top = 2.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceSm),
     ) {
         CategoryDot(areaColor(store, cat))
         Text(
@@ -143,7 +143,7 @@ private fun SummaryCell(
         modifier
             .clickable(role = Role.Button, onClickLabel = if (date == null) action else null, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXxs),
     ) {
         Text(label, style = Goyo.type.section, color = c.mutedForeground)
         Text(
@@ -172,11 +172,14 @@ private fun SummaryCell(
 /** `.vgo`: "+ Schedule next visit" (13 medium, foreground, 14 px +). */
 @Composable
 private fun GoLine(text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXs),
+    ) {
         GoyoIcon(GoyoIcons.Add, null, size = 14.dp, tint = Goyo.colors.foreground)
         Text(
             text,
-            style = Goyo.type.rowMeta.copy(fontWeight = FontWeight.Medium),
+            style = Goyo.type.rowMetaStrong,
             color = Goyo.colors.foreground,
             maxLines = 1,
         )
@@ -187,7 +190,7 @@ private fun GoLine(text: String) {
 @Composable
 private fun HistoryRow(a: Appointment, upcoming: Boolean, onClick: () -> Unit) {
     val c = Goyo.colors
-    val style = Goyo.type.label.copy(fontFeatureSettings = "tnum")
+    val style = Goyo.type.labelFigures
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
             Text(
@@ -323,7 +326,7 @@ private fun VisitText(title: String, sub: String?, note: String, bold: Boolean) 
 /** `.it.ghost`: muted title and the `.vgo` action under it, 2 px apart. */
 @Composable
 private fun SlotText(title: String, action: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXxs)) {
         Text(title, style = Goyo.type.rowTitle, color = Goyo.colors.mutedForeground)
         GoLine(action)
     }
@@ -336,7 +339,7 @@ private fun TodayLine(today: LocalDate) {
     Row(
         Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd),
     ) {
         Text(
             AppointmentFormats.todayLine(today),

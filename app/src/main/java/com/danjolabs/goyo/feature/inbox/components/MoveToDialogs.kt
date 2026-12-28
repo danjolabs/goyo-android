@@ -13,7 +13,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.inbox.InboxItem
 import com.danjolabs.goyo.feature.appointments.components.CategoryDot
@@ -22,7 +21,6 @@ import com.danjolabs.goyo.feature.appointments.components.FieldRow
 import com.danjolabs.goyo.feature.appointments.components.areaColor
 import com.danjolabs.goyo.feature.inbox.InboxScreen
 import com.danjolabs.goyo.feature.tasks.components.DeadlineDialog
-import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.lib.TASK_DESCRIPTION_MAX_LENGTH
 import com.danjolabs.goyo.lib.TITLE_MAX_LENGTH
 import com.danjolabs.goyo.lib.VISIT_NOTE_MAX_LENGTH
@@ -187,7 +185,7 @@ private fun MoveDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = Goyo.type.backTitle) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content() } },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceLg)) { content() } },
         confirmButton = {
             GoyoButton(
                 "Move",

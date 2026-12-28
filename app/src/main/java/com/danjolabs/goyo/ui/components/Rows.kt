@@ -97,7 +97,7 @@ fun SwipeRow(
             ) {
                 val fg = if (shown.destructive) c.onDestructive else c.primaryForeground
                 GoyoIcon(shown.icon, null, size = 18.dp, tint = fg)
-                HGap(8.dp)
+                HGap(GoyoDimens.spaceMd)
                 Text(
                     shown.label,
                     style = Goyo.type.button.copy(fontWeight = FontWeight.SemiBold),
@@ -211,9 +211,9 @@ fun CompactRow(
                     size = 22.dp,
                     tint = if (picked) c.foreground else c.mutedForeground,
                 )
-                HGap(12.dp)
+                HGap(GoyoDimens.spaceLg)
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXxs)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     leading?.invoke()
                     Text(
@@ -232,7 +232,7 @@ fun CompactRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            HGap(12.dp)
+            HGap(GoyoDimens.spaceLg)
             Column(horizontalAlignment = Alignment.End) {
                 if (onMenu != null && picked == null) {
                     Box {
@@ -356,7 +356,7 @@ fun PagerDots(index: Int, total: Int, modifier: Modifier = Modifier) {
     val end = minOf(total, start + max)
     Row(
         modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceSm, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         for (i in start until end) {

@@ -160,7 +160,7 @@ fun GoyoButton(
                     PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 },
             ),
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceSm, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides fg.copy(alpha = if (enabled) 1f else 0.5f)) {
@@ -223,7 +223,7 @@ fun GoyoChip(
                 .border(1.dp, if (selected) c.chipOnBg else c.border, shape)
                 .indication(interaction, ripple(color = ink))
                 .padding(horizontal = 11.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceSm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             leading?.invoke()
@@ -237,7 +237,7 @@ fun GoyoChip(
 @Composable
 fun ChipFlow(content: @Composable () -> Unit) {
     // No gap between lines: a chip's 48 dp touch height already leaves room above and below what it draws.
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { content() }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceSm)) { content() }
 }
 
 /** A 1 px rule in `--border`. */
@@ -375,7 +375,7 @@ fun LimitedField(
     noteModifier: Modifier = Modifier,
     field: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd)) {
         field()
         LimitNote(length, max, noteModifier)
     }
@@ -417,7 +417,7 @@ fun EmptyListMessage(
     Column(
         Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = barsAbove),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd, Alignment.CenterVertically),
     ) {
         if (illustration != null) Image(painterResource(illustration), contentDescription = null)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

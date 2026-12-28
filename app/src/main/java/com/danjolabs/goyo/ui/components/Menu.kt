@@ -72,7 +72,10 @@ fun GoyoMenuItem(
     val fg = if (danger) c.destructive else c.foreground
     DropdownMenuItem(
         text = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceLg),
+            ) {
                 Text(text, style = Goyo.type.control, color = fg, modifier = Modifier.weight(1f, fill = false))
                 if (trailing != null) {
                     Spacer(Modifier.weight(1f))

@@ -273,7 +273,7 @@ fun KeyboardBar(
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd),
         ) {
             leading()
             Spacer(Modifier.weight(1f))
@@ -343,9 +343,7 @@ fun TitleBodyEditor(
             Modifier.fillMaxWidth().then(if (titleFocus != null) Modifier.focusRequester(titleFocus) else Modifier),
             placeholder = titlePlaceholder,
             maxLength = TITLE_MAX_LENGTH,
-            textStyle = Goyo.type.detailTitle.copy(
-                fontSize = androidx.compose.ui.unit.TextUnit(19f, androidx.compose.ui.unit.TextUnitType.Sp),
-            ),
+            textStyle = Goyo.type.titleInput,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = ImeAction.Next,
@@ -359,9 +357,7 @@ fun TitleBodyEditor(
                     1f,
                 ).then(if (bodyFocus != null) Modifier.focusRequester(bodyFocus) else Modifier),
                 placeholder = bodyPlaceholder,
-                textStyle = Goyo.type.control.copy(
-                    lineHeight = androidx.compose.ui.unit.TextUnit(22.5f, androidx.compose.ui.unit.TextUnitType.Sp),
-                ),
+                textStyle = Goyo.type.bodyInput,
                 singleLine = false,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 fillHeight = true,

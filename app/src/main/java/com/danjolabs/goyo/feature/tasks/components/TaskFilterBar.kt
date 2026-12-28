@@ -75,7 +75,7 @@ fun TaskFilterBar(
         Row(
             // 48 dp chips with 2 dp around them keep the canvas's 53 px bar (6 + 40 + 6 + rule).
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GoyoChip("All", areaId == null, { onArea(null) })
@@ -86,7 +86,7 @@ fun TaskFilterBar(
                     .edgeFade(chipScroll, 32.dp)
                     .horizontalScroll(chipScroll)
                     .testTag(AREA_CHIPS_TAG),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceSm),
             ) {
                 areas.forEach { p ->
                     GoyoChip(

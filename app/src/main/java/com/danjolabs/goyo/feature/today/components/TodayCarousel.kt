@@ -85,7 +85,7 @@ fun TodayCarousel(
     Column(modifier) {
         FlowRow(
             Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceSm, Alignment.CenterHorizontally),
         ) {
             CarouselPage.entries.forEach { p ->
                 val count = when (p) {
@@ -271,7 +271,7 @@ private fun SideTaskRow(task: Task, area: Area?, late: String? = null, onClick: 
                     append(it)
                 }
             },
-            style = Goyo.type.caption.copy(fontFeatureSettings = "tnum"),
+            style = Goyo.type.rowTime,
             color = c.mutedForeground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -322,10 +322,13 @@ private fun SideRow(
                 GoyoIcon(check, null, Modifier.padding(top = 7.dp), size = 18.dp, tint = c.mutedForeground)
             }
         }
-        Column(Modifier.weight(1f).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(
+            Modifier.weight(1f).padding(vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXxs),
+        ) {
             Text(
                 title,
-                style = Goyo.type.label.copy(fontWeight = FontWeight.Medium),
+                style = Goyo.type.carouselTitle,
                 color = if (done) c.mutedForeground else c.foreground,
                 textDecoration = if (done) TextDecoration.LineThrough else null,
                 maxLines = 1,

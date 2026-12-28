@@ -197,7 +197,7 @@ private fun TodayHeader(title: String, awayFromToday: Boolean, onBackToToday: ()
     Row(
         Modifier.fillMaxWidth().heightIn(min = GoyoDimens.headerHeight).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXs),
     ) {
         GoyoIconButton(GoyoIcons.Menu, "Open menu", { nav.drawerOpen = true })
         Text(

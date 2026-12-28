@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.tasks.TaskState
 import com.danjolabs.goyo.feature.tasks.components.TaskMeta
@@ -159,7 +158,7 @@ private fun TaskDescription(description: String) {
         Text(
             description,
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-            style = Goyo.type.label.copy(lineHeight = 21.7.sp),
+            style = Goyo.type.description,
             color = Goyo.colors.foreground,
         )
     }

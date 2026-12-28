@@ -41,11 +41,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.memos.Memo
 import com.danjolabs.goyo.feature.memos.components.FieldsCard
-import com.danjolabs.goyo.feature.memos.components.MemoType
 import com.danjolabs.goyo.feature.memos.logic.MemoEditorState
 import com.danjolabs.goyo.lib.MEMO_TEXT_MAX_LENGTH
 import com.danjolabs.goyo.lib.TITLE_MAX_LENGTH
@@ -142,7 +140,7 @@ internal fun MemoEditScreen(
                         .then(if (titleFocus != null) Modifier.focusRequester(titleFocus) else Modifier),
                     placeholder = "Title",
                     maxLength = TITLE_MAX_LENGTH,
-                    textStyle = Goyo.type.detailTitle.copy(fontSize = 19.sp),
+                    textStyle = Goyo.type.titleInput,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )
                 val noteMargin = Modifier.padding(horizontal = GoyoDimens.gutter)
@@ -182,7 +180,7 @@ private fun DescriptionEditor(state: MemoEditorState, modifier: Modifier) {
     val c = Goyo.colors
     val shape = RoundedCornerShape(GoyoDimens.radiusLg)
     val requester = remember { FocusRequester() }
-    val style = MemoType.desc.copy(color = c.foreground)
+    val style = Goyo.type.description.copy(color = c.foreground)
     Box(
         modifier
             .padding(horizontal = GoyoDimens.gutter)

@@ -58,6 +58,7 @@ import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.components.rememberSelection
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
+import com.danjolabs.goyo.ui.theme.GoyoDimens
 import kotlinx.coroutines.launch
 
 /**
@@ -244,7 +245,7 @@ internal fun MemoList(
                             (
                                 {
                                     GoyoIcon(GoyoIcons.Pin, "Pinned", size = 13.dp, tint = Goyo.colors.mutedForeground)
-                                    HGap(4.dp)
+                                    HGap(GoyoDimens.spaceXs)
                                 }
                                 )
                         } else {

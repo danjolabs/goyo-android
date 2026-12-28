@@ -45,14 +45,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
-import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.data.tasks.Task
 import com.danjolabs.goyo.feature.today.logic.DAY_TASK_LAYOUT
 import com.danjolabs.goyo.feature.today.logic.DayAppointments
@@ -84,8 +82,8 @@ private val GUTTER = 40.dp
  */
 @Composable
 private fun rememberGutter(): Dp {
-    val labelStyle = stripLabelStyle()
-    val pillStyle = nowPillStyle()
+    val labelStyle = Goyo.type.gridStrip
+    val pillStyle = Goyo.type.gridNow
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     return remember(labelStyle, pillStyle, density) {
@@ -142,8 +140,8 @@ fun DayColumn(
         Strip("All-day", gutter) {
             FlowRow(
                 Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXs),
+                verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXs),
             ) {
                 appointments.allDay.forEach { AllDayAppointment(it, onClick = { onOpenAppointment(it.group.id) }) }
             }
@@ -190,9 +188,6 @@ private val STRIP_LABELS = listOf("All-day", "Due")
 /** Space between a strip label and its content. */
 private val STRIP_LABEL_END = 8.dp
 
-@Composable
-private fun stripLabelStyle() = Goyo.type.caption.copy(fontSize = 10.sp, lineHeight = 11.sp)
-
 /**
  * `.strip`: a muted band with a small right-aligned label in the [gutter] and the [content] after it (which takes
  * the rest of the width with `weight`). The label ends [STRIP_LABEL_END] short of the gutter's edge and never wraps
@@ -210,7 +205,7 @@ private fun Strip(label: String, gutter: Dp, content: @Composable RowScope.() ->
         Text(
             label,
             Modifier.width(gutter).padding(top = 5.dp * Goyo.textScale, end = STRIP_LABEL_END),
-            style = stripLabelStyle(),
+            style = Goyo.type.gridStrip,
             color = Goyo.colors.mutedForeground,
             textAlign = TextAlign.End,
             maxLines = 1,
@@ -248,7 +243,7 @@ private fun DueLine(
             ) {
                 Text(
                     "+$more",
-                    style = Goyo.type.caption.copy(fontFeatureSettings = "tnum"),
+                    style = Goyo.type.rowTime,
                     color = Goyo.colors.mutedForeground,
                     maxLines = 1,
                     softWrap = false,
@@ -336,7 +331,7 @@ private fun HourGrid(
                         .height(16.dp * state.textScale)
                         .background(c.background)
                         .padding(horizontal = 2.dp),
-                    style = Goyo.type.rowTime.copy(fontSize = 11.sp, lineHeight = 16.sp),
+                    style = Goyo.type.gridHour,
                     color = c.mutedForeground,
                 )
             }
@@ -414,7 +409,7 @@ private fun NowLine(now: LocalDateTime, hourDp: Float, gutter: Dp) {
                 .wrapContentWidth(Alignment.End, unbounded = true)
                 .background(c.todayFill, CircleShape)
                 .padding(horizontal = NOW_PILL_PAD, vertical = 1.dp),
-            style = nowPillStyle(),
+            style = Goyo.type.gridNow,
             color = c.onToday,
             maxLines = 1,
             softWrap = false,
@@ -423,9 +418,6 @@ private fun NowLine(now: LocalDateTime, hourDp: Float, gutter: Dp) {
     // The dot last, so nothing covers it.
     Box(Modifier.offset(x = gutter - NOW_DOT / 2, y = y - NOW_DOT / 2).size(NOW_DOT).background(c.today, CircleShape))
 }
-
-@Composable
-private fun nowPillStyle() = Goyo.type.badge.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
 
 /** The now-line's dot, the time pill's side padding, and the least space left of the pill. */
 private val NOW_DOT = 8.dp

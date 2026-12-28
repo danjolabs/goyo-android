@@ -55,7 +55,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.feature.today.logic.DayMarks
 import com.danjolabs.goyo.feature.today.logic.TodayCalendar
 import com.danjolabs.goyo.feature.today.logic.TodayState
@@ -310,7 +309,7 @@ private fun DayCell(
         ) {
             Text(
                 "${day.dayOfMonth}",
-                style = Goyo.type.control.copy(fontSize = 15.sp, fontWeight = weight, fontFeatureSettings = "tnum"),
+                style = Goyo.type.controlFigures.copy(fontWeight = weight),
                 color = ink,
             )
         }

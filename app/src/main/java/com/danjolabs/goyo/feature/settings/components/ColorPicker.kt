@@ -82,7 +82,7 @@ internal fun ColorPicker(code: String, onCode: (String) -> Unit, modifier: Modif
         shown = next.color
         onCode(next.color.toString())
     }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd)) {
         AreaColor.Choices.chunked(5).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 row.forEach { option -> Swatch(option, option == color) { onCode(option.toString()) } }
@@ -126,7 +126,10 @@ internal fun ColorPicker(code: String, onCode: (String) -> Unit, modifier: Modif
             )
             thumb(Offset(hsv.hue / 360 * size.width, size.height / 2), Color.hsv(hsv.hue, 1f, 1f))
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceLg),
+        ) {
             Box(
                 Modifier.size(
                     40.dp,

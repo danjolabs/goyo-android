@@ -122,7 +122,7 @@ fun BoxScope.NewItemFab(visible: Boolean, onClick: () -> Unit, label: String = "
         enter = fadeIn() + scaleIn(transformOrigin = TransformOrigin(1f, 1f)),
         exit = fadeOut() + scaleOut(transformOrigin = TransformOrigin(1f, 1f)),
     ) {
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXs)) {
             NewItem.entries.forEach { kind ->
                 FanButton(kind) {
                     fanned = false
@@ -167,7 +167,7 @@ private fun FanButton(kind: NewItem, onClick: () -> Unit) {
                 onClickLabel = "Create",
                 onClick = onClick,
             ),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

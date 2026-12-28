@@ -94,14 +94,14 @@ internal fun CategoryHeader(
                 .padding(start = GoyoDimens.gutter, end = 2.dp, top = 6.dp)
                 .heightIn(min = 38.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd),
         ) {
             CategoryDot(color)
             // Name and count take the room left; a long name ellipsizes rather than pushing ⋮ and + off the row.
             Row(
                 Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd),
             ) {
                 Text(
                     name,
@@ -226,7 +226,10 @@ internal fun GroupRow(
                 bottom = 12.dp,
             ),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd),
+            ) {
                 Text(
                     group.title,
                     Modifier.weight(1f),
@@ -238,7 +241,7 @@ internal fun GroupRow(
                 GoyoIcon(GoyoIcons.Next, null, size = 16.dp, tint = c.mutedForeground)
             }
             Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceLg)) {
                 VisitColumn(
                     "Last",
                     last?.let {

@@ -33,11 +33,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.data.memos.Memo
 import com.danjolabs.goyo.data.memos.MemoField
 import com.danjolabs.goyo.data.memos.MemoLine
@@ -96,18 +94,6 @@ internal class FlashState(initial: String?) {
     var key by mutableStateOf(initial)
 }
 
-/** Text styles of the memo view, from the canvas CSS. */
-internal object MemoType {
-    /** `.mdesc p`: 14 with 1.55 leading. */
-    val desc @Composable get() = Goyo.type.label.copy(lineHeight = 21.7.sp)
-
-    /** `.mgrp`, `.fcard .fg`: 12 semibold. */
-    val group @Composable get() = Goyo.type.caption.copy(fontWeight = FontWeight.SemiBold)
-
-    /** `.fcard .fr .k`: 13. */
-    val fieldKey @Composable get() = Goyo.type.rowMeta
-}
-
 /**
  * `.btn.ghost.sm` with the copy icon, or `.btn.secondary.sm` "Copied" while [copied]. It draws 26 tall but takes
  * touches over at least 48 × 48, its right edge on the row's padding.
@@ -140,7 +126,7 @@ internal fun CopyButton(
                 .indication(interaction, ripple())
                 .padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceSm),
         ) {
             GoyoIcon(GoyoIcons.Copy, if (copied) null else contentDescription, size = 16.dp, tint = c.foreground)
             if (copied) Text("Copied", style = Goyo.type.chip, color = c.foreground)
@@ -160,7 +146,7 @@ internal fun FieldLine(pair: MemoField.Pair, copied: Boolean, onCopy: () -> Unit
             bottom = 10.dp,
         ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceLg),
     ) {
         Column(Modifier.weight(1f)) {
             Text(pair.label, style = Goyo.type.caption, color = c.mutedForeground)
@@ -177,7 +163,7 @@ internal fun GroupLabel(name: String) {
     Text(
         name,
         Modifier.fillMaxWidth().padding(start = GoyoDimens.gutter, end = GoyoDimens.gutter, top = 12.dp),
-        style = MemoType.group,
+        style = Goyo.type.captionTitle,
         color = Goyo.colors.mutedForeground,
     )
 }
@@ -209,7 +195,7 @@ internal fun MemoDescription(lines: List<MemoLine>, onToggle: (Int) -> Unit) {
                 is MemoLine.Text -> Text(
                     l.text,
                     Modifier.padding(vertical = 6.dp),
-                    style = MemoType.desc,
+                    style = Goyo.type.description,
                     color = c.foreground,
                 )
 
@@ -225,7 +211,7 @@ internal fun MemoDescription(lines: List<MemoLine>, onToggle: (Int) -> Unit) {
                             onToggle(i)
                         },
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceLg),
                 ) {
                     GoyoIcon(
                         if (l.done) GoyoIcons.Done else GoyoIcons.NotDone,
