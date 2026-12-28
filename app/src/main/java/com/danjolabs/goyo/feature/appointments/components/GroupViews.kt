@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -152,9 +153,15 @@ private fun SummaryCell(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Box(Modifier.height(17.dp), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.heightIn(min = 17.dp), contentAlignment = Alignment.CenterStart) {
             if (date != null) {
-                Text(relative.orEmpty(), style = Goyo.type.caption, color = c.mutedForeground, maxLines = 1)
+                Text(
+                    relative.orEmpty(),
+                    style = Goyo.type.caption,
+                    color = c.mutedForeground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             } else {
                 GoLine(action)
             }
@@ -185,7 +192,7 @@ private fun HistoryRow(a: Appointment, upcoming: Boolean, onClick: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
             Text(
                 Formats.fullDate(a.date),
-                Modifier.width(116.dp),
+                Modifier.width(116.dp * minOf(Goyo.textScale, 1.7f)),
                 style = if (upcoming) style.copy(fontWeight = FontWeight.SemiBold) else style,
                 color = if (upcoming) c.foreground else c.mutedForeground,
                 maxLines = 1,

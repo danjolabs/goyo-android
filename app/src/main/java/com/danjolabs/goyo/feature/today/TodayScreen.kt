@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
@@ -195,7 +195,7 @@ private fun TodayHeader(title: String, awayFromToday: Boolean, onBackToToday: ()
     val nav = LocalAppNavigator.current
     val c = Goyo.colors
     Row(
-        Modifier.fillMaxWidth().height(GoyoDimens.headerHeight).padding(horizontal = 4.dp),
+        Modifier.fillMaxWidth().heightIn(min = GoyoDimens.headerHeight).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {

@@ -60,6 +60,7 @@ import com.danjolabs.goyo.feature.today.logic.DayGrid
 import com.danjolabs.goyo.feature.today.logic.DayGridLayout
 import com.danjolabs.goyo.feature.today.logic.GRID_TOP_DP
 import com.danjolabs.goyo.feature.today.logic.GridZoom
+import com.danjolabs.goyo.feature.today.logic.TASK_ROW_DP
 import com.danjolabs.goyo.feature.today.logic.TodayAppointments
 import com.danjolabs.goyo.feature.today.logic.TodayFormats
 import com.danjolabs.goyo.feature.today.logic.TodayState
@@ -151,8 +152,9 @@ fun DayColumn(
         Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
             // Placed as with the tasks shown; where they are hidden, the blocks take the full width instead.
             val hourDp = state.hourDp
-            val grid = remember(appointments.timed, timed, hourDp) {
-                DayGridLayout.of(TodayAppointments.lanes(appointments.timed), timed, hourDp = hourDp)
+            val taskRow = TASK_ROW_DP * state.textScale
+            val grid = remember(appointments.timed, timed, hourDp, taskRow) {
+                DayGridLayout.of(TodayAppointments.lanes(appointments.timed), timed, hourDp = hourDp, taskRow = taskRow)
             }
             HourGrid(
                 state, day, now, grid, tasksShown, showTasks, restWidth - gutter - ITEM_END,
@@ -207,7 +209,7 @@ private fun Strip(label: String, gutter: Dp, content: @Composable RowScope.() ->
     ) {
         Text(
             label,
-            Modifier.width(gutter).padding(top = 5.dp, end = STRIP_LABEL_END),
+            Modifier.width(gutter).padding(top = 5.dp * Goyo.textScale, end = STRIP_LABEL_END),
             style = stripLabelStyle(),
             color = Goyo.colors.mutedForeground,
             textAlign = TextAlign.End,
@@ -238,7 +240,7 @@ private fun DueLine(
             val description = "$more more tasks due"
             Box(
                 Modifier
-                    .overflowHeight(24.dp)
+                    .overflowHeight(TASK_ROW_DP.dp * Goyo.textScale)
                     .sizeIn(minWidth = GoyoDimens.targetMin, minHeight = GoyoDimens.targetMin)
                     .clickable(role = Role.Button, onClickLabel = "Open Tasks", onClick = onShowAll)
                     .semantics { contentDescription = description },
@@ -296,7 +298,9 @@ private fun HourGrid(
                 detectTapGestures(
                     onDoubleTap = { at ->
                         scope.launch {
-                            animate(state.hourDp, GridZoom.DEFAULT) { v, _ -> state.zoomTo(v, at.y, density) }
+                            animate(state.hourDp, GridZoom.DEFAULT * state.textScale) { v, _ ->
+                                state.zoomTo(v, at.y, density)
+                            }
                         }
                     },
                 )
@@ -324,12 +328,12 @@ private fun HourGrid(
                 },
         ) {
             // Hour labels sit in the gutter on their line, on the background so the line stops short of them.
-            for (h in 0..23 step GridZoom.labelStep(hourDp)) {
+            for (h in 0..23 step GridZoom.labelStep(hourDp / state.textScale)) {
                 Text(
                     TodayFormats.hour(h),
                     Modifier
-                        .offset(x = 6.dp, y = hourY(h.toFloat(), hourDp) - 8.dp)
-                        .height(16.dp)
+                        .offset(x = 6.dp, y = hourY(h.toFloat(), hourDp) - 8.dp * state.textScale)
+                        .height(16.dp * state.textScale)
                         .background(c.background)
                         .padding(horizontal = 2.dp),
                     style = Goyo.type.rowTime.copy(fontSize = 11.sp, lineHeight = 16.sp),
@@ -401,7 +405,7 @@ private fun NowLine(now: LocalDateTime, hourDp: Float, gutter: Dp) {
     // The time as a red pill with white text, ending at the dot (growing leftwards if a large font makes it wider).
     // Drawn after the hour labels, so near an hour it covers that hour's label.
     Box(
-        Modifier.offset(y = y - 8.dp).width(gutter - NOW_DOT / 2).height(16.dp),
+        Modifier.offset(y = y - 8.dp * Goyo.textScale).width(gutter - NOW_DOT / 2).height(16.dp * Goyo.textScale),
         contentAlignment = Alignment.CenterEnd,
     ) {
         Text(

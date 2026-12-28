@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -36,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -64,7 +66,7 @@ fun PageHeader(
 ) {
     val nav = LocalAppNavigator.current
     Row(
-        modifier.fillMaxWidth().height(GoyoDimens.headerHeight).padding(horizontal = 4.dp),
+        modifier.fillMaxWidth().heightIn(min = GoyoDimens.headerHeight).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -90,7 +92,7 @@ fun SelectionHeader(count: Int, onClose: () -> Unit, onSelectAll: () -> Unit, mo
     Row(
         modifier.fillMaxWidth().background(
             Goyo.colors.muted,
-        ).height(GoyoDimens.headerHeight).padding(horizontal = 4.dp),
+        ).heightIn(min = GoyoDimens.headerHeight).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -112,8 +114,8 @@ fun SelectionBar(onDelete: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().background(Goyo.colors.background).navigationBarsPadding()) {
         Hairline()
         Row(
-            Modifier.fillMaxWidth().height(
-                GoyoDimens.bottomNavHeight - 1.dp,
+            Modifier.fillMaxWidth().heightIn(
+                min = GoyoDimens.bottomNavHeight - 1.dp,
             ).padding(start = GoyoDimens.gutter, end = GoyoDimens.gutter, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -142,7 +144,7 @@ fun BackHeader(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
-        modifier.fillMaxWidth().height(GoyoDimens.headerHeight).padding(horizontal = 4.dp),
+        modifier.fillMaxWidth().heightIn(min = GoyoDimens.headerHeight).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -181,6 +183,12 @@ fun BackHeader(
 fun CountBadge(count: Int, ring: Color, modifier: Modifier = Modifier) {
     if (count <= 0) return
     val c = Goyo.colors
+    val scale = minOf(Goyo.textScale, BADGE_MAX_SCALE)
+    val style = Goyo.type.badge.let {
+        // In dp terms, so the phone's own text scale isn't applied on top.
+        val shrink = scale / LocalDensity.current.fontScale.coerceAtLeast(scale)
+        it.copy(fontSize = it.fontSize * shrink, lineHeight = it.lineHeight * shrink)
+    }
     Box(
         modifier
             .clip(CircleShape)
@@ -189,13 +197,16 @@ fun CountBadge(count: Int, ring: Color, modifier: Modifier = Modifier) {
             .clip(CircleShape)
             .background(c.badgeCountBg)
             .defaultMinSize(minWidth = 16.dp)
-            .height(16.dp)
+            .height(16.dp * scale)
             .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(if (count > 99) "99+" else "$count", style = Goyo.type.badge, color = c.badgeCountFg)
+        Text(if (count > 99) "99+" else "$count", style = style, color = c.badgeCountFg)
     }
 }
+
+/** The icon under the badge doesn't grow with the text, so the badge stops growing before it covers the icon. */
+private const val BADGE_MAX_SCALE = 1.3f
 
 /**
  * `.mnav.icons`: the bottom nav. 72 tall with a top border, icons only: each label is the accessibility name (and
@@ -328,7 +339,11 @@ fun SplitButton(
 ) {
     val c = Goyo.colors
     Row(
-        modifier.height(GoyoDimens.targetMin).clip(RoundedCornerShape(GoyoDimens.radiusXl)).background(c.primary),
+        modifier
+            .height(IntrinsicSize.Min)
+            .heightIn(min = GoyoDimens.targetMin)
+            .clip(RoundedCornerShape(GoyoDimens.radiusXl))
+            .background(c.primary),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides c.primaryForeground) {
@@ -342,9 +357,10 @@ fun SplitButton(
                 ) { GoyoIcon(icon, label, size = 22.dp) }
             } else {
                 Row(
-                    Modifier.height(
-                        GoyoDimens.targetMin,
-                    ).clickable(role = Role.Button, onClick = onClick).padding(start = 14.dp, end = 12.dp),
+                    Modifier.fillMaxHeight().clickable(
+                        role = Role.Button,
+                        onClick = onClick,
+                    ).padding(start = 14.dp, end = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {

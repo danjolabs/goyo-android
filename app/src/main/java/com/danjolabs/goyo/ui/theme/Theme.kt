@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -114,4 +115,9 @@ object Goyo {
     val type: GoyoTypography
         @Composable @ReadOnlyComposable
         get() = LocalGoyoTypography.current
+
+    /** How much larger than usual the phone shows text, at least 1: a size drawn around text grows with it. */
+    val textScale: Float
+        @Composable @ReadOnlyComposable
+        get() = maxOf(1f, LocalDensity.current.fontScale)
 }

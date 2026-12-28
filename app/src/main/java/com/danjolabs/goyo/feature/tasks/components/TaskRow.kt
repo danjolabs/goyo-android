@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -174,12 +173,12 @@ fun RowEndTime(text: String) {
 fun PillButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
     val c = Goyo.colors
     Box(
-        Modifier.height(GoyoDimens.targetMin).clickable(role = Role.Button, onClick = onClick),
+        Modifier.heightIn(min = GoyoDimens.targetMin).clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Row(
             Modifier
-                .height(32.dp)
+                .heightIn(min = 32.dp)
                 .clip(CircleShape)
                 .border(1.dp, c.border, CircleShape)
                 .padding(horizontal = 12.dp),

@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -86,7 +86,7 @@ fun SearchScreen(from: Destination, onClose: () -> Unit, initialQuery: String = 
     val c = Goyo.colors
     Column(Modifier.fillMaxSize().background(c.background).statusBarsPadding().imePadding()) {
         Box(
-            Modifier.fillMaxWidth().height(GoyoDimens.headerHeight).padding(horizontal = 8.dp),
+            Modifier.fillMaxWidth().heightIn(min = GoyoDimens.headerHeight).padding(horizontal = 8.dp),
             contentAlignment = Alignment.Center,
         ) {
             SearchBar(query, { query = it }, onBack = onClose, modifier = Modifier.focusRequester(focus))
@@ -159,7 +159,7 @@ private fun SearchBar(query: String, onChange: (String) -> Unit, onBack: () -> U
     Row(
         Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .heightIn(min = 44.dp)
             .clip(CircleShape)
             .background(c.background)
             .border(1.5.dp, c.foreground, CircleShape),

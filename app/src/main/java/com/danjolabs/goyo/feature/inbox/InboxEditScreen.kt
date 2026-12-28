@@ -3,7 +3,7 @@ package com.danjolabs.goyo.feature.inbox
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,7 +87,7 @@ private fun InboxEditor(
         header = {
             // `ihead(heading, "", 12 px spacer)`: the title starts 20 dp in.
             Box(
-                Modifier.fillMaxWidth().height(GoyoDimens.headerHeight).padding(start = 20.dp),
+                Modifier.fillMaxWidth().heightIn(min = GoyoDimens.headerHeight).padding(start = 20.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(

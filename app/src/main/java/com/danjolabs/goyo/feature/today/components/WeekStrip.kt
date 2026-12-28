@@ -69,7 +69,8 @@ import java.time.YearMonth
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
-private val ROW_HEIGHT = 44.dp
+/** A day's round number with its dots under it. */
+private val rowHeight @Composable get() = dayDisc + 12.dp
 
 /** Release speed (per second) above which a pull counts as a flick and goes the way it was flung. */
 private val FLICK_SPEED = 125.dp
@@ -89,7 +90,8 @@ fun WeekStrip(state: TodayState, today: LocalDate, marks: Map<LocalDate, DayMark
     val c = Goyo.colors
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val rowPx = with(density) { ROW_HEIGHT.toPx() }
+    val rowHeight = rowHeight
+    val rowPx = with(density) { rowHeight.toPx() }
     val selected = state.selected
     val month = YearMonth.from(selected)
     val grid = TodayCalendar.monthGrid(month)
@@ -165,12 +167,12 @@ fun WeekStrip(state: TodayState, today: LocalDate, marks: Map<LocalDate, DayMark
             }
             // The rows: the picked day's week alone, or the whole month, revealed downwards from that week.
             val rows = 1f + e * (TodayCalendar.MONTH_ROWS - 1)
-            Box(Modifier.fillMaxWidth().height(ROW_HEIGHT * rows).clipToBounds()) {
+            Box(Modifier.fillMaxWidth().height(rowHeight * rows).clipToBounds()) {
                 Column(
                     Modifier
                         .fillMaxWidth()
                         .wrapContentHeight(Alignment.Top, unbounded = true)
-                        .offset(y = if (e > 0f) -ROW_HEIGHT * (selRow * (1f - e)) else 0.dp),
+                        .offset(y = if (e > 0f) -rowHeight * (selRow * (1f - e)) else 0.dp),
                 ) {
                     grid.forEachIndexed { r, week ->
                         // Closed, only the picked week is composed, so hidden rows can't be tapped or read out.
@@ -215,13 +217,14 @@ private fun WeekRow(
     modifier: Modifier = Modifier,
 ) {
     val band = Goyo.colors.accent
+    val dayDisc = dayDisc
     Row(
         modifier
             .fillMaxWidth()
-            .requiredHeight(ROW_HEIGHT)
+            .requiredHeight(rowHeight)
             .drawBehind {
                 if (!banded) return@drawBehind
-                val disc = DAY_DISC.toPx()
+                val disc = dayDisc.toPx()
                 // Every day takes an equal share of the row, so this is the space between a cell's edge and its disc.
                 val inset = (size.width / 7 - disc) / 2
                 drawRoundRect(
@@ -287,7 +290,7 @@ private fun DayCell(
     val interaction = remember { MutableInteractionSource() }
     Column(
         modifier
-            .requiredHeight(ROW_HEIGHT)
+            .requiredHeight(rowHeight)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -302,7 +305,7 @@ private fun DayCell(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(DAY_DISC).clip(CircleShape).background(fill).indication(interaction, ripple(color = ink)),
+            Modifier.size(dayDisc).clip(CircleShape).background(fill).indication(interaction, ripple(color = ink)),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -316,8 +319,11 @@ private fun DayCell(
     }
 }
 
-/** A day's round number, also the height of the band behind the picked week, and the space under it. */
-private val DAY_DISC = 32.dp
+/**
+ * A day's round number, also the height of the band behind the picked week, and the space under it. Two digits at
+ * twice the usual text size fit in 44 dp, and seven of those across a narrow phone.
+ */
+private val dayDisc @Composable get() = minOf(32.dp * Goyo.textScale, 44.dp)
 private val DISC_TO_DOTS = 3.dp
 
 /**

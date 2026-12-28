@@ -40,10 +40,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -179,11 +181,11 @@ fun AddRow(label: String, state: InlineAddState, modifier: Modifier = Modifier, 
             .fillMaxWidth()
             .defaultMinSize(minHeight = GoyoDimens.targetMin)
             .background(c.accent)
+            .drawBehind { drawRect(c.foreground, size = Size(3.dp.toPx(), size.height)) }
             .onGloballyPositioned { state.bounds = it.boundsInRoot() },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(3.dp).height(GoyoDimens.targetMin).background(c.foreground))
-        Spacer(Modifier.width(13.dp))
+        Spacer(Modifier.width(16.dp))
         GoyoIcon(GoyoIcons.Add, null, size = 16.dp, tint = c.foreground)
         Spacer(Modifier.width(10.dp))
         GoyoTextField(
@@ -399,7 +401,9 @@ fun AddRowList(
 ) {
     val withAddRow = showAddRow && empty == null && (restingRow || state.editing)
     val placeholder = if (restingRow) "" else label
-    val rowHeight = with(LocalDensity.current) { GoyoDimens.targetMin.roundToPx() }
+    val density = LocalDensity.current
+    val rowMin = with(density) { maxOf(GoyoDimens.targetMin, Goyo.type.control.lineHeight.toDp() + 24.dp) }
+    val rowHeight = with(density) { rowMin.roundToPx() }
     val itemsAfter by rememberUpdatedState(itemsAfterAddRow)
     val outOfReach by remember(listState, restingRow, rowHeight) {
         derivedStateOf {
@@ -433,7 +437,7 @@ fun AddRowList(
                     // While pinned the row is drawn at the list's bottom edge, so the item keeps only its space.
                     val m = if (animateAddRow) Modifier.animateItem() else Modifier
                     if (pinned) {
-                        Spacer(m.fillMaxWidth().height(GoyoDimens.targetMin))
+                        Spacer(m.fillMaxWidth().height(rowMin))
                     } else {
                         AddRow(label, state, m, placeholder)
                     }

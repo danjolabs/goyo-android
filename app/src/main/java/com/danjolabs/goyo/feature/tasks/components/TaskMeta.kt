@@ -50,7 +50,7 @@ internal fun TaskMeta(task: Task, menu: String?, onMenu: (String?) -> Unit) {
     val area = store.areas.get(task.areaId)
     Box {
         MetaRow("Area", area?.name ?: "None", { onMenu("area") }, leading = area?.let { { AreaDot(it.color) } })
-        GoyoMenu(menu == "area", { onMenu(null) }, offset = DpOffset(META_VALUE_START, (-4).dp)) {
+        GoyoMenu(menu == "area", { onMenu(null) }, offset = DpOffset(metaValueStart, (-4).dp)) {
             store.areas.items.forEach { p ->
                 GoyoMenuItem(p.name, {
                     onMenu(null)
@@ -74,7 +74,7 @@ internal fun TaskMeta(task: Task, menu: String?, onMenu: (String?) -> Unit) {
             trailing = task.deadline?.takeIf { task.completedAt == null }?.let { TaskFormats.relative(it, today) },
             late = task.deadline != null && task.deadline < today && task.completedAt == null,
         )
-        GoyoMenu(menu == "deadline", { onMenu(null) }, offset = DpOffset(META_VALUE_START, (-4).dp)) {
+        GoyoMenu(menu == "deadline", { onMenu(null) }, offset = DpOffset(metaValueStart, (-4).dp)) {
             val options = listOf("Today" to today, "Tomorrow" to today.plusDays(1), "In a week" to today.plusDays(7))
             options.forEach { (label, day) ->
                 GoyoMenuItem(label, {
@@ -122,8 +122,11 @@ internal fun TaskMeta(task: Task, menu: String?, onMenu: (String?) -> Unit) {
     }
 }
 
+/** The width of a meta row's label; it has room to spare, so it needn't grow as much as the text. */
+private val metaLabel @Composable get() = 88.dp * minOf(Goyo.textScale, 1.4f)
+
 /** Where a meta row's value starts, so its menu opens under the value rather than the label. */
-private val META_VALUE_START = 16.dp + 88.dp
+private val metaValueStart @Composable get() = 16.dp + metaLabel
 
 /**
  * One line of the task's metadata: a muted label, the value (with an optional [leading] dot) and a muted
@@ -149,7 +152,12 @@ private fun MetaRow(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, Modifier.width(88.dp), style = Goyo.type.rowMeta, color = c.mutedForeground)
+            Text(
+                label,
+                Modifier.width(metaLabel),
+                style = Goyo.type.rowMeta,
+                color = c.mutedForeground,
+            )
             Row(
                 Modifier.weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

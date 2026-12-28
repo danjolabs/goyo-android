@@ -3,6 +3,7 @@ package com.danjolabs.goyo.feature.appointments.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -214,7 +215,7 @@ internal fun VisitDialog(
 }
 
 /** The label column of [FieldRow] and [TimeRow], whose values start on the same line. */
-private val LABEL_WIDTH = 56.dp
+private val labelWidth @Composable get() = 56.dp * minOf(Goyo.textScale, 1.4f)
 
 /** Around each time, so its tap target is wider than its text. */
 private val TIME_PADDING = 4.dp
@@ -234,19 +235,30 @@ private fun TimeRow(
 ) {
     val c = Goyo.colors
     Row(Modifier.fillMaxWidth().heightIn(min = GoyoDimens.targetMin), verticalAlignment = Alignment.CenterVertically) {
-        Text("Time", Modifier.width(LABEL_WIDTH - TIME_PADDING), style = Goyo.type.label, color = c.mutedForeground)
-        TimeValue(start?.format(HM) ?: "No time", muted = start == null, label = "Start time", onClick = onPickStart)
-        if (start != null) {
-            Text("–", Modifier.padding(horizontal = TIME_PADDING), style = Goyo.type.control, color = c.mutedForeground)
+        Text("Time", Modifier.width(labelWidth - TIME_PADDING), style = Goyo.type.label, color = c.mutedForeground)
+        FlowRow(Modifier.weight(1f), itemVerticalAlignment = Alignment.CenterVertically) {
             TimeValue(
-                end ?: "No end",
-                muted = end == null,
-                label = "End",
-                onClick = onPickEnd,
-                color = if (error) c.destructive else null,
+                start?.format(HM) ?: "No time",
+                muted = start == null,
+                label = "Start time",
+                onClick = onPickStart,
             )
+            if (start != null) {
+                Text(
+                    "–",
+                    Modifier.padding(horizontal = TIME_PADDING),
+                    style = Goyo.type.control,
+                    color = c.mutedForeground,
+                )
+                TimeValue(
+                    end ?: "No end",
+                    muted = end == null,
+                    label = "End",
+                    onClick = onPickEnd,
+                    color = if (error) c.destructive else null,
+                )
+            }
         }
-        Spacer(Modifier.weight(1f))
         if (start != null) GoyoIconButton(GoyoIcons.Close, "Clear Time", onClear, emphasis = false)
     }
 }
@@ -281,7 +293,7 @@ internal fun FieldRow(
         Modifier.fillMaxWidth().heightIn(min = GoyoDimens.targetMin).clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, Modifier.width(LABEL_WIDTH), style = Goyo.type.label, color = c.mutedForeground)
+        Text(label, Modifier.width(labelWidth), style = Goyo.type.label, color = c.mutedForeground)
         Text(
             value,
             Modifier.weight(1f),

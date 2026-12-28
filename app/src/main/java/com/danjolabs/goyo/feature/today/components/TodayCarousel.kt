@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -82,7 +83,7 @@ fun TodayCarousel(
     val scope = rememberCoroutineScope()
     val pager = state.pager
     Column(modifier) {
-        Row(
+        FlowRow(
             Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         ) {
@@ -149,6 +150,7 @@ private fun CarouselTitle(title: String, count: Int, on: Boolean, onClick: () ->
             .padding(top = 6.dp, bottom = 6.dp),
         style = Goyo.type.label.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
         color = if (on) c.foreground else c.mutedForeground,
+        maxLines = 1,
     )
 }
 

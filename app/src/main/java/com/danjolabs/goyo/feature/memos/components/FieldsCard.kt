@@ -306,7 +306,9 @@ private fun FieldRow(state: MemoEditorState, f: EditField, sub: Boolean, modifie
         PlainField(
             f.label,
             { f.label = limitEdit(f.label, it, minOf(TITLE_MAX_LENGTH, state.fieldRoom(f.label))) },
-            Modifier.width(if (sub) 82.dp else 96.dp).padding(end = 8.dp).focusFor(state, f.key),
+            Modifier.width(
+                96.dp * minOf(Goyo.textScale, 1.4f) - if (sub) 14.dp else 0.dp,
+            ).padding(end = 8.dp).focusFor(state, f.key),
             MemoType.fieldKey.copy(color = c.mutedForeground),
             "Label",
         )
@@ -334,7 +336,7 @@ private fun GroupRow(state: MemoEditorState, g: EditEntry.Group, modifier: Modif
     val c = Goyo.colors
     var focused by remember { mutableStateOf(false) }
     Row(
-        modifier.fillMaxWidth().height(40.dp).background(c.muted).padding(start = 14.dp),
+        modifier.fillMaxWidth().heightIn(min = 40.dp).background(c.muted).padding(start = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PlainField(

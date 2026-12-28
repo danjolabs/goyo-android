@@ -381,7 +381,7 @@ private fun JoinPill(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
                 .padding(3.dp)
                 .clip(CircleShape)
                 .background(c.primary)
-                .height(22.dp)
+                .heightIn(min = 22.dp)
                 .padding(start = 8.dp, end = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
