@@ -25,6 +25,7 @@ import com.danjolabs.goyo.data.areas.Area
 import com.danjolabs.goyo.data.tasks.Task
 import com.danjolabs.goyo.feature.tasks.logic.TaskFormats
 import com.danjolabs.goyo.feature.tasks.logic.TaskLists
+import com.danjolabs.goyo.lib.Id
 import com.danjolabs.goyo.ui.components.AreaDot
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.GoyoMenu
@@ -37,84 +38,121 @@ import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
 import java.time.LocalDate
+import java.time.LocalTime
 
-/**
- * The area and deadline rows. Area opens the area menu; Deadline opens a menu of days that also picks any
- * day and, with a deadline, the due time (date and time pickers in [DeadlineDialog] and [DueTimeDialog]).
- */
+/** The task page's [AreaDeadlineRows]: a pick is saved at once, a deadline's with an Undo toast. */
 @Composable
 internal fun TaskMeta(task: Task, menu: String?, onMenu: (String?) -> Unit) {
     val store = LocalGoyoStore.current
     val toaster = LocalToaster.current
     val today = store.today()
-    val area = store.areas.get(task.areaId)
+    AreaDeadlineRows(
+        areaId = task.areaId,
+        deadline = task.deadline,
+        dueTime = task.dueTime,
+        menu = menu,
+        onMenu = onMenu,
+        onArea = { store.tasks.setArea(task.id, it) },
+        onDeadline = { day ->
+            val undo = store.tasks.setDeadline(task.id, day)
+            toaster.show(
+                if (day == null) {
+                    "Deadline cleared"
+                } else {
+                    "Due ${TaskLists.dueDayLabel(day, today).substringBefore(" · ")}"
+                },
+                undo,
+            )
+        },
+        onDueTime = { time ->
+            val undo = store.tasks.setDueTime(task.id, time)
+            toaster.show(if (time == null) "Due time cleared" else "Due by ${TaskLists.time(time)}", undo)
+        },
+        done = task.completedAt != null,
+    )
+}
+
+/**
+ * The area and deadline rows. Area opens the area menu; Deadline opens a menu of days that also picks any
+ * day and, with a deadline, the due time (date and time pickers in [DeadlineDialog] and [DueTimeDialog]). [menu] is
+ * what is open. A [done] task's deadline isn't late or close. [lastRule] draws the line under the last row.
+ */
+@Composable
+internal fun AreaDeadlineRows(
+    areaId: Id?,
+    deadline: LocalDate?,
+    dueTime: LocalTime?,
+    menu: String?,
+    onMenu: (String?) -> Unit,
+    onArea: (Id) -> Unit,
+    onDeadline: (LocalDate?) -> Unit,
+    onDueTime: (LocalTime?) -> Unit,
+    done: Boolean = false,
+    lastRule: Boolean = true,
+) {
+    val store = LocalGoyoStore.current
+    val today = store.today()
+    val area = areaId?.let(store.areas::get)
     Box {
         MetaRow("Area", area?.name ?: "None", { onMenu("area") }, leading = area?.let { { AreaDot(it.color) } })
         GoyoMenu(menu == "area", { onMenu(null) }, offset = DpOffset(metaValueStart, (-4).dp)) {
             store.areas.items.forEach { p ->
                 GoyoMenuItem(p.name, {
                     onMenu(null)
-                    store.tasks.setArea(task.id, p.id)
-                }, selected = p.id == task.areaId)
+                    onArea(p.id)
+                }, selected = p.id == areaId)
             }
         }
-    }
-    fun pick(day: LocalDate?) {
-        val undo = store.tasks.setDeadline(task.id, day)
-        toaster.show(
-            if (day == null) "Deadline cleared" else "Due ${TaskLists.dueDayLabel(day, today).substringBefore(" · ")}",
-            undo,
-        )
     }
     Box {
         MetaRow(
             "Deadline",
-            TaskFormats.deadline(task.deadline, task.dueTime, today),
+            TaskFormats.deadline(deadline, dueTime, today),
             { onMenu("deadline") },
-            trailing = task.deadline?.takeIf { task.completedAt == null }?.let { TaskFormats.relative(it, today) },
-            late = task.deadline != null && task.deadline < today && task.completedAt == null,
+            trailing = deadline?.takeIf { !done }?.let { TaskFormats.relative(it, today) },
+            late = deadline != null && deadline < today && !done,
+            rule = lastRule,
         )
         GoyoMenu(menu == "deadline", { onMenu(null) }, offset = DpOffset(metaValueStart, (-4).dp)) {
             val options = listOf("Today" to today, "Tomorrow" to today.plusDays(1), "In a week" to today.plusDays(7))
             options.forEach { (label, day) ->
                 GoyoMenuItem(label, {
                     onMenu(null)
-                    pick(day)
-                }, selected = task.deadline == day)
+                    onDeadline(day)
+                }, selected = deadline == day)
             }
             GoyoMenuItem(
                 "Pick a date…",
                 { onMenu("deadline-date") },
-                selected = task.deadline != null && options.none { it.second == task.deadline },
+                selected = deadline != null && options.none { it.second == deadline },
             )
             // The due time is only meaningful on a deadline day, so it is offered only with one.
-            if (task.deadline != null) {
+            if (deadline != null) {
                 GoyoMenuDivider()
                 GoyoMenuItem(
                     "Due time…",
                     { onMenu("deadline-time") },
                     icon = GoyoIcons.Time,
-                    trailing = task.dueTime?.let(TaskLists::time) ?: "Any time",
+                    trailing = dueTime?.let(TaskLists::time) ?: "Any time",
                 )
             }
             GoyoMenuDivider()
             GoyoMenuItem("No deadline", {
                 onMenu(null)
-                pick(null)
-            }, selected = task.deadline == null)
+                onDeadline(null)
+            }, selected = deadline == null)
         }
         when (menu) {
-            "deadline-date" -> DeadlineDialog(task.deadline ?: today, onPick = {
+            "deadline-date" -> DeadlineDialog(deadline ?: today, onPick = {
                 onMenu(null)
-                pick(it)
+                onDeadline(it)
             }, onDismiss = { onMenu(null) })
 
             "deadline-time" -> DueTimeDialog(
-                task.dueTime,
+                dueTime,
                 onPick = { time ->
                     onMenu(null)
-                    val undo = store.tasks.setDueTime(task.id, time)
-                    toaster.show(if (time == null) "Due time cleared" else "Due by ${TaskLists.time(time)}", undo)
+                    onDueTime(time)
                 },
                 onDismiss = { onMenu(null) },
             )
@@ -130,7 +168,7 @@ private val metaValueStart @Composable get() = 16.dp + metaLabel
 
 /**
  * One line of the task's metadata: a muted label, the value (with an optional [leading] dot) and a muted
- * [trailing] note, then the ⌄ that says it opens a menu. A 1 px rule closes it, as on the memo page.
+ * [trailing] note, then the ⌄ that says it opens a menu. A 1 px [rule] closes it, as on the memo page.
  */
 @Composable
 private fun MetaRow(
@@ -140,6 +178,7 @@ private fun MetaRow(
     leading: (@Composable () -> Unit)? = null,
     trailing: String? = null,
     late: Boolean = false,
+    rule: Boolean = true,
 ) {
     val c = Goyo.colors
     Column {
@@ -184,6 +223,6 @@ private fun MetaRow(
             HGap(8.dp)
             GoyoIcon(GoyoIcons.Expand, null, size = 18.dp, tint = c.mutedForeground)
         }
-        Hairline()
+        if (rule) Hairline()
     }
 }

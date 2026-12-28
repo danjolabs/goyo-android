@@ -310,7 +310,8 @@ fun InlineAddKeyboardBar(state: InlineAddState) {
 }
 
 /**
- * The edit screen's fields (`.mitem.fill`): a title input, then a body input that takes all the height left.
+ * The edit screen's fields (`.mitem.fill`): a title input, then a body input that takes all the height left,
+ * with [between] in between.
  * Used by the inbox's edit screen; pair it with [PageScaffold] and a [KeyboardBar] (Cancel · Save).
  */
 @Composable
@@ -325,6 +326,7 @@ fun TitleBodyEditor(
     bodyPlaceholder: String = "Note",
     bodyFocus: FocusRequester? = null,
     titleFocus: FocusRequester? = null,
+    between: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier.fillMaxWidth().padding(
@@ -349,6 +351,7 @@ fun TitleBodyEditor(
                 imeAction = ImeAction.Next,
             ),
         )
+        between?.invoke()
         LimitedField(body.length, bodyMaxLength, Modifier.weight(1f)) {
             GoyoTextField(
                 body, onBodyChange,
