@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,7 +35,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -349,18 +353,18 @@ fun SplitButton(
         CompositionLocalProvider(LocalContentColor provides c.primaryForeground) {
             if (iconOnly && icon != null) {
                 Box(
-                    Modifier.size(
-                        64.dp,
-                        GoyoDimens.targetMin,
-                    ).clickable(role = Role.Button, onClick = onClick),
+                    Modifier
+                        .size(64.dp - MENU_REACH, GoyoDimens.targetMin)
+                        .clickable(role = Role.Button, onClick = onClick)
+                        .padding(start = MENU_REACH),
                     contentAlignment = Alignment.Center,
                 ) { GoyoIcon(icon, label, size = 22.dp) }
             } else {
                 Row(
-                    Modifier.fillMaxHeight().clickable(
-                        role = Role.Button,
-                        onClick = onClick,
-                    ).padding(start = 14.dp, end = 12.dp),
+                    Modifier
+                        .fillMaxHeight()
+                        .clickable(role = Role.Button, onClick = onClick)
+                        .padding(start = 14.dp, end = 12.dp - MENU_REACH),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -368,17 +372,29 @@ fun SplitButton(
                     Text(label, style = Goyo.type.button)
                 }
             }
-            Box(Modifier.size(1.dp, 24.dp).background(c.primaryForeground.copy(alpha = 0.3f)))
+            val rule = c.primaryForeground.copy(alpha = 0.3f)
             Box(
-                Modifier.size(
-                    40.dp,
-                    GoyoDimens.targetMin,
-                ).clickable(role = Role.Button, onClick = onMenu),
+                Modifier
+                    .width(MENU_REACH + 1.dp + 40.dp)
+                    .fillMaxHeight()
+                    .clickable(role = Role.Button, onClick = onMenu)
+                    .drawBehind {
+                        val height = 24.dp.toPx()
+                        drawRect(
+                            rule,
+                            topLeft = Offset(MENU_REACH.toPx(), (size.height - height) / 2),
+                            size = Size(1.dp.toPx(), height),
+                        )
+                    }
+                    .padding(start = MENU_REACH + 1.dp),
                 contentAlignment = Alignment.Center,
             ) { GoyoIcon(GoyoIcons.Expand, menuContentDescription, size = 18.dp) }
         }
     }
 }
+
+/** How far the ▾ half takes touches over the other half: drawn 40 dp wide, it would be too narrow to tap. */
+private val MENU_REACH = 8.dp
 
 /** The bottom nav's icon for each destination. */
 @Composable
