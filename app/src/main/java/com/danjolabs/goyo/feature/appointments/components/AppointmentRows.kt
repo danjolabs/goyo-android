@@ -91,7 +91,7 @@ internal fun CategoryHeader(
             Modifier
                 .fillMaxWidth()
                 .then(gesture)
-                .padding(start = GoyoDimens.gutter, end = 2.dp, top = 6.dp)
+                .padding(start = GoyoDimens.gutter, top = 6.dp)
                 .heightIn(min = 38.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd),
@@ -115,7 +115,7 @@ internal fun CategoryHeader(
             }
             // + then ⋮, side by side with no gap: ⋮ sits at the row's edge, as an overflow menu does elsewhere.
             val buttons = if (onMenu != null) 2 else 1
-            Row(Modifier.reachPast(HEADER_BUTTON * buttons, 38.dp)) {
+            Row(Modifier.reachPast(GoyoDimens.targetMin + HEADER_STEP * (buttons - 1), HEADER_BUTTON)) {
                 HeaderButton(GoyoIcons.Add, "Add group to $name", buttons - 1, onAdd)
                 if (onMenu != null) HeaderButton(GoyoIcons.MoreVertical, "Options for $name", 0, onMenu)
             }
@@ -124,28 +124,31 @@ internal fun CategoryHeader(
     }
 }
 
-/** How wide a category header's button is drawn: two sit close together. */
-private val HEADER_BUTTON = 44.dp
+/** How large a category header's button is drawn: a circle as tall as the header. */
+private val HEADER_BUTTON = 38.dp
+
+/** From the middle of one drawn button to the next: less than [GoyoDimens.targetMin], so two look like a pair. */
+private val HEADER_STEP = 36.dp
 
 /**
- * A category header's icon button, drawn [HEADER_BUTTON] wide and the header's 38 tall. It takes touches over 48 dp,
- * so each is drawn a little right of its middle, the more so the more buttons are to its right ([fromEnd]), and over
- * the 6 dp above the header; under it a group's row starts.
+ * A category header's icon button, drawn [HEADER_BUTTON] large. It takes touches over 48 dp, so that two are drawn
+ * [HEADER_STEP] apart each is drawn right of its middle, the more so the more buttons are to its right ([fromEnd]).
+ * It also takes them over the 6 dp above the header; under it a group's row starts.
  */
 @Composable
 private fun HeaderButton(icon: ImageVector, label: String, fromEnd: Int, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
-    val extra = GoyoDimens.targetMin - HEADER_BUTTON
+    val shift = GoyoDimens.targetMin - HEADER_STEP
     Box(
         Modifier
             .size(GoyoDimens.targetMin, 44.dp)
             .clickable(interaction, indication = null, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.BottomEnd,
+        contentAlignment = Alignment.BottomCenter,
     ) {
         Box(
             Modifier
-                .offset(x = extra * fromEnd)
-                .size(HEADER_BUTTON, 38.dp)
+                .offset(x = shift * fromEnd)
+                .size(HEADER_BUTTON)
                 .clip(CircleShape)
                 .indication(interaction, ripple()),
             contentAlignment = Alignment.Center,
