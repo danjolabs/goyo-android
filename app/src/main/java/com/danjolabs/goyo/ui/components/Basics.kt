@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,8 +49,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -96,7 +101,7 @@ fun GoyoIconButton(
             .size(width, height)
             .clip(RoundedCornerShape(GoyoDimens.radius))
             .background(if (selected) c.muted else Color.Transparent)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         // ‹ › fade at the first or last item.
@@ -137,7 +142,14 @@ fun GoyoButton(
             .clip(shape)
             .background(bg)
             .border(1.dp, border, shape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = null,
+                // In the text's colour, as the content colour out here is as dark as a primary button.
+                indication = ripple(color = fg),
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .padding(
                 if (compact) {
                     PaddingValues(
@@ -148,7 +160,7 @@ fun GoyoButton(
                     PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 },
             ),
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceSm, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides fg.copy(alpha = if (enabled) 1f else 0.5f)) {
@@ -158,12 +170,15 @@ fun GoyoButton(
     }
 }
 
-/** `.sec`: section label, e.g. "Pinned". */
+/** `.sec`: section label, e.g. "Pinned"; a heading for screen readers. */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        modifier.fillMaxWidth().padding(start = GoyoDimens.gutter, end = GoyoDimens.gutter, top = 16.dp, bottom = 6.dp),
+        modifier
+            .fillMaxWidth()
+            .padding(start = GoyoDimens.gutter, end = GoyoDimens.gutter, top = 16.dp, bottom = 6.dp)
+            .semantics { heading() },
         style = Goyo.type.section,
         color = Goyo.colors.mutedForeground,
     )
@@ -186,13 +201,15 @@ fun GoyoChip(
 ) {
     val c = Goyo.colors
     val shape = CircleShape
+    val ink = if (selected) c.chipOnFg else c.foreground
+    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier
-            .height(GoyoDimens.targetMin)
+            .heightIn(min = GoyoDimens.targetMin)
             // Selectable, so TalkBack says whether the chip is on.
             .selectable(
                 selected = selected,
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
                 role = Role.Tab,
                 onClick = onClick,
@@ -204,12 +221,13 @@ fun GoyoChip(
                 .clip(shape)
                 .background(if (selected) c.chipOnBg else Color.Transparent)
                 .border(1.dp, if (selected) c.chipOnBg else c.border, shape)
+                .indication(interaction, ripple(color = ink))
                 .padding(horizontal = 11.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceSm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             leading?.invoke()
-            Text(text, style = Goyo.type.chip, color = if (selected) c.chipOnFg else c.foreground, maxLines = 1)
+            Text(text, style = Goyo.type.chip, color = ink, maxLines = 1)
         }
     }
 }
@@ -219,7 +237,7 @@ fun GoyoChip(
 @Composable
 fun ChipFlow(content: @Composable () -> Unit) {
     // No gap between lines: a chip's 48 dp touch height already leaves room above and below what it draws.
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { content() }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceSm)) { content() }
 }
 
 /** A 1 px rule in `--border`. */
@@ -246,7 +264,7 @@ fun GoyoSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: M
             },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(36.dp, 20.dp).clip(CircleShape).background(if (checked) c.primary else c.border)) {
+        Box(Modifier.size(36.dp, 20.dp).clip(CircleShape).background(if (checked) c.primary else c.input)) {
             Box(
                 Modifier
                     .offset(x = if (checked) 18.dp else 2.dp, y = 2.dp)
@@ -307,7 +325,7 @@ fun GoyoTextField(
                                 shape,
                             ).background(
                                 c.background,
-                            ).border(1.dp, if (focused) c.foreground else c.border, shape)
+                            ).border(1.dp, if (focused) c.foreground else c.input, shape)
                         } else {
                             Modifier
                         },
@@ -357,7 +375,7 @@ fun LimitedField(
     noteModifier: Modifier = Modifier,
     field: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd)) {
         field()
         LimitNote(length, max, noteModifier)
     }
@@ -386,17 +404,32 @@ fun Modifier.focusRing(focused: Boolean, shape: RoundedCornerShape, color: Color
  * A list's empty state, in the middle of its space: one calm, muted line ("Nothing to triage"), under a small
  * [illustration]. [barsAbove] is the height of the bars between the page's header and the list; leaving as much free
  * below puts the message at the same height on every page. The illustration only decorates, so TalkBack reads just
- * the line. The same slot will hold loading and error lines, without an
+ * the line. An [action] hangs under the line without moving it. The same slot will hold loading and error lines, without an
  * illustration, once data comes from a server.
  */
 @Composable
-fun EmptyListMessage(text: String, @DrawableRes illustration: Int? = null, barsAbove: Dp = 0.dp) {
+fun EmptyListMessage(
+    text: String,
+    @DrawableRes illustration: Int? = null,
+    barsAbove: Dp = 0.dp,
+    action: (@Composable () -> Unit)? = null,
+) {
     Column(
         Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = barsAbove),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd, Alignment.CenterVertically),
     ) {
         if (illustration != null) Image(painterResource(illustration), contentDescription = null)
-        Text(text, style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text, style = Goyo.type.label, color = Goyo.colors.mutedForeground, textAlign = TextAlign.Center)
+            if (action != null) {
+                Box(
+                    Modifier.layout { measurable, constraints ->
+                        val content = measurable.measure(constraints)
+                        layout(content.width, 0) { content.place(0, 16.dp.roundToPx()) }
+                    },
+                ) { action() }
+            }
+        }
     }
 }

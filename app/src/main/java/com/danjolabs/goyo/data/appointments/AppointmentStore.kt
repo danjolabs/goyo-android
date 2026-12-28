@@ -176,6 +176,10 @@ class AppointmentStore(internal val store: GoyoStore) {
             items.add(it)
         }
 
+    /** A new group [title] in no category, with its first visit. */
+    fun addWithGroup(title: String, date: LocalDate, time: LocalTime?, end: LocalDateTime?): AppointmentGroup =
+        addGroup(null, title).also { addVisit(it.id, date, time, end = end) }
+
     /** Without an invalid end, and with a zone only when there is a time for it. */
     internal fun Appointment.checked() =
         withValidEnd().copy(zone = if (time == null) null else zone ?: store.clock.zone.id)

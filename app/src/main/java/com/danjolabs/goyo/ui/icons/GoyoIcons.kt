@@ -46,7 +46,6 @@ object GoyoIcons {
     val Reopen: ImageVector @Composable get() = icon(R.drawable.ic_replay)
     val BackToToday: ImageVector @Composable get() = icon(R.drawable.ic_undo)
     val Sort: ImageVector @Composable get() = icon(R.drawable.ic_swap_vert)
-    val Sync: ImageVector @Composable get() = icon(R.drawable.ic_sync)
     val More: ImageVector @Composable get() = icon(R.drawable.ic_more_horiz)
     val MoreVertical: ImageVector @Composable get() = icon(R.drawable.ic_more_vert)
     val SelectAll: ImageVector @Composable get() = icon(R.drawable.ic_done_all)

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -62,12 +63,14 @@ data class ToastMessage(
     val actionLabel: String? = "Undo",
     val onAction: (() -> Unit)? = null,
     val durationMillis: Long = 5_000,
+    /** How many things it says were deleted; 0 when it is about something else. */
+    val deleted: Int = 0,
     private val key: Long = System.nanoTime(),
 )
 
 /**
  * Shows toasts app-wide. An Undo toast is the quickest way back after a delete,
- * so every destructive action shows one. A new toast replaces the current one.
+ * so every destructive action shows one. A new toast replaces the current one, but deletes add up ([deleted]).
  */
 @Stable
 class Toaster {
@@ -76,6 +79,24 @@ class Toaster {
 
     fun show(text: String, onUndo: (() -> Unit)? = null, actionLabel: String = "Undo") {
         current = ToastMessage(text, if (onUndo != null) actionLabel else null, onUndo)
+    }
+
+    /**
+     * Says that [count] things were deleted: [text], or "3 deleted" together with those the current toast can still
+     * bring back, whose Undo then brings back all of them.
+     */
+    fun deleted(text: String, count: Int = 1, onUndo: () -> Unit) {
+        val before = current?.takeIf { it.deleted > 0 }
+        val total = count + (before?.deleted ?: 0)
+        current = ToastMessage(
+            if (before == null) text else "$total deleted",
+            onAction = {
+                // The last one first, so each finds things as it left them.
+                onUndo()
+                before?.onAction?.invoke()
+            },
+            deleted = total,
+        )
     }
 
     fun dismiss() {
@@ -205,7 +226,12 @@ fun Toast(msg: ToastMessage, onAction: () -> Unit, modifier: Modifier = Modifier
             Box(
                 Modifier.defaultMinSize(
                     minHeight = GoyoDimens.targetMin,
-                ).clickable(role = Role.Button, onClick = onAction)
+                ).clickable(
+                    interactionSource = null,
+                    indication = ripple(color = c.toastFg),
+                    role = Role.Button,
+                    onClick = onAction,
+                )
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {

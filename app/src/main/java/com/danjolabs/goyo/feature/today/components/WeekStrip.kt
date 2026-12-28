@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +39,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -52,7 +55,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.danjolabs.goyo.feature.today.logic.DayMarks
 import com.danjolabs.goyo.feature.today.logic.TodayCalendar
 import com.danjolabs.goyo.feature.today.logic.TodayState
@@ -66,7 +68,8 @@ import java.time.YearMonth
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
-private val ROW_HEIGHT = 44.dp
+/** A day's round number with its dots under it. */
+private val rowHeight @Composable get() = dayDisc + 12.dp
 
 /** Release speed (per second) above which a pull counts as a flick and goes the way it was flung. */
 private val FLICK_SPEED = 125.dp
@@ -86,7 +89,8 @@ fun WeekStrip(state: TodayState, today: LocalDate, marks: Map<LocalDate, DayMark
     val c = Goyo.colors
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val rowPx = with(density) { ROW_HEIGHT.toPx() }
+    val rowHeight = rowHeight
+    val rowPx = with(density) { rowHeight.toPx() }
     val selected = state.selected
     val month = YearMonth.from(selected)
     val grid = TodayCalendar.monthGrid(month)
@@ -162,12 +166,12 @@ fun WeekStrip(state: TodayState, today: LocalDate, marks: Map<LocalDate, DayMark
             }
             // The rows: the picked day's week alone, or the whole month, revealed downwards from that week.
             val rows = 1f + e * (TodayCalendar.MONTH_ROWS - 1)
-            Box(Modifier.fillMaxWidth().height(ROW_HEIGHT * rows).clipToBounds()) {
+            Box(Modifier.fillMaxWidth().height(rowHeight * rows).clipToBounds()) {
                 Column(
                     Modifier
                         .fillMaxWidth()
                         .wrapContentHeight(Alignment.Top, unbounded = true)
-                        .offset(y = if (e > 0f) -ROW_HEIGHT * (selRow * (1f - e)) else 0.dp),
+                        .offset(y = if (e > 0f) -rowHeight * (selRow * (1f - e)) else 0.dp),
                 ) {
                     grid.forEachIndexed { r, week ->
                         // Closed, only the picked week is composed, so hidden rows can't be tapped or read out.
@@ -212,13 +216,14 @@ private fun WeekRow(
     modifier: Modifier = Modifier,
 ) {
     val band = Goyo.colors.accent
+    val dayDisc = dayDisc
     Row(
         modifier
             .fillMaxWidth()
-            .requiredHeight(ROW_HEIGHT)
+            .requiredHeight(rowHeight)
             .drawBehind {
                 if (!banded) return@drawBehind
-                val disc = DAY_DISC.toPx()
+                val disc = dayDisc.toPx()
                 // Every day takes an equal share of the row, so this is the space between a cell's edge and its disc.
                 val inset = (size.width / 7 - disc) / 2
                 drawRoundRect(
@@ -281,11 +286,12 @@ private fun DayCell(
         isToday -> FontWeight.Bold
         else -> FontWeight.Normal
     }
+    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier
-            .requiredHeight(ROW_HEIGHT)
+            .requiredHeight(rowHeight)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
                 onClick = onClick,
@@ -297,10 +303,13 @@ private fun DayCell(
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(DAY_DISC).background(fill, CircleShape), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(dayDisc).clip(CircleShape).background(fill).indication(interaction, ripple(color = ink)),
+            contentAlignment = Alignment.Center,
+        ) {
             Text(
                 "${day.dayOfMonth}",
-                style = Goyo.type.control.copy(fontSize = 15.sp, fontWeight = weight, fontFeatureSettings = "tnum"),
+                style = Goyo.type.controlFigures.copy(fontWeight = weight),
                 color = ink,
             )
         }
@@ -309,8 +318,11 @@ private fun DayCell(
     }
 }
 
-/** A day's round number, also the height of the band behind the picked week, and the space under it. */
-private val DAY_DISC = 32.dp
+/**
+ * A day's round number, also the height of the band behind the picked week, and the space under it. Two digits at
+ * twice the usual text size fit in 44 dp, and seven of those across a narrow phone.
+ */
+private val dayDisc @Composable get() = minOf(32.dp * Goyo.textScale, 44.dp)
 private val DISC_TO_DOTS = 3.dp
 
 /**
@@ -349,8 +361,6 @@ private fun GrabHandle(held: Boolean, open: Boolean, onClick: () -> Unit) {
             .fillMaxWidth()
             .height(16.dp)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
                 role = Role.Button,
                 onClick = onClick,
             )

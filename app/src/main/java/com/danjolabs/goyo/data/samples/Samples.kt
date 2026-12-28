@@ -3,14 +3,29 @@ package com.danjolabs.goyo.data.samples
 import androidx.compose.runtime.getValue
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.lib.Positions
+import com.danjolabs.goyo.lib.sampleId
+
+/** One of each kind and state. The rest fill the lists that tests and their screenshots look at. */
+private fun GoyoStore.keepAFew() {
+    fun ids(vararg n: Int) = n.map(::sampleId).toSet()
+    val shownTasks = ids(101, 112, 113, 116, 121, 131)
+    val shownMemos = ids(201, 204, 206)
+    val shownInbox = ids(1, 2)
+    val shownGroups = ids(311, 315)
+    tasks.items.retainAll { it.id in shownTasks }
+    memos.items.retainAll { it.id in shownMemos }
+    inbox.items.retainAll { it.id in shownInbox }
+    appointments.groups.retainAll { it.id in shownGroups }
+    appointments.items.retainAll { it.groupId in shownGroups }
+}
 
 /**
- * Settings → Load sample data: adds the samples to what is already here, with fresh ids so nothing
+ * Settings → Load sample data: adds a few of the samples to what is already here, with fresh ids so nothing
  * clashes. Sample areas join an existing area with the same name; the existing default stays the default.
  * Tasks go after the existing ones in the custom order; inbox items fall in by capture time.
  */
 fun GoyoStore.addSamples() {
-    val s = GoyoStore.withSamples(clock)
+    val s = GoyoStore.withSamples(clock).apply { keepAFew() }
     val areaIds = s.areas.items.associate { p ->
         val existing = areas.items.firstOrNull { it.name == p.name }
         p.id to (

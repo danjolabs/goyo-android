@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +41,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.navigation.LocalAppNavigator
@@ -74,7 +78,6 @@ fun BoxScope.GoyoFab(
             GoyoDimens.targetMin,
             Modifier.combinedClickable(
                 role = Role.Button,
-                onClickLabel = label,
                 onLongClickLabel = onLongClickLabel,
                 onLongClick = onLongClick,
                 onClick = onClick,
@@ -98,12 +101,13 @@ fun BoxScope.NewItemFab(visible: Boolean, onClick: () -> Unit, label: String = "
         Box(
             Modifier
                 .matchParentSize()
+                .semantics { contentDescription = "Close" }
                 .clickable(
                     remember {
                         MutableInteractionSource()
                     },
                     indication = null,
-                    onClickLabel = "Close",
+                    role = Role.Button,
                 ) { fanned = false },
         )
     }
@@ -118,7 +122,7 @@ fun BoxScope.NewItemFab(visible: Boolean, onClick: () -> Unit, label: String = "
         enter = fadeIn() + scaleIn(transformOrigin = TransformOrigin(1f, 1f)),
         exit = fadeOut() + scaleOut(transformOrigin = TransformOrigin(1f, 1f)),
     ) {
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXs)) {
             NewItem.entries.forEach { kind ->
                 FanButton(kind) {
                     fanned = false
@@ -151,31 +155,34 @@ private val NewItem.icon: ImageVector
 @Composable
 private fun FanButton(kind: NewItem, onClick: () -> Unit) {
     val c = Goyo.colors
+    val interaction = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(GoyoDimens.radius)
     Row(
         Modifier
             .heightIn(min = GoyoDimens.targetMin)
             .clickable(
-                remember { MutableInteractionSource() },
+                interaction,
                 indication = null,
                 role = Role.Button,
                 onClickLabel = "Create",
                 onClick = onClick,
             ),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             kind.label,
             Modifier
                 .shadow(4.dp, shape)
-                .background(c.background, shape)
+                .clip(shape)
+                .background(c.background)
                 .border(GoyoDimens.hairline, c.border, shape)
+                .indication(interaction, ripple())
                 .padding(horizontal = 10.dp, vertical = 6.dp),
             style = Goyo.type.label,
             color = c.foreground,
         )
-        FabCircle(kind.icon, null, FAN_SIZE, Modifier)
+        FabCircle(kind.icon, null, FAN_SIZE, Modifier.indication(interaction, ripple()))
     }
 }
 

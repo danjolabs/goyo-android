@@ -7,10 +7,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -34,6 +36,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.areas.Area
@@ -71,7 +75,7 @@ fun TaskFilterBar(
         Row(
             // 48 dp chips with 2 dp around them keep the canvas's 53 px bar (6 + 40 + 6 + rule).
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GoyoChip("All", areaId == null, { onArea(null) })
@@ -82,7 +86,7 @@ fun TaskFilterBar(
                     .edgeFade(chipScroll, 32.dp)
                     .horizontalScroll(chipScroll)
                     .testTag(AREA_CHIPS_TAG),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceSm),
             ) {
                 areas.forEach { p ->
                     GoyoChip(
@@ -116,14 +120,20 @@ fun TaskTabRow(
     val c = Goyo.colors
     Column(modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().height(GoyoDimens.targetMin).padding(end = 4.dp),
+            Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .heightIn(min = GoyoDimens.targetMin)
+                .padding(end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            listOf(TaskTab.Open, TaskTab.Due, TaskTab.Backlog).forEach { t ->
+            val tabs = listOf(TaskTab.Open, TaskTab.Due, TaskTab.Backlog)
+            val shares = tabShares(tabs)
+            tabs.forEachIndexed { i, t ->
                 val on = t == tab
                 Box(
                     Modifier
-                        .weight(1f)
+                        .weight(shares[i])
                         .fillMaxHeight()
                         .clickable(role = Role.Tab) { onTab(t) }
                         .semantics { selected = on },
@@ -135,6 +145,7 @@ fun TaskTabRow(
                         style = Goyo.type.button.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
                         color = if (on) c.foreground else c.mutedForeground,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     if (on) {
                         Box(
@@ -157,7 +168,7 @@ fun TaskTabRow(
                     GoyoIcons.Sort,
                     "Sort",
                     sortMenuOpen || sort != SortMode.Custom,
-                    Modifier.clickable(role = Role.Button, onClickLabel = "Sort") { onSortMenu(true) },
+                    Modifier.clickable(role = Role.Button) { onSortMenu(true) },
                 )
                 SortMenu(sortMenuOpen, sort, {
                     onSort(it)
@@ -167,6 +178,15 @@ fun TaskTabRow(
         }
         Hairline()
     }
+}
+
+/** How [tabs] share the width: equally, or, with larger text, as much as each label needs, so the longest still fits. */
+@Composable
+private fun tabShares(tabs: List<TaskTab>): List<Float> {
+    if (Goyo.textScale == 1f) return tabs.map { 1f }
+    val measurer = rememberTextMeasurer()
+    val style = Goyo.type.button.copy(fontWeight = FontWeight.SemiBold)
+    return tabs.map { measurer.measure(it.label, style, maxLines = 1).size.width.toFloat() }
 }
 
 @Composable

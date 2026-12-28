@@ -96,7 +96,7 @@ internal fun InboxItemScreen(
     /** Opens the Move to form; InboxScreen moves the item and shows the next one. */
     fun move(target: MoveTarget) = onMove(current.id, target)
     fun delete() {
-        toaster.show(InboxFormats.deleted(current), store.inbox.delete(current.id))
+        toaster.deleted(InboxFormats.deleted(current), onUndo = store.inbox.delete(current.id))
         showAfterRemoval(index)
     }
 
@@ -137,9 +137,9 @@ internal fun InboxItemScreen(
                             }
                         }
                     }
-                    HGap(4.dp)
+                    HGap(GoyoDimens.spaceXs)
                     GoyoIconButton(GoyoIcons.Delete, "Delete", ::delete)
-                    HGap(4.dp)
+                    HGap(GoyoDimens.spaceXs)
                     GoyoIconButton(GoyoIcons.Edit, "Edit", { onEdit(current.id) })
                     Spacer(Modifier.weight(1f))
                     GoyoIconButton(
@@ -186,7 +186,7 @@ private fun ItemContent(item: InboxItem) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = GoyoDimens.pageGutter, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceSm),
         ) {
             GoyoIcon(GoyoIcons.Time, null, size = 13.dp, tint = c.mutedForeground)
             Text(

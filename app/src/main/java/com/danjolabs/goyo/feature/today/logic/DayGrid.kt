@@ -25,7 +25,7 @@ data class PlacedTask(val task: Task, val half: Boolean, val drop: Float = 0f, v
 /** Everything on a day's hour grid, placed ([DayGridLayout.of]). */
 data class DayGrid(val blocks: List<PlacedBlock>, val tasks: List<PlacedTask>)
 
-/** How tall a timed task's row is on the grid; it is centred on its time's line. */
+/** How tall a timed task's row is on the grid, at the usual text size; it is centred on its time's line. */
 const val TASK_ROW_DP = 24
 
 /** How far the day column's grid zooms: the hour height, in dp, and what follows from it. */
@@ -59,16 +59,20 @@ object DayGridLayout {
 
     /**
      * How far each timed task's row is moved down, in dp, given the tasks' times ([minutes], minutes from midnight,
-     * in the order they are drawn: by time, then the custom order). A row is [TASK_ROW_DP] tall and centred on its
+     * in the order they are drawn: by time, then the custom order). A row is [taskRow] dp tall and centred on its
      * time's line; one whose row would overlap the row before it moves down to just below it, which can push the
      * ones after it down in turn. The task keeps its time; only its row sits lower.
      */
-    fun rowDrops(minutes: List<Int>, hourDp: Float = GridZoom.DEFAULT): List<Float> {
+    fun rowDrops(
+        minutes: List<Int>,
+        hourDp: Float = GridZoom.DEFAULT,
+        taskRow: Float = TASK_ROW_DP.toFloat(),
+    ): List<Float> {
         var prevBottom = Float.NEGATIVE_INFINITY
         return minutes.map { m ->
-            val top = y(m, hourDp) - TASK_ROW_DP / 2f
+            val top = y(m, hourDp) - taskRow / 2f
             val shown = maxOf(top, prevBottom)
-            prevBottom = shown + TASK_ROW_DP
+            prevBottom = shown + taskRow
             shown - top
         }
     }
@@ -79,7 +83,7 @@ object DayGridLayout {
      *
      * [DayTaskLayout.AlwaysSplit]: with tasks, every block is in the left half and every task in the right.
      *
-     * [DayTaskLayout.SplitOnOverlap]: a task whose row as drawn (after [rowDrops], [TASK_ROW_DP] tall) overlaps a
+     * [DayTaskLayout.SplitOnOverlap]: a task whose row as drawn (after [rowDrops], [taskRow] tall) overlaps a
      * block (from its start to its end, the nominal hour when it has none; [DayAppointment.startMinute],
      * [DayAppointment.endMinute]) goes in the right half, and that block in the left, with the blocks that overlap it
      * (its [TimedSlot.run]), so they keep sharing one set of lanes. Tasks due at the same time stay together: one that
@@ -91,13 +95,14 @@ object DayGridLayout {
         tasks: List<Task>?,
         layout: DayTaskLayout = DAY_TASK_LAYOUT,
         hourDp: Float = GridZoom.DEFAULT,
+        taskRow: Float = TASK_ROW_DP.toFloat(),
     ): DayGrid {
         if (tasks == null) return DayGrid(slots.map { PlacedBlock(it, half = false) }, emptyList())
         val minutes = tasks.map { t -> t.dueTime?.let { it.toSecondOfDay() / 60 } }
         // The sort is stable, so tasks at the same time keep their custom order.
         val byTime = minutes.indices.filter { minutes[it] != null }.sortedBy { minutes[it] }
         val dropOf = FloatArray(tasks.size)
-        rowDrops(byTime.map { minutes[it]!! }, hourDp).forEachIndexed { k, drop -> dropOf[byTime[k]] = drop }
+        rowDrops(byTime.map { minutes[it]!! }, hourDp, taskRow).forEachIndexed { k, drop -> dropOf[byTime[k]] = drop }
         val leading = byTime.distinctBy { minutes[it] }.toSet()
         if (layout == DayTaskLayout.AlwaysSplit) {
             return DayGrid(
@@ -109,8 +114,8 @@ object DayGridLayout {
         val splitTimes = mutableSetOf<Int>()
         tasks.indices.forEach { i ->
             val hit = minutes[i]?.let { m ->
-                val top = y(m, hourDp) - TASK_ROW_DP / 2f + dropOf[i]
-                val bottom = top + TASK_ROW_DP
+                val top = y(m, hourDp) - taskRow / 2f + dropOf[i]
+                val bottom = top + taskRow
                 slots.filter { top < y(it.item.endMinute, hourDp) && bottom > y(it.item.startMinute, hourDp) }
             }.orEmpty()
             hit.forEach { splitRuns += it.run }

@@ -2,6 +2,8 @@ package com.danjolabs.goyo.feature.appointments.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,19 +11,28 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.danjolabs.goyo.data.GoyoStore
@@ -81,16 +92,16 @@ internal fun CategoryHeader(
                 .fillMaxWidth()
                 .then(gesture)
                 .padding(start = GoyoDimens.gutter, end = 2.dp, top = 6.dp)
-                .height(38.dp),
+                .heightIn(min = 38.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd),
         ) {
             CategoryDot(color)
             // Name and count take the room left; a long name ellipsizes rather than pushing ⋮ and + off the row.
             Row(
                 Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd),
             ) {
                 Text(
                     name,
@@ -103,25 +114,51 @@ internal fun CategoryHeader(
                 Text("$count", style = style.copy(fontWeight = FontWeight.Medium), color = c.mutedForeground)
             }
             // + then ⋮, side by side with no gap: ⋮ sits at the row's edge, as an overflow menu does elsewhere.
-            Row {
-                HeaderButton(GoyoIcons.Add, "Add group to $name", onAdd)
-                if (onMenu != null) HeaderButton(GoyoIcons.MoreVertical, "Options for $name", onMenu)
+            val buttons = if (onMenu != null) 2 else 1
+            Row(Modifier.reachPast(HEADER_BUTTON * buttons, 38.dp)) {
+                HeaderButton(GoyoIcons.Add, "Add group to $name", buttons - 1, onAdd)
+                if (onMenu != null) HeaderButton(GoyoIcons.MoreVertical, "Options for $name", 0, onMenu)
             }
         }
         menu()
     }
 }
 
-/** A category header's icon button: 44 wide (two sit close together) and the header's 38 tall. */
+/** How wide a category header's button is drawn: two sit close together. */
+private val HEADER_BUTTON = 44.dp
+
+/**
+ * A category header's icon button, drawn [HEADER_BUTTON] wide and the header's 38 tall. It takes touches over 48 dp,
+ * so each is drawn a little right of its middle, the more so the more buttons are to its right ([fromEnd]), and over
+ * the 6 dp above the header; under it a group's row starts.
+ */
 @Composable
-private fun HeaderButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+private fun HeaderButton(icon: ImageVector, label: String, fromEnd: Int, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val extra = GoyoDimens.targetMin - HEADER_BUTTON
     Box(
         Modifier
-            .size(44.dp, 38.dp)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { GoyoIcon(icon, label, size = 18.dp, tint = Goyo.colors.mutedForeground) }
+            .size(GoyoDimens.targetMin, 44.dp)
+            .clickable(interaction, indication = null, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.BottomEnd,
+    ) {
+        Box(
+            Modifier
+                .offset(x = extra * fromEnd)
+                .size(HEADER_BUTTON, 38.dp)
+                .clip(CircleShape)
+                .indication(interaction, ripple()),
+            contentAlignment = Alignment.Center,
+        ) { GoyoIcon(icon, label, size = 18.dp, tint = Goyo.colors.mutedForeground) }
+    }
+}
+
+/** Lays content out as [width] × [height] while it keeps its own larger size, reaching past the start and the top. */
+private fun Modifier.reachPast(width: Dp, height: Dp) = layout { measurable, constraints ->
+    val content = measurable.measure(Constraints())
+    val w = constraints.constrainWidth(width.roundToPx())
+    val h = constraints.constrainHeight(height.roundToPx())
+    layout(w, h) { content.place(w - content.width, h - content.height) }
 }
 
 /**
@@ -189,7 +226,10 @@ internal fun GroupRow(
                 bottom = 12.dp,
             ),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd),
+            ) {
                 Text(
                     group.title,
                     Modifier.weight(1f),
@@ -201,7 +241,7 @@ internal fun GroupRow(
                 GoyoIcon(GoyoIcons.Next, null, size = 16.dp, tint = c.mutedForeground)
             }
             Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceLg)) {
                 VisitColumn(
                     "Last",
                     last?.let {

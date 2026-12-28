@@ -14,7 +14,6 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.ui.components.ButtonVariant
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
@@ -78,7 +77,7 @@ internal fun TimeDialog(
             DialogButton("OK", ButtonVariant.Primary) { onPick(LocalTime.of(state.hour, state.minute)) }
         },
         dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd)) {
                 extra?.let { (label, onClick) -> DialogButton(label, ButtonVariant.Ghost, onClick = onClick) }
                 DialogButton(noneLabel, ButtonVariant.Ghost) { onPick(null) }
             }

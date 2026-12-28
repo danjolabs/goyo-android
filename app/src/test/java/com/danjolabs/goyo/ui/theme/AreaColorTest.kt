@@ -1,6 +1,7 @@
 package com.danjolabs.goyo.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -22,18 +23,32 @@ class AreaColorTest {
     }
 
     @Test fun anyColourStaysVisibleOnBothThemes() {
-        fun contrast(a: Color, b: Color) =
-            (maxOf(a.luminance(), b.luminance()) + .05f) / (minOf(a.luminance(), b.luminance()) + .05f)
+        assertContrast(3f) { color -> area(color) to background }
+    }
+
+    @Test fun secondaryTextIsReadableOnTheTintOfAnyColour() {
+        assertContrast(4.5f) { color -> tintedForeground to areaTint(color).compositeOver(background) }
+    }
+
+    /** Checks the two colours [pair] gives for area colours of every kind in both themes. */
+    private fun assertContrast(least: Float, pair: GoyoColors.(AreaColor) -> Pair<Color, Color>) {
         for (r in 0..255 step 51) {
             for (g in 0..255 step 51) {
                 for (b in 0..255 step 51) {
                     val color = AreaColor(Color(r, g, b))
                     for (theme in listOf(LightGoyoColors, DarkGoyoColors)) {
-                        val ratio = contrast(theme.area(color), theme.background)
-                        assertTrue("$color on ${if (theme.isDark) "dark" else "light"} is $ratio:1", ratio >= 3f)
+                        val (one, other) = theme.pair(color).toList().map { it.luminance() + .05f }
+                        val ratio = maxOf(one, other) / minOf(one, other)
+                        assertTrue("$color on ${if (theme.isDark) "dark" else "light"} is $ratio:1", ratio >= least)
                     }
                 }
             }
         }
+    }
+
+    @Test fun theChoicesHaveNames() {
+        val names = "Blue, Gray, Brown, Green, Purple, Teal, Orange, Pink, Yellow, Cyan"
+        assertEquals(names, AreaColor.Choices.joinToString { it.name })
+        assertEquals("#123456", AreaColor(0x123456).name)
     }
 }

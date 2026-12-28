@@ -21,7 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The list → item page → edit screen loop. */
+/** The list → item page → edit screen loop. Move to → Memo is in [MoveToMemoTest]. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = PHONE)
@@ -66,18 +66,6 @@ class InboxFlowTest {
         // Empty: back on the list.
         rule.onNodeWithContentDescription("New").assertExists()
         assertEquals(0, store.inbox.count)
-    }
-
-    @Test fun moveMenuTargets() {
-        open()
-        rule.onNodeWithContentDescription("Move to…").performClick()
-        rule.onNodeWithText("Memo").performClick()
-        // The memo editor opens on the item; Save moves it.
-        rule.onNodeWithText("Save").performClick()
-        rule.onNodeWithText("Moved to Memos").assertExists()
-        assertEquals("Wi-Fi password at the studio", store.memos.items.last().title)
-        rule.onNodeWithText("Undo").performClick()
-        assertEquals(4, store.inbox.count)
     }
 
     @Test fun editFromThePageSavesAndReturnsToThePage() {

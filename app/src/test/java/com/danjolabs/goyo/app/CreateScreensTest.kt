@@ -83,6 +83,34 @@ class CreateScreensTest {
         assertEquals(area.id, store.tasks.items.last().areaId)
     }
 
+    @Test fun aTaskGetsAnAreaADeadlineAndATime() {
+        val area = store.areas.items.last()
+        rule.setGoyo(store) { GoyoApp(store, start = Destination.Memos) }
+        choose(NewItem.Task)
+        fields()[0].performTextInput("Water the plants")
+        rule.onNodeWithText("Area").performClick()
+        rule.onNodeWithText(area.name).performClick()
+        rule.onNodeWithText("Deadline").performClick()
+        rule.onNodeWithText("Tomorrow").performClick()
+        rule.shoot("create-task-filled")
+        rule.onNodeWithText("Save").performClick()
+        val task = store.tasks.items.last()
+        assertEquals(area.id, task.areaId)
+        assertEquals(store.today().plusDays(1), task.deadline)
+    }
+
+    @Test fun aPickedDeadlineIsAskedAboutAndSurvivesRotation() {
+        val tester = StateRestorationTester(rule)
+        tester.setContent { GoyoTheme { GoyoApp(store, start = Destination.Memos) } }
+        choose(NewItem.Task)
+        rule.onNodeWithText("Deadline").performClick()
+        rule.onNodeWithText("Tomorrow").performClick()
+        tester.emulateSavedInstanceStateRestore()
+        rule.onNodeWithText("Tomorrow").assertIsDisplayed()
+        back()
+        rule.onNodeWithText("Discard changes?").assertIsDisplayed()
+    }
+
     @Test fun backLeavesAnEmptyOneAndAsksAboutATypedOne() {
         val tasks = store.tasks.items.size
         rule.setGoyo(store) { GoyoApp(store, start = Destination.Memos) }

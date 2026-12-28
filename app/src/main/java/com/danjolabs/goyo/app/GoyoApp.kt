@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.danjolabs.goyo.data.GoyoStore
@@ -99,42 +100,46 @@ fun GoyoApp(
         Box(Modifier.fillMaxSize()) {
             val searchFrom = navigator.searchFrom
             val creating = navigator.creating
-            when {
-                navigator.areasOpen -> AreasScreen(onBack = { navigator.areasOpen = false })
+            // While the menu is open TalkBack mustn't reach what it covers.
+            val covered = if (navigator.drawerOpen) Modifier.clearAndSetSemantics {} else Modifier
+            Box(Modifier.fillMaxSize().then(covered)) {
+                when {
+                    navigator.areasOpen -> AreasScreen(onBack = { navigator.areasOpen = false })
 
-                navigator.licensesOpen -> LicensesScreen(onBack = { navigator.licensesOpen = false })
+                    navigator.licensesOpen -> LicensesScreen(onBack = { navigator.licensesOpen = false })
 
-                navigator.settingsOpen -> SettingsScreen(
-                    onBack = { navigator.settingsOpen = false },
-                    onAreas = { navigator.areasOpen = true },
-                    onLicenses = { navigator.licensesOpen = true },
-                )
+                    navigator.settingsOpen -> SettingsScreen(
+                        onBack = { navigator.settingsOpen = false },
+                        onAreas = { navigator.areasOpen = true },
+                        onLicenses = { navigator.licensesOpen = true },
+                    )
 
-                navigator.trashOpen -> TrashScreen(onBack = { navigator.trashOpen = false })
+                    navigator.trashOpen -> TrashScreen(onBack = { navigator.trashOpen = false })
 
-                searchFrom != null -> SearchScreen(searchFrom, onClose = { navigator.searchFrom = null })
+                    searchFrom != null -> SearchScreen(searchFrom, onClose = { navigator.searchFrom = null })
 
-                creating != null -> {
-                    val close = { navigator.creating = null }
-                    when (creating) {
-                        NewItem.InboxItem -> InboxCreateScreen(close)
-                        NewItem.Task -> TaskCreateScreen(close)
-                        NewItem.Memo -> MemoCreateScreen(close)
+                    creating != null -> {
+                        val close = { navigator.creating = null }
+                        when (creating) {
+                            NewItem.InboxItem -> InboxCreateScreen(close)
+                            NewItem.Task -> TaskCreateScreen(close)
+                            NewItem.Memo -> MemoCreateScreen(close)
+                        }
                     }
-                }
 
-                else -> {
-                    BackHandler(enabled = navigator.current != Destination.Today) {
-                        navigator.select(Destination.Today)
-                    }
-                    val d = navigator.current
-                    states.SaveableStateProvider(d.name) {
-                        when (d) {
-                            Destination.Inbox -> InboxScreen()
-                            Destination.Tasks -> TasksScreen()
-                            Destination.Memos -> MemosScreen()
-                            Destination.Today -> TodayScreen()
-                            Destination.Appointments -> AppointmentsScreen()
+                    else -> {
+                        BackHandler(enabled = navigator.current != Destination.Today) {
+                            navigator.select(Destination.Today)
+                        }
+                        val d = navigator.current
+                        states.SaveableStateProvider(d.name) {
+                            when (d) {
+                                Destination.Inbox -> InboxScreen()
+                                Destination.Tasks -> TasksScreen()
+                                Destination.Memos -> MemosScreen()
+                                Destination.Today -> TodayScreen()
+                                Destination.Appointments -> AppointmentsScreen()
+                            }
                         }
                     }
                 }
