@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,7 +33,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.LocalGoyoStore
@@ -47,6 +51,7 @@ import com.danjolabs.goyo.ui.components.ActionRow
 import com.danjolabs.goyo.ui.components.CompactRow
 import com.danjolabs.goyo.ui.components.GoyoIcon
 import com.danjolabs.goyo.ui.components.SectionLabel
+import com.danjolabs.goyo.ui.components.count
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
 import com.danjolabs.goyo.ui.theme.GoyoDimens
@@ -81,7 +86,7 @@ fun SearchScreen(from: Destination, onClose: () -> Unit, initialQuery: String = 
     val c = Goyo.colors
     Column(Modifier.fillMaxSize().background(c.background).statusBarsPadding().imePadding()) {
         Box(
-            Modifier.fillMaxWidth().height(GoyoDimens.headerHeight).padding(horizontal = 8.dp),
+            Modifier.fillMaxWidth().heightIn(min = GoyoDimens.headerHeight).padding(horizontal = 8.dp),
             contentAlignment = Alignment.Center,
         ) {
             SearchBar(query, { query = it }, onBack = onClose, modifier = Modifier.focusRequester(focus))
@@ -91,45 +96,61 @@ fun SearchScreen(from: Destination, onClose: () -> Unit, initialQuery: String = 
             everywhere || scope == null -> Search.everywhere(store, query)
             else -> listOf(scope to Search.find(store, query, scope))
         }
-        LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
-            groups.forEach { (where, hits) ->
-                item(key = "sec:$where") { SectionLabel(where.label) }
-                if (hits.isEmpty()) {
-                    item(key = "none:$where") {
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            LazyColumn(Modifier.fillMaxSize()) {
+                groups.forEach { (where, hits) ->
+                    item(key = "sec:$where") { SectionLabel(where.label) }
+                    if (hits.isEmpty()) {
+                        item(key = "none:$where") {
+                            Text(
+                                "No ${where.label.lowercase()} match",
+                                Modifier.padding(horizontal = GoyoDimens.gutter, vertical = 8.dp),
+                                style = Goyo.type.label,
+                                color = c.mutedForeground,
+                            )
+                        }
+                    }
+                    items(hits, key = { "${it.store}:${it.id}" }) { hit ->
+                        CompactRow(hit.title, hit.body, hit.end, onClick = { open(hit) }, onMenu = null)
+                    }
+                }
+                if (query.isNotBlank() && !everywhere && scope != null) {
+                    item(key = "everywhere") {
+                        ActionRow(
+                            GoyoIcons.Search,
+                            "Search everywhere for “${query.trim()}”",
+                            { everywhere = true },
+                            maxLines = 1,
+                        )
+                    }
+                }
+                if (query.isNotBlank() && groups.isEmpty()) {
+                    item(key = "nothing") {
                         Text(
-                            "No ${where.label.lowercase()} match",
-                            Modifier.padding(horizontal = GoyoDimens.gutter, vertical = 8.dp),
+                            "Nothing matches “${query.trim()}”",
+                            Modifier.padding(16.dp),
                             style = Goyo.type.label,
                             color = c.mutedForeground,
                         )
                     }
                 }
-                items(hits, key = { "${it.store}:${it.id}" }) { hit ->
-                    CompactRow(hit.title, hit.body, hit.end, onClick = { open(hit) }, onMenu = null)
-                }
             }
-            if (query.isNotBlank() && !everywhere && scope != null) {
-                item(key = "everywhere") {
-                    ActionRow(
-                        GoyoIcons.Search,
-                        "Search everywhere for “${query.trim()}”",
-                        { everywhere = true },
-                        maxLines = 1,
-                    )
-                }
-            }
-            if (query.isNotBlank() && groups.isEmpty()) {
-                item(key = "nothing") {
-                    Text(
-                        "Nothing matches “${query.trim()}”",
-                        Modifier.padding(16.dp),
-                        style = Goyo.type.label,
-                        color = c.mutedForeground,
-                    )
-                }
-            }
+            // After the list, as a screen reader isn't told of what a later sibling covers.
+            ResultCount(if (query.isBlank()) null else groups.sumOf { (_, hits) -> hits.size })
         }
     }
+}
+
+/** Says how many results there are each time that changes, for screen readers; draws nothing. */
+@Composable
+private fun ResultCount(results: Int?) {
+    Box(
+        // Without a size it would count as hidden.
+        Modifier.size(1.dp).semantics {
+            liveRegion = LiveRegionMode.Polite
+            if (results != null) contentDescription = if (results == 0) "No results" else count(results, "result")
+        },
+    )
 }
 
 /** `.msearchbar.focus`: a 44 tall pill with a 1.5 px foreground ring: ← back · the input · ✕ clears (or closes when empty). */
@@ -139,7 +160,7 @@ private fun SearchBar(query: String, onChange: (String) -> Unit, onBack: () -> U
     Row(
         Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .heightIn(min = 44.dp)
             .clip(CircleShape)
             .background(c.background)
             .border(1.5.dp, c.foreground, CircleShape),
@@ -181,7 +202,7 @@ private fun IconTarget(icon: androidx.compose.ui.graphics.vector.ImageVector, la
         Modifier.size(
             GoyoDimens.targetMin,
             44.dp,
-        ).clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        ).clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { GoyoIcon(icon, label, tint = Goyo.colors.foreground) }
 }

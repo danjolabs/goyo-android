@@ -22,8 +22,8 @@ private val Context.devicePrefs: DataStore<Preferences> by preferencesDataStore(
 
 /**
  * Settings that belong to this device, not to the user's data: they are kept in DataStore and never go into the
- * data ([GoyoData]) or, later, sync. For now: the group page's Summary / Timeline choice (remembered
- * per device). The area filter and other screen state stay in memory.
+ * data ([GoyoData]) or, later, sync. For now: the group page's Summary / Timeline choice and
+ * the theme. The area filter and other screen state stay in memory.
  */
 class DevicePrefs(
     private val dataStore: DataStore<Preferences>,
@@ -39,18 +39,24 @@ class DevicePrefs(
      */
     fun bind(store: GoyoStore) {
         val prefs = runBlocking { dataStore.data.first() }
-        prefs[GROUP_VIEW]?.let { name ->
-            GroupView.entries.firstOrNull { it.name == name }
-        }?.let { store.appointments.view = it }
-        var saved = store.appointments.view
+        prefs[GROUP_VIEW]?.let { name -> GroupView.entries.firstOrNull { it.name == name } }
+            ?.let { store.appointments.view = it }
+        prefs[THEME]?.let { name -> ThemeChoice.entries.firstOrNull { it.name == name } }
+            ?.let { store.theme = it }
+        fun current() = store.appointments.view to store.theme
+        var saved = current()
         watching?.cancel()
         watching = scope.launch {
             // Compared with what was saved rather than dropping the first value, so a change made before this
             // starts collecting is still saved.
-            snapshotFlow { store.appointments.view }.collect { view ->
-                if (view != saved) {
-                    dataStore.edit { it[GROUP_VIEW] = view.name }
-                    saved = view
+            snapshotFlow { current() }.collect { now ->
+                if (now != saved) {
+                    val (view, theme) = now
+                    dataStore.edit {
+                        it[GROUP_VIEW] = view.name
+                        it[THEME] = theme.name
+                    }
+                    saved = now
                 }
             }
         }
@@ -63,5 +69,6 @@ class DevicePrefs(
 
     private companion object {
         val GROUP_VIEW = stringPreferencesKey("groupView")
+        val THEME = stringPreferencesKey("theme")
     }
 }

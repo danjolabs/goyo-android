@@ -58,6 +58,7 @@ import com.danjolabs.goyo.ui.components.rememberInlineAddState
 import com.danjolabs.goyo.ui.components.rememberSelection
 import com.danjolabs.goyo.ui.icons.GoyoIcons
 import com.danjolabs.goyo.ui.theme.Goyo
+import com.danjolabs.goyo.ui.theme.GoyoDimens
 import kotlinx.coroutines.launch
 
 /**
@@ -154,7 +155,11 @@ internal fun MemoList(
         val only = ids.singleOrNull()?.let(store.memos::get)
         val undo = store.memos.deleteAll(ids)
         selection.clear()
-        toaster.show(if (only != null) "Deleted “${only.title}”" else "Deleted ${count(ids.size, "memo")}", undo)
+        toaster.deleted(
+            if (only != null) "Deleted “${only.title}”" else "Deleted ${count(ids.size, "memo")}",
+            ids.size,
+            undo,
+        )
     }
 
     DestinationScaffold(
@@ -240,7 +245,7 @@ internal fun MemoList(
                             (
                                 {
                                     GoyoIcon(GoyoIcons.Pin, "Pinned", size = 13.dp, tint = Goyo.colors.mutedForeground)
-                                    HGap(4.dp)
+                                    HGap(GoyoDimens.spaceXs)
                                 }
                                 )
                         } else {
@@ -293,5 +298,5 @@ internal fun MemoMenu(
 /** Deletes with an Undo toast. */
 internal fun deleteWithUndo(memo: Memo, toaster: Toaster, delete: (Id) -> () -> Unit) {
     val undo = delete(memo.id)
-    toaster.show("Deleted “${memo.title}”", onUndo = undo)
+    toaster.deleted("Deleted “${memo.title}”", onUndo = undo)
 }

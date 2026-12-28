@@ -3,6 +3,7 @@ package com.danjolabs.goyo.feature.appointments.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,21 +17,31 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.appointments.Appointment
 import com.danjolabs.goyo.feature.appointments.logic.endLabel
 import com.danjolabs.goyo.feature.appointments.logic.movedEnd
 import com.danjolabs.goyo.feature.appointments.logic.pickedEnd
+import com.danjolabs.goyo.lib.Id
+import com.danjolabs.goyo.lib.TITLE_MAX_LENGTH
 import com.danjolabs.goyo.lib.VISIT_NOTE_MAX_LENGTH
 import com.danjolabs.goyo.ui.Formats
 import com.danjolabs.goyo.ui.components.ButtonVariant
@@ -46,6 +57,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.flow.first
 
 /*
  * The canvas doesn't draw adding or editing a visit, nor editing a group. These are the plainest forms that fit:
@@ -102,34 +114,15 @@ internal fun VisitDialog(
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var date by rememberSaveable(initial.id) { mutableStateOf(initial.date) }
-    var time by rememberSaveable(initial.id) { mutableStateOf(initial.time) }
-    var end by rememberSaveable(initial.id) { mutableStateOf(initial.validEnd) }
-    val start = time?.let(date::atTime)
-    val endValid = Appointment.isValidEnd(start, end)
+    val on = rememberWhenState(initial.id, initial.date, initial.time, initial.validEnd)
     var note by rememberSaveable(initial.id) { mutableStateOf(initial.note) }
-    var picking by rememberSaveable(initial.id) { mutableStateOf<String?>(null) }
     val c = Goyo.colors
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (isNew) "New visit" else "Visit", style = Goyo.type.backTitle) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FieldRow("Date", Formats.fullWeekdayDate(date)) { picking = "date" }
-                TimeRow(
-                    start = time,
-                    end = end?.let { endLabel(date, it) },
-                    error = !endValid,
-                    onPickStart = { picking = "time" },
-                    onPickEnd = { picking = "end" },
-                    onClear = {
-                        time = null
-                        end = null
-                    },
-                )
-                if (!endValid) {
-                    Text("The end must be after the start.", style = Goyo.type.caption, color = c.destructive)
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXs)) {
+                WhenRows(on)
                 Spacer(Modifier.padding(top = 4.dp))
                 LimitedField(note.length, VISIT_NOTE_MAX_LENGTH) {
                     GoyoTextField(
@@ -145,12 +138,12 @@ internal fun VisitDialog(
             }
         },
         confirmButton = {
-            DialogButton("Save", ButtonVariant.Primary, enabled = endValid) {
-                onSave(initial.copy(date = date, time = time, endAt = end, note = note.trim()))
+            DialogButton("Save", ButtonVariant.Primary, enabled = on.valid) {
+                onSave(initial.copy(date = on.date, time = on.time, endAt = on.end, note = note.trim()))
             }
         },
         dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd)) {
                 if (!isNew) DialogButton("Delete", ButtonVariant.Danger, onClick = onDelete)
                 DialogButton("Cancel", ButtonVariant.Ghost, onClick = onDismiss)
             }
@@ -158,31 +151,89 @@ internal fun VisitDialog(
         containerColor = c.card,
         shape = RoundedCornerShape(GoyoDimens.radiusXl),
     )
-    when (picking) {
+    WhenPickers(on)
+}
+
+/**
+ * When a visit is, while a dialog edits it: its [date], start [time] and [end], and which of them is being picked. The
+ * rules for the end are on [VisitDialog].
+ */
+@Stable
+internal class WhenState(
+    date: MutableState<LocalDate>,
+    time: MutableState<LocalTime?>,
+    end: MutableState<LocalDateTime?>,
+    picking: MutableState<String?>,
+) {
+    var date by date
+    var time by time
+    var end by end
+    var picking by picking
+    val start: LocalDateTime? get() = time?.let(date::atTime)
+    val valid: Boolean get() = Appointment.isValidEnd(start, end)
+}
+
+@Composable
+internal fun rememberWhenState(key: Id?, date: LocalDate, time: LocalTime?, end: LocalDateTime?): WhenState {
+    val dateState = rememberSaveable(key) { mutableStateOf(date) }
+    val timeState = rememberSaveable(key) { mutableStateOf(time) }
+    val endState = rememberSaveable(key) { mutableStateOf(end) }
+    val picking = rememberSaveable(key) { mutableStateOf<String?>(null) }
+    return remember(dateState, timeState, endState, picking) { WhenState(dateState, timeState, endState, picking) }
+}
+
+/** The Date and Time rows; what they open is in [WhenPickers]. */
+@Composable
+private fun WhenRows(state: WhenState) {
+    FieldRow("Date", Formats.fullWeekdayDate(state.date)) { state.picking = "date" }
+    TimeRow(
+        start = state.time,
+        end = state.end?.let { endLabel(state.date, it) },
+        error = !state.valid,
+        onPickStart = { state.picking = "time" },
+        onPickEnd = { state.picking = "end" },
+        onClear = {
+            state.time = null
+            state.end = null
+        },
+    )
+    if (!state.valid) {
+        Text("The end must be after the start.", style = Goyo.type.caption, color = Goyo.colors.destructive)
+    }
+}
+
+/** The dialogs that change [state]; they go next to the dialog with the rows, not in it. */
+@Composable
+private fun WhenPickers(state: WhenState) {
+    val date = state.date
+    val time = state.time
+    val end = state.end
+    val start = state.start
+    when (state.picking) {
         "date" -> DateDialog(
             date,
             onPick = { picked ->
-                end = movedEnd(start, end, time?.let(picked::atTime))
-                date = picked
-                picking = null
+                state.end = movedEnd(start, end, time?.let(picked::atTime))
+                state.date = picked
+                state.picking = null
             },
-            onDismiss = { picking = null },
+            onDismiss = { state.picking = null },
         )
 
         "time" -> TimeDialog(
             time,
             onPick = { picked ->
-                end = movedEnd(start, end, picked?.let(date::atTime))
-                time = picked
-                picking = null
+                state.end = movedEnd(start, end, picked?.let(date::atTime))
+                state.time = picked
+                state.picking = null
             },
-            onDismiss = { picking = null },
+            onDismiss = { state.picking = null },
         )
 
         "end" -> TimeDialog(
             end?.toLocalTime(),
             onPick = { picked ->
-                end = if (picked == null || start == null) {
+                state.end = if (picked == null || start == null) {
                     null
                 } else {
                     pickedEnd(
@@ -191,30 +242,87 @@ internal fun VisitDialog(
                         picked,
                     )
                 }
-                picking = null
+                state.picking = null
             },
-            onDismiss = { picking = null },
+            onDismiss = { state.picking = null },
             title = "End",
             noneLabel = "No end",
             fallback = start?.let(Appointment::defaultEnd)?.toLocalTime() ?: LocalTime.of(11, 0),
-            extra = "Change day" to { picking = "endDay" },
+            extra = "Change day" to { state.picking = "endDay" },
         )
 
         "endDay" -> DateDialog(
             end?.toLocalDate() ?: date,
             onPick = { picked ->
                 val at = end?.toLocalTime() ?: start?.let(Appointment::defaultEnd)?.toLocalTime() ?: LocalTime.of(11, 0)
-                end = picked.atTime(at)
-                picking = null
+                state.end = picked.atTime(at)
+                state.picking = null
             },
-            onDismiss = { picking = null },
+            onDismiss = { state.picking = null },
             selectable = { !it.isBefore(date) },
         )
     }
 }
 
+/**
+ * A first appointment in one step: a title, a date and a time. [onAdd] gets what the group and its visit need; the
+ * times are as in [VisitDialog].
+ */
+@Composable
+internal fun NewAppointmentDialog(
+    onAdd: (title: String, date: LocalDate, time: LocalTime?, end: LocalDateTime?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var title by rememberSaveable { mutableStateOf("") }
+    val on = rememberWhenState(null, LocalGoyoStore.current.today(), null, null)
+    val titleFocus = remember { FocusRequester() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("New appointment", style = Goyo.type.backTitle) },
+        text = {
+            // In the dialog's own content, which is composed after what is around it. The keyboard only comes up for a
+            // window that has focus.
+            val window = LocalWindowInfo.current
+            LaunchedEffect(Unit) {
+                snapshotFlow { window.isWindowFocused }.first { it }
+                titleFocus.requestFocus()
+            }
+            NewAppointmentFields(title, { title = it }, on, Modifier.focusRequester(titleFocus))
+        },
+        confirmButton = {
+            DialogButton("Add", ButtonVariant.Primary, enabled = title.isNotBlank() && on.valid) {
+                onAdd(title.trim(), on.date, on.time, on.end)
+            }
+        },
+        dismissButton = { DialogButton("Cancel", ButtonVariant.Ghost, onClick = onDismiss) },
+        containerColor = Goyo.colors.card,
+        shape = RoundedCornerShape(GoyoDimens.radiusXl),
+    )
+    WhenPickers(on)
+}
+
+@Composable
+internal fun NewAppointmentFields(
+    title: String,
+    onTitle: (String) -> Unit,
+    state: WhenState,
+    titleModifier: Modifier = Modifier,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXs)) {
+        GoyoTextField(
+            title,
+            onTitle,
+            titleModifier.fillMaxWidth(),
+            placeholder = "Title",
+            maxLength = TITLE_MAX_LENGTH,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        )
+        WhenRows(state)
+    }
+}
+
 /** The label column of [FieldRow] and [TimeRow], whose values start on the same line. */
-private val LABEL_WIDTH = 56.dp
+private val labelWidth @Composable get() = 56.dp * minOf(Goyo.textScale, 1.4f)
 
 /** Around each time, so its tap target is wider than its text. */
 private val TIME_PADDING = 4.dp
@@ -234,19 +342,30 @@ private fun TimeRow(
 ) {
     val c = Goyo.colors
     Row(Modifier.fillMaxWidth().heightIn(min = GoyoDimens.targetMin), verticalAlignment = Alignment.CenterVertically) {
-        Text("Time", Modifier.width(LABEL_WIDTH - TIME_PADDING), style = Goyo.type.label, color = c.mutedForeground)
-        TimeValue(start?.format(HM) ?: "No time", muted = start == null, label = "Start time", onClick = onPickStart)
-        if (start != null) {
-            Text("–", Modifier.padding(horizontal = TIME_PADDING), style = Goyo.type.control, color = c.mutedForeground)
+        Text("Time", Modifier.width(labelWidth - TIME_PADDING), style = Goyo.type.label, color = c.mutedForeground)
+        FlowRow(Modifier.weight(1f), itemVerticalAlignment = Alignment.CenterVertically) {
             TimeValue(
-                end ?: "No end",
-                muted = end == null,
-                label = "End",
-                onClick = onPickEnd,
-                color = if (error) c.destructive else null,
+                start?.format(HM) ?: "No time",
+                muted = start == null,
+                label = "Start time",
+                onClick = onPickStart,
             )
+            if (start != null) {
+                Text(
+                    "–",
+                    Modifier.padding(horizontal = TIME_PADDING),
+                    style = Goyo.type.control,
+                    color = c.mutedForeground,
+                )
+                TimeValue(
+                    end ?: "No end",
+                    muted = end == null,
+                    label = "End",
+                    onClick = onPickEnd,
+                    color = if (error) c.destructive else null,
+                )
+            }
         }
-        Spacer(Modifier.weight(1f))
         if (start != null) GoyoIconButton(GoyoIcons.Close, "Clear Time", onClear, emphasis = false)
     }
 }
@@ -262,7 +381,7 @@ private fun TimeValue(text: String, muted: Boolean, label: String, onClick: () -
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .wrapContentHeight()
             .padding(horizontal = TIME_PADDING),
-        style = Goyo.type.control.copy(fontFeatureSettings = "tnum"),
+        style = Goyo.type.controlFigures,
         color = color ?: if (muted) c.mutedForeground else c.foreground,
     )
 }
@@ -281,7 +400,7 @@ internal fun FieldRow(
         Modifier.fillMaxWidth().heightIn(min = GoyoDimens.targetMin).clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, Modifier.width(LABEL_WIDTH), style = Goyo.type.label, color = c.mutedForeground)
+        Text(label, Modifier.width(labelWidth), style = Goyo.type.label, color = c.mutedForeground)
         Text(
             value,
             Modifier.weight(1f),

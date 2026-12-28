@@ -29,7 +29,7 @@ class MemoStore(internal val store: GoyoStore) {
     /** Parses the text once and adds the memo. */
     fun addFromText(title: String, body: String): Memo = add(draft(title, body))
 
-    /** A memo made from [title] and [body] that isn't in the list yet: Move to's editor. */
+    /** A memo made from [title] and [body] that isn't in the list yet. */
     fun draft(title: String, body: String): Memo {
         val parsed = MemoParser.parse(body)
         return Memo(

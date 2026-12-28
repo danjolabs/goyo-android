@@ -192,12 +192,13 @@ class GoyoDataTest {
         store.addSamples()
         val samples = GoyoStore.withSamples(GoyoStore.CanvasClock)
 
-        assertEquals(samples.tasks.items.size + 1, store.tasks.items.size)
+        assertEquals(7, store.tasks.items.size)
         assertEquals(mine, store.tasks.items.first())
-        assertEquals(samples.memos.items.size, store.memos.items.size)
-        assertEquals(samples.inbox.items.size + 1, store.inbox.items.size)
+        assertEquals(3, store.memos.items.size)
+        assertEquals(3, store.inbox.items.size)
         assertEquals("Captured now", store.inbox.items.last().title)
-        assertEquals(samples.appointments.items.size, store.appointments.items.size)
+        assertEquals(2, store.appointments.groups.size)
+        assertEquals(5, store.appointments.items.size)
         // Personal joins the existing default; the rest are added. One default.
         assertEquals(samples.areas.items.map { it.name }.toSet(), store.areas.items.map { it.name }.toSet())
         assertEquals(1, store.areas.items.count(store.areas::isDefault))

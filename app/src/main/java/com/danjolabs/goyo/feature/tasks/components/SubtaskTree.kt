@@ -56,7 +56,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -239,7 +238,10 @@ internal fun TreeBody(
                                     onRename = { onRename(sub) },
                                     onDelete = {
                                         rename.cancel()
-                                        toaster.show("Deleted “${sub.title}”", store.tasks.deleteSubtask(task.id, sid))
+                                        toaster.deleted(
+                                            "Deleted “${sub.title}”",
+                                            onUndo = store.tasks.deleteSubtask(task.id, sid),
+                                        )
                                     },
                                     modifier = Modifier.onGloballyPositioned { rows[sid] = it }.treeActions(
                                         prev = order.getOrNull(order.indexOf(sid) - 1),
@@ -381,13 +383,13 @@ private fun JoinPill(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
                 .padding(3.dp)
                 .clip(CircleShape)
                 .background(c.primary)
-                .height(22.dp)
+                .heightIn(min = 22.dp)
                 .padding(start = 8.dp, end = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceXs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GoyoIcon(icon, null, size = 14.dp, tint = c.primaryForeground)
-            Text(label, style = Goyo.type.caption.copy(fontWeight = FontWeight.SemiBold), color = c.primaryForeground)
+            Text(label, style = Goyo.type.captionTitle, color = c.primaryForeground)
         }
     }
 }

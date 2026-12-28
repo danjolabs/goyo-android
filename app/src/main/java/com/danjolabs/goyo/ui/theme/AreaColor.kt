@@ -20,6 +20,9 @@ value class AreaColor(val rgb: Int) {
 
     override fun toString(): String = "#%06x".format(rgb)
 
+    /** The name of one of the [Choices]; the code of any other colour. */
+    val name: String get() = Names[this] ?: toString()
+
     /**
      * The colour with its lightness held where a small dot stays visible (3:1 or more) on the theme's background. Any
      * colour can be picked, and one colour serves both themes. The hue is kept.
@@ -50,11 +53,22 @@ value class AreaColor(val rgb: Int) {
         val Green = AreaColor(0x16A34A)
         val Purple = AreaColor(0x9333EA)
 
-        /** Colours to start from. No red: it means today and overdue. */
-        val Choices = listOf(
-            Blue, Gray, Brown, Green, Purple,
-            AreaColor(0x0D9488), AreaColor(0xEA580C), AreaColor(0xDB2777), AreaColor(0xCA8A04), AreaColor(0x0891B2),
+        /** The names of [Choices], for screen readers. */
+        private val Names = linkedMapOf(
+            Blue to "Blue",
+            Gray to "Gray",
+            Brown to "Brown",
+            Green to "Green",
+            Purple to "Purple",
+            AreaColor(0x0D9488) to "Teal",
+            AreaColor(0xEA580C) to "Orange",
+            AreaColor(0xDB2777) to "Pink",
+            AreaColor(0xCA8A04) to "Yellow",
+            AreaColor(0x0891B2) to "Cyan",
         )
+
+        /** Colours to start from. No red: it means today and overdue. */
+        val Choices = Names.keys.toList()
 
         private val HEX = Regex("#?([0-9a-f]{6}|[0-9a-f]{3})")
         private val RGB = Regex("""(?:rgb\()?\s*(\d{1,3})(?:\s*,\s*|\s+)(\d{1,3})(?:\s*,\s*|\s+)(\d{1,3})\s*\)?""")

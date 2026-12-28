@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -20,9 +21,6 @@ val LocalGoyoTypography = staticCompositionLocalOf { GoyoTypography() }
 
 /** Spacing, radius and size tokens. */
 object GoyoDimens {
-    /** How faint a control is drawn when it has nothing behind it yet (Settings rows, drawer items). */
-    const val UNAVAILABLE_ALPHA: Float = 0.4f
-
     /** Smallest tap target. */
     val targetMin: Dp = 48.dp
 
@@ -31,6 +29,13 @@ object GoyoDimens {
     val radiusSm: Dp = 8.dp
     val radiusLg: Dp = 12.dp
     val radiusXl: Dp = 14.dp
+
+    /** Space between things that belong together, from a line and its caption to the parts of a dialog. */
+    val spaceXxs: Dp = 2.dp
+    val spaceXs: Dp = 4.dp
+    val spaceSm: Dp = 6.dp
+    val spaceMd: Dp = 8.dp
+    val spaceLg: Dp = 12.dp
 
     /** Side margin of a screen's rows, labels, cards and fields (`--row-pad-x`). */
     val gutter: Dp = 16.dp
@@ -117,4 +122,9 @@ object Goyo {
     val type: GoyoTypography
         @Composable @ReadOnlyComposable
         get() = LocalGoyoTypography.current
+
+    /** How much larger than usual the phone shows text, at least 1: a size drawn around text grows with it. */
+    val textScale: Float
+        @Composable @ReadOnlyComposable
+        get() = maxOf(1f, LocalDensity.current.fontScale)
 }

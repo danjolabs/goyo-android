@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -30,6 +31,7 @@ import com.danjolabs.goyo.feature.appointments.components.CategoryHeader
 import com.danjolabs.goyo.feature.appointments.components.CategoryMenu
 import com.danjolabs.goyo.feature.appointments.components.GroupRow
 import com.danjolabs.goyo.feature.appointments.components.NO_CATEGORY_NAME
+import com.danjolabs.goyo.feature.appointments.components.NewAppointmentDialog
 import com.danjolabs.goyo.feature.appointments.components.RenameCategoryDialog
 import com.danjolabs.goyo.feature.appointments.components.areaColor
 import com.danjolabs.goyo.feature.tasks.components.TaskFilterBar
@@ -43,6 +45,7 @@ import com.danjolabs.goyo.ui.components.AddRowList
 import com.danjolabs.goyo.ui.components.DestinationScaffold
 import com.danjolabs.goyo.ui.components.EmptyListMessage
 import com.danjolabs.goyo.ui.components.FabClearance
+import com.danjolabs.goyo.ui.components.GoyoButton
 import com.danjolabs.goyo.ui.components.InlineAddKeyboardBar
 import com.danjolabs.goyo.ui.components.ListDrag
 import com.danjolabs.goyo.ui.components.LocalToaster
@@ -53,6 +56,7 @@ import com.danjolabs.goyo.ui.components.finishAddOnTapOutside
 import com.danjolabs.goyo.ui.components.moveActions
 import com.danjolabs.goyo.ui.components.neighbours
 import com.danjolabs.goyo.ui.components.rememberInlineAddState
+import com.danjolabs.goyo.ui.theme.GoyoDimens
 import kotlinx.coroutines.launch
 
 /**
@@ -88,6 +92,8 @@ fun AppointmentsScreen() {
  * its groups. A category's ⋮ holds its area, Rename and Delete; a deleted category's groups move to "No category",
  * which follows the categories while it has groups, whatever the area filter.
  *
+ * With nothing to show, a button adds a first appointment in one step ([NewAppointmentDialog]).
+ *
  * Long-press and drag a category header to move the category among the others, or a group row to move it within its
  * category; No category's header stays where it is. There is no multi-select here, so a long-press let go does nothing.
  */
@@ -102,6 +108,7 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
     var groupTarget by remember { mutableStateOf<Id?>(null) }
     var menuFor by remember { mutableStateOf(initialMenuFor) }
     var renameFor by rememberSaveable { mutableStateOf<Id?>(null) }
+    var booking by rememberSaveable { mutableStateOf(false) }
     val filter = store.areaFilter
     val cats = appts.categories.filter { filter == null || it.areaId == filter }
     val groupAdding = rememberInlineAddState { title ->
@@ -191,7 +198,13 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
                         if (filter == null) "No appointments yet" else "No appointments for this area",
                         R.drawable.empty_appointments,
                         barsAbove = TaskFilterBarHeight,
-                    )
+                    ) {
+                        GoyoButton(
+                            "Add appointment",
+                            { booking = true },
+                            Modifier.heightIn(min = GoyoDimens.targetMin),
+                        )
+                    }
                 }
             } else {
                 null
@@ -224,7 +237,7 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
                             onDelete = {
                                 val undo = appts.deleteCategory(cat.id)
                                 val moved = if (groups.isEmpty()) "" else "; its groups are in No category"
-                                toaster.show("Deleted “${cat.name}”$moved", undo)
+                                toaster.deleted("Deleted “${cat.name}”$moved", onUndo = undo)
                             },
                         )
                     }
@@ -283,6 +296,15 @@ internal fun AppointmentList(onOpen: (Id) -> Unit, initialMenuFor: Id? = null) {
             }
             item(key = "gap") { Spacer(Modifier.height(8.dp)) }
         }
+    }
+    if (booking) {
+        NewAppointmentDialog(
+            onAdd = { title, date, time, end ->
+                booking = false
+                onOpen(appts.addWithGroup(title, date, time, end).id)
+            },
+            onDismiss = { booking = false },
+        )
     }
     renameFor?.let(appts::category)?.let { cat ->
         RenameCategoryDialog(

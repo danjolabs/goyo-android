@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -99,37 +98,49 @@ internal fun TimedAppointment(
     // What the text is laid out for: the block's width once the carousel stops moving ([areaWidth] at rest).
     val restBlockWidth = restAreaWidth / slot.lanes - gap
     val height = hourY(end, hourDp) - hourY(start, hourDp) - 3.dp
-    val titleStyle = Goyo.type.caption.copy(fontWeight = FontWeight.SemiBold)
-    val timeStyle = Goyo.type.caption.copy(fontFeatureSettings = "tnum")
-    val timeText = TodayFormats.timeRange(time, a.appointment.validEnd)
+    val titleStyle = Goyo.type.captionTitle
+    val timeStyle = Goyo.type.rowTime
     val density = LocalDensity.current
+    val scale = Goyo.textScale
     val measurer = rememberTextMeasurer()
+    val textWidth = restBlockWidth - BLOCK_BAR - BLOCK_PAD_H * 2
+    val timeText = TodayFormats.timeRange(time, a.appointment.validEnd).let { range ->
+        // Larger text rarely leaves room for both times in a narrow block, and half an end time misleads.
+        val fits = scale == 1f ||
+            with(density) { measurer.measure(range, timeStyle, maxLines = 1).size.width.toDp() } <= textWidth
+        if (fits) range else TodayFormats.time(time.toLocalTime())
+    }
     val lines = remember(a.title, timeText, restBlockWidth, height, titleStyle, timeStyle, density) {
         fun width(text: String, style: TextStyle): Float =
             with(density) { measurer.measure(text, style, maxLines = 1, softWrap = false).size.width.toDp().value }
         val lineHeight = with(density) { titleStyle.lineHeight.toDp() }
         BlockText.lines(
-            textWidth = (restBlockWidth - BLOCK_BAR - BLOCK_PAD_H * 2).value,
-            titleWidth = width(a.title, titleStyle),
-            timeWidth = width(timeText, timeStyle),
-            gap = TITLE_TIME_GAP.value,
+            // As at the usual text size, which the least widths are for.
+            textWidth = textWidth.value / scale,
+            titleWidth = width(a.title, titleStyle) / scale,
+            timeWidth = width(timeText, timeStyle) / scale,
+            gap = TITLE_TIME_GAP.value / scale,
             linesThatFit = ((height - BLOCK_PAD_V * 2) / lineHeight).toInt(),
             hasNote = a.appointment.note.isNotBlank(),
         )
     }
     val shape = RoundedCornerShape(6.dp)
+    // Only the colour of a passed one fades: its text has to stay readable.
+    val strength = if (a.passed) 0.5f else 1f
+    val tint = c.areaTint(a.color)
+    val ink = if (a.passed) c.mutedForeground else c.foreground
+    val metaInk = if (a.passed) c.mutedForeground else c.tintedForeground
     Row(
         Modifier
             .offset(x = areaStart + laneWidth * slot.lane, y = hourY(start, hourDp) + 1.dp)
             .width(blockWidth)
             .height(height)
-            .alpha(if (a.passed) 0.5f else 1f)
             .clip(shape)
             .background(c.background)
-            .background(accent.copy(alpha = if (c.isDark) 0.28f else 0.16f))
+            .background(tint.copy(alpha = tint.alpha * strength))
             .clickable(role = Role.Button, onClickLabel = "Open appointment", onClick = onClick),
     ) {
-        Box(Modifier.width(BLOCK_BAR).fillMaxHeight().background(accent))
+        Box(Modifier.width(BLOCK_BAR).fillMaxHeight().background(accent.copy(alpha = strength)))
         Column(Modifier.weight(1f).padding(horizontal = BLOCK_PAD_H, vertical = BLOCK_PAD_V)) {
             lines.forEach { line ->
                 when (line) {
@@ -138,28 +149,28 @@ internal fun TimedAppointment(
                             a.title,
                             Modifier.weight(1f, fill = false),
                             style = titleStyle,
-                            color = c.foreground,
+                            color = ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text(timeText, style = timeStyle, color = c.mutedForeground, maxLines = 1, softWrap = false)
+                        Text(timeText, style = timeStyle, color = metaInk, maxLines = 1, softWrap = false)
                     }
 
                     BlockLine.Note -> Text(
                         a.appointment.note,
                         style = Goyo.type.caption,
-                        color = c.mutedForeground,
+                        color = metaInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
 
                     BlockLine.Time ->
-                        Text(timeText, style = timeStyle, color = c.mutedForeground, maxLines = 1, softWrap = false)
+                        Text(timeText, style = timeStyle, color = metaInk, maxLines = 1, softWrap = false)
 
                     BlockLine.Title -> Text(
                         a.title,
                         style = titleStyle,
-                        color = c.foreground,
+                        color = ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -178,8 +189,7 @@ internal fun AllDayAppointment(a: DayAppointment, onClick: () -> Unit) {
     val c = Goyo.colors
     Row(
         Modifier
-            .height(24.dp)
-            .alpha(if (a.passed) 0.5f else 1f)
+            .height(TASK_ROW_DP.dp * Goyo.textScale)
             .clip(RoundedCornerShape(6.dp))
             .background(c.background)
             .clickable(role = Role.Button, onClickLabel = "Open appointment", onClick = onClick)
@@ -191,8 +201,8 @@ internal fun AllDayAppointment(a: DayAppointment, onClick: () -> Unit) {
         Text(
             a.title,
             Modifier.weight(1f, fill = false),
-            style = Goyo.type.caption.copy(fontWeight = FontWeight.Medium),
-            color = c.foreground,
+            style = Goyo.type.gridTask,
+            color = if (a.passed) c.mutedForeground else c.foreground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -213,12 +223,13 @@ internal fun TimedTask(placed: PlacedTask, hourDp: Float, start: Dp, width: Dp, 
     val (task, _, drop, leads) = placed
     val time = task.dueTime ?: return
     val ink = c.foreground.copy(alpha = 0.5f)
+    val rowHeight = TASK_ROW_DP.dp * Goyo.textScale
     Row(
         Modifier
-            .offset(x = start, y = hourY(time.hour + time.minute / 60f, hourDp) - (TASK_ROW_DP / 2).dp + drop.dp)
+            .offset(x = start, y = hourY(time.hour + time.minute / 60f, hourDp) - rowHeight / 2 + drop.dp)
             .alpha(alpha)
             .width(width)
-            .height(TASK_ROW_DP.dp)
+            .height(rowHeight)
             .drawBehind {
                 if (!leads) return@drawBehind
                 val y = size.height / 2
@@ -249,7 +260,7 @@ internal fun TaskMark(task: Task, onClick: () -> Unit, modifier: Modifier = Modi
     val done = task.completedAt != null
     Row(
         modifier
-            .height(24.dp)
+            .height(TASK_ROW_DP.dp * Goyo.textScale)
             .clickable(role = Role.Button, onClickLabel = "Open task", onClick = onClick)
             .padding(start = 2.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -259,7 +270,7 @@ internal fun TaskMark(task: Task, onClick: () -> Unit, modifier: Modifier = Modi
         Text(
             task.title,
             Modifier.weight(1f, fill = false),
-            style = Goyo.type.caption.copy(fontWeight = FontWeight.Medium),
+            style = Goyo.type.gridTask,
             color = if (done) c.mutedForeground else c.foreground,
             textDecoration = if (done) TextDecoration.LineThrough else null,
             maxLines = 1,

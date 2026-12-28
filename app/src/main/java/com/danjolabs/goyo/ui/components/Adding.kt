@@ -40,10 +40,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -179,11 +181,11 @@ fun AddRow(label: String, state: InlineAddState, modifier: Modifier = Modifier, 
             .fillMaxWidth()
             .defaultMinSize(minHeight = GoyoDimens.targetMin)
             .background(c.accent)
+            .drawBehind { drawRect(c.foreground, size = Size(3.dp.toPx(), size.height)) }
             .onGloballyPositioned { state.bounds = it.boundsInRoot() },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(3.dp).height(GoyoDimens.targetMin).background(c.foreground))
-        Spacer(Modifier.width(13.dp))
+        Spacer(Modifier.width(16.dp))
         GoyoIcon(GoyoIcons.Add, null, size = 16.dp, tint = c.foreground)
         Spacer(Modifier.width(10.dp))
         GoyoTextField(
@@ -271,7 +273,7 @@ fun KeyboardBar(
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd),
         ) {
             leading()
             Spacer(Modifier.weight(1f))
@@ -308,7 +310,8 @@ fun InlineAddKeyboardBar(state: InlineAddState) {
 }
 
 /**
- * The edit screen's fields (`.mitem.fill`): a title input, then a body input that takes all the height left.
+ * The edit screen's fields (`.mitem.fill`): a title input, then a body input that takes all the height left,
+ * with [between] in between.
  * Used by the inbox's edit screen; pair it with [PageScaffold] and a [KeyboardBar] (Cancel · Save).
  */
 @Composable
@@ -323,6 +326,7 @@ fun TitleBodyEditor(
     bodyPlaceholder: String = "Note",
     bodyFocus: FocusRequester? = null,
     titleFocus: FocusRequester? = null,
+    between: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier.fillMaxWidth().padding(
@@ -339,14 +343,13 @@ fun TitleBodyEditor(
             Modifier.fillMaxWidth().then(if (titleFocus != null) Modifier.focusRequester(titleFocus) else Modifier),
             placeholder = titlePlaceholder,
             maxLength = TITLE_MAX_LENGTH,
-            textStyle = Goyo.type.detailTitle.copy(
-                fontSize = androidx.compose.ui.unit.TextUnit(19f, androidx.compose.ui.unit.TextUnitType.Sp),
-            ),
+            textStyle = Goyo.type.titleInput,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = ImeAction.Next,
             ),
         )
+        between?.invoke()
         LimitedField(body.length, bodyMaxLength, Modifier.weight(1f)) {
             GoyoTextField(
                 body, onBodyChange,
@@ -354,9 +357,7 @@ fun TitleBodyEditor(
                     1f,
                 ).then(if (bodyFocus != null) Modifier.focusRequester(bodyFocus) else Modifier),
                 placeholder = bodyPlaceholder,
-                textStyle = Goyo.type.control.copy(
-                    lineHeight = androidx.compose.ui.unit.TextUnit(22.5f, androidx.compose.ui.unit.TextUnitType.Sp),
-                ),
+                textStyle = Goyo.type.bodyInput,
                 singleLine = false,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 fillHeight = true,
@@ -399,7 +400,9 @@ fun AddRowList(
 ) {
     val withAddRow = showAddRow && empty == null && (restingRow || state.editing)
     val placeholder = if (restingRow) "" else label
-    val rowHeight = with(LocalDensity.current) { GoyoDimens.targetMin.roundToPx() }
+    val density = LocalDensity.current
+    val rowMin = with(density) { maxOf(GoyoDimens.targetMin, Goyo.type.control.lineHeight.toDp() + 24.dp) }
+    val rowHeight = with(density) { rowMin.roundToPx() }
     val itemsAfter by rememberUpdatedState(itemsAfterAddRow)
     val outOfReach by remember(listState, restingRow, rowHeight) {
         derivedStateOf {
@@ -433,7 +436,7 @@ fun AddRowList(
                     // While pinned the row is drawn at the list's bottom edge, so the item keeps only its space.
                     val m = if (animateAddRow) Modifier.animateItem() else Modifier
                     if (pinned) {
-                        Spacer(m.fillMaxWidth().height(GoyoDimens.targetMin))
+                        Spacer(m.fillMaxWidth().height(rowMin))
                     } else {
                         AddRow(label, state, m, placeholder)
                     }

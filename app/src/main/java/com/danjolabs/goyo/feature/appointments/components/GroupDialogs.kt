@@ -12,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.data.appointments.AppointmentCategory
 import com.danjolabs.goyo.data.appointments.AppointmentGroup
@@ -35,7 +34,7 @@ internal fun EditGroupDialog(group: AppointmentGroup, onSave: (String, Id?) -> U
         onDismissRequest = onDismiss,
         title = { Text("Edit group", style = Goyo.type.backTitle) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(GoyoDimens.spaceLg)) {
                 GoyoTextField(title, {
                     title = it
                 }, Modifier.fillMaxWidth(), placeholder = "Title", maxLength = TITLE_MAX_LENGTH)

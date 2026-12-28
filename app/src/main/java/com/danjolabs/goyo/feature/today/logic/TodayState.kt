@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.feature.today.components.WeekStrip
+import com.danjolabs.goyo.ui.theme.Goyo
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.roundToInt
@@ -37,6 +38,8 @@ class TodayState(
     page: Int,
     gridScroll: Int,
     hourDp: Float = GridZoom.DEFAULT,
+    /** How much larger than usual the phone shows text; the grid is that much taller, so what is on it still fits. */
+    val textScale: Float = 1f,
 ) {
     /** The day the whole screen shows. */
     var selected by mutableStateOf(selected)
@@ -78,9 +81,11 @@ class TodayState(
         gridScroll.animateScrollTo((y - gridScroll.viewportSize / 2f).roundToInt())
     }
 
+    /** [hourDp] at the usual text size. */
+    private var zoom by mutableFloatStateOf(GridZoom.clamp(hourDp))
+
     /** How tall an hour is on the day column's grid, in dp; pinching changes it ([GridZoom]). */
-    var hourDp by mutableFloatStateOf(GridZoom.clamp(hourDp))
-        private set
+    val hourDp: Float get() = zoom * textScale
 
     /**
      * Where [gridScroll] has to go once the grid has been laid out at the new [hourDp]: until then its largest
@@ -94,11 +99,11 @@ class TodayState(
      */
     fun zoomTo(hourDp: Float, anchorPx: Float, density: Float) {
         val old = this.hourDp
-        val new = GridZoom.clamp(hourDp)
+        val new = GridZoom.clamp(hourDp / textScale) * textScale
         if (new == old) return
         val from = pendingScroll ?: gridScroll.value.toFloat()
         pendingScroll = GridZoom.anchoredScroll(from, anchorPx, GRID_TOP_DP * density, old * density, new * density)
-        this.hourDp = new
+        zoom = new / textScale
     }
 
     /** Moves [gridScroll] to where the last [zoomTo] put it; only call once the grid is laid out at [hourDp]. */
@@ -175,7 +180,7 @@ class TodayState(
     }
 
     companion object {
-        fun saver() = listSaver<TodayState, Any>(
+        fun saver(textScale: Float = 1f) = listSaver<TodayState, Any>(
             save = {
                 listOf(
                     it.selected.toEpochDay(),
@@ -183,7 +188,7 @@ class TodayState(
                     it.monthOpen,
                     it.pager.currentPage,
                     it.gridScroll.value,
-                    it.hourDp,
+                    it.zoom,
                 )
             },
             restore = {
@@ -194,6 +199,7 @@ class TodayState(
                     it[3] as Int,
                     it[4] as Int,
                     it[5] as Float,
+                    textScale,
                 )
             },
         )
@@ -208,7 +214,7 @@ internal const val GRID_TOP_DP = 10
 
 /**
  * Today's state, kept across configuration changes. The grid starts scrolled so the hour five before now is at the
- * top, so the now-line sits in view.
+ * top, so the now-line sits in view; with larger text the hours are taller, so it is fewer.
  */
 @Composable
 fun rememberTodayState(
@@ -219,9 +225,10 @@ fun rememberTodayState(
 ): TodayState {
     val store = LocalGoyoStore.current
     val density = LocalDensity.current
-    return rememberSaveable(saver = TodayState.saver()) {
-        val firstHour = (store.now().hour - 5).coerceIn(0, 14)
-        val scroll = (firstHour * HOUR_DP * density.density).roundToInt()
-        TodayState(selected ?: store.today(), carouselOpen, monthOpen, page.ordinal, scroll)
+    val textScale = Goyo.textScale
+    return rememberSaveable(saver = TodayState.saver(textScale)) {
+        val firstHour = (store.now().hour - (5 / textScale).roundToInt()).coerceIn(0, 14)
+        val scroll = (firstHour * HOUR_DP * textScale * density.density).roundToInt()
+        TodayState(selected ?: store.today(), carouselOpen, monthOpen, page.ordinal, scroll, textScale = textScale)
     }
 }

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import com.danjolabs.goyo.app.GoyoApp
+import com.danjolabs.goyo.feature.settings.SettingsScreen
 import com.danjolabs.goyo.feature.settings.components.ColorPicker
 import com.danjolabs.goyo.feature.settings.components.Hsv
 import com.danjolabs.goyo.navigation.Destination
@@ -44,9 +45,17 @@ class AreasTest {
     private val areas get() = store.areas
     private fun area(name: String) = areas.items.first { it.name == name }
 
+    @Test fun settingsCountsTheAreasAndNamesTheDefault() {
+        rule.setGoyo(store) { SettingsScreen(onBack = {}, onAreas = {}) }
+        rule.onNodeWithText("${areas.items.size} areas · Personal is the default").assertExists()
+        rule.runOnIdle { areas.items.filterNot(areas::isDefault).forEach { areas.delete(it.id) } }
+        rule.onNodeWithText("1 area · Personal is the default").assertExists()
+    }
+
     private fun open() {
         rule.setGoyo(store) { GoyoApp(store, Destination.Inbox) }
         rule.onNodeWithContentDescription("Open menu").performClick()
+        rule.onNodeWithText("Settings").performClick()
         rule.onNodeWithText("Manage areas").performClick()
     }
 
@@ -59,13 +68,13 @@ class AreasTest {
 
     @Test fun aBadCodeIsKeptAndSaidToBeBad() {
         showPicker(AreaColor.Gray)
-        rule.onNodeWithContentDescription("Colour code").performTextReplacement("nope")
+        rule.onNodeWithContentDescription("Color code").performTextReplacement("nope")
         assertEquals("nope", code)
         rule.onNodeWithText("Type a code such as #2563eb or 37, 99, 235.").assertExists()
-        rule.onNodeWithContentDescription("#16a34a").performClick()
+        rule.onNodeWithContentDescription("Green").performClick()
         rule.onNodeWithText("Type a code such as #2563eb or 37, 99, 235.").assertDoesNotExist()
         assertEquals("#16a34a", code)
-        rule.onNodeWithContentDescription("#16a34a").assertIsSelected()
+        rule.onNodeWithContentDescription("Green").assertIsSelected()
     }
 
     @Test fun theSquareAndTheBarSetTheCode() {
@@ -172,7 +181,7 @@ class AreasTest {
         rule.setGoyo(store) { GoyoApp(store, Destination.Inbox) }
         rule.onNodeWithContentDescription("Open menu").performClick()
         rule.onNodeWithText("Settings").performClick()
-        rule.onNodeWithText("Areas").performClick()
+        rule.onNodeWithText("Manage areas").performClick()
         rule.onNodeWithText("Add area").assertExists()
         rule.onNodeWithContentDescription("Back").performClick()
         rule.onNodeWithText("Export JSON").assertExists()

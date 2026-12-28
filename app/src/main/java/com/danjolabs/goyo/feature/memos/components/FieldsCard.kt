@@ -306,8 +306,10 @@ private fun FieldRow(state: MemoEditorState, f: EditField, sub: Boolean, modifie
         PlainField(
             f.label,
             { f.label = limitEdit(f.label, it, minOf(TITLE_MAX_LENGTH, state.fieldRoom(f.label))) },
-            Modifier.width(if (sub) 82.dp else 96.dp).padding(end = 8.dp).focusFor(state, f.key),
-            MemoType.fieldKey.copy(color = c.mutedForeground),
+            Modifier.width(
+                96.dp * minOf(Goyo.textScale, 1.4f) - if (sub) 14.dp else 0.dp,
+            ).padding(end = 8.dp).focusFor(state, f.key),
+            Goyo.type.rowMeta.copy(color = c.mutedForeground),
             "Label",
         )
         PlainField(
@@ -321,7 +323,7 @@ private fun FieldRow(state: MemoEditorState, f: EditField, sub: Boolean, modifie
             Modifier
                 .drawnSize(width = 40.dp)
                 .size(GoyoDimens.targetMin)
-                .clickable(role = Role.Button, onClickLabel = "Remove ${f.label}") { state.remove(f) },
+                .clickable(role = Role.Button) { state.remove(f) },
             contentAlignment = Alignment.Center,
         ) { GoyoIcon(GoyoIcons.Close, "Remove ${f.label.ifBlank { "field" }}", size = 16.dp, tint = c.mutedForeground) }
     }
@@ -334,21 +336,27 @@ private fun GroupRow(state: MemoEditorState, g: EditEntry.Group, modifier: Modif
     val c = Goyo.colors
     var focused by remember { mutableStateOf(false) }
     Row(
-        modifier.fillMaxWidth().height(40.dp).background(c.muted).padding(start = 14.dp),
+        modifier.fillMaxWidth().heightIn(min = 40.dp).background(c.muted).padding(start = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PlainField(
             g.name,
             { g.name = limitEdit(g.name, it, minOf(TITLE_MAX_LENGTH, state.fieldRoom(g.name))) },
             Modifier.weight(1f).focusFor(state, g.key) { focused = it },
-            if (focused) Goyo.type.label.copy(color = c.foreground) else MemoType.group.copy(color = c.mutedForeground),
+            if (focused) {
+                Goyo.type.label.copy(
+                    color = c.foreground,
+                )
+            } else {
+                Goyo.type.captionTitle.copy(color = c.mutedForeground)
+            },
             "Group name",
         )
         Box(
             Modifier
                 .drawnSize(width = 40.dp, height = 40.dp)
                 .size(GoyoDimens.targetMin)
-                .clickable(role = Role.Button, onClickLabel = "Ungroup") { state.ungroup(g) },
+                .clickable(role = Role.Button) { state.ungroup(g) },
             contentAlignment = Alignment.Center,
         ) { GoyoIcon(GoyoIcons.Close, "Ungroup ${g.name}", size = 16.dp, tint = c.mutedForeground) }
     }
@@ -396,7 +404,7 @@ private fun Lift(label: String, value: String, modifier: Modifier = Modifier) {
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, Modifier.width(82.dp), style = MemoType.fieldKey, color = c.mutedForeground, maxLines = 1)
+        Text(label, Modifier.width(82.dp), style = Goyo.type.rowMeta, color = c.mutedForeground, maxLines = 1)
         Text(value, style = Goyo.type.label, color = c.foreground, maxLines = 1)
     }
 }

@@ -164,7 +164,11 @@ private fun TaskListScreen(
         val undo = store.tasks.deleteAll(chosen.map { it.id })
         selection.clear()
         val what = chosen.singleOrNull()?.let { "“${it.title}”" } ?: count(chosen.size, "task")
-        toaster.show("Deleted $what" + if (subtasks > 0) " and ${count(subtasks, "subtask")}" else "", undo)
+        toaster.deleted(
+            "Deleted $what" + if (subtasks > 0) " and ${count(subtasks, "subtask")}" else "",
+            chosen.size,
+            undo,
+        )
     }
 
     DestinationScaffold(

@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Density
 import com.danjolabs.goyo.data.GoyoStore
 import com.danjolabs.goyo.data.LocalGoyoStore
 import com.danjolabs.goyo.ui.components.LocalToaster
@@ -29,15 +31,20 @@ const val PHONE_DARK = "w390dp-h844dp-night-xxhdpi"
 /** A store with the canvas sample data on the canvas clock. */
 fun canvasStore(): GoyoStore = GoyoStore.withSamples(GoyoStore.CanvasClock)
 
-/** Sets [content] inside the theme with a store and a toaster. */
+/** Sets [content] inside the theme with a store and a toaster, with text [fontScale] times as large. */
 fun ComposeContentTestRule.setGoyo(
     store: GoyoStore = canvasStore(),
     dark: Boolean = false,
     toaster: Toaster = Toaster(),
+    fontScale: Float = 1f,
     content: @Composable () -> Unit,
 ) = setContent {
     GoyoTheme(darkTheme = dark) {
-        CompositionLocalProvider(LocalGoyoStore provides store, LocalToaster provides toaster) {
+        CompositionLocalProvider(
+            LocalGoyoStore provides store,
+            LocalToaster provides toaster,
+            LocalDensity provides Density(LocalDensity.current.density, fontScale),
+        ) {
             Box(Modifier.fillMaxSize().background(Goyo.colors.background)) { content() }
         }
     }

@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -230,14 +231,8 @@ class MemoDescriptionTest {
         val field = rule.onNode(hasSetTextAction() and hasText("Milk", substring = true))
         field.requestFocus()
         field.performTextInputSelection(TextRange(7))
-        rule.onNodeWithContentDescriptionOrLabel("Checklist").performClick()
+        rule.onNodeWithContentDescription("Checklist").performClick()
         rule.onNodeWithText("Save").performClick()
         assertEquals(listOf(MemoLine.Text("Milk"), MemoLine.Check("Eggs", false)), saved!!.description)
     }
 }
-
-private fun androidx.compose.ui.test.junit4.ComposeTestRule.onNodeWithContentDescriptionOrLabel(label: String) = onNode(
-    androidx.compose.ui.test.SemanticsMatcher("clickable labelled $label") { n ->
-        n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.OnClick) { null }?.label == label
-    },
-)

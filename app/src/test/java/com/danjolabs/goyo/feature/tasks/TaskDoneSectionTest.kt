@@ -49,7 +49,7 @@ class TaskDoneSectionTest {
         rule.onNodeWithContentDescription("New task").performClick()
         rule.onNodeWithContentDescription("New task").assertDoesNotExist()
         val row = rule.onNode(hasSetTextAction()).getUnclippedBoundsInRoot().top
-        assertTrue(row > top("Reorganise the photo library"))
+        assertTrue(row > top("Reorganize the photo library"))
         assertTrue(top("Done") > row)
         assertTrue(top("Send the wedding RSVP") > top("Done"))
         rule.onNodeWithText("Nov 30th").assertIsDisplayed()

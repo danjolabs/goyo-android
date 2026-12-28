@@ -86,7 +86,7 @@ private fun NoticeRow(notice: Notice, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
             .defaultMinSize(minHeight = 56.dp).padding(horizontal = GoyoDimens.gutter, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(GoyoDimens.spaceMd),
     ) {
         Column(Modifier.weight(1f)) {
             Text(notice.title, style = Goyo.type.control, color = c.foreground)
