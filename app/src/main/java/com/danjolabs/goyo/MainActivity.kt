@@ -1,7 +1,9 @@
 package com.danjolabs.goyo
 
+import android.app.UiModeManager
 import android.content.Intent
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -36,6 +38,7 @@ class MainActivity : ComponentActivity() {
                 ThemeChoice.Dark -> true
             }
             LaunchedEffect(dark) { matchSystemBars(dark) }
+            LaunchedEffect(app.store.theme) { matchStartWindow(app.store.theme) }
             GoyoTheme(darkTheme = dark) {
                 GoyoApp(app.store, link = link, onLinkFollowed = { link = null })
             }
@@ -47,6 +50,23 @@ class MainActivity : ComponentActivity() {
         statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
         navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark },
     )
+
+    /**
+     * The system draws the window an app starts with before the app runs, in the device's theme unless it was told
+     * otherwise. It remembers this between starts, and recreates the activity when the theme it shows changes.
+     * Android 11 and earlier have no way to tell it.
+     */
+    private fun matchStartWindow(theme: ThemeChoice) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        getSystemService(UiModeManager::class.java).setApplicationNightMode(
+            when (theme) {
+                // For an app, "auto" is the device's theme, not the time of day.
+                ThemeChoice.System -> UiModeManager.MODE_NIGHT_AUTO
+                ThemeChoice.Light -> UiModeManager.MODE_NIGHT_NO
+                ThemeChoice.Dark -> UiModeManager.MODE_NIGHT_YES
+            },
+        )
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
