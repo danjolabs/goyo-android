@@ -44,14 +44,14 @@ import java.time.LocalDate
  * memo editor instead (MoveToMemo in InboxScreen). Each form calls [onMove] with the undo for the toast.
  */
 
-/** Move to → Task: the title, an area (the list's filter, else the default) and an optional deadline day. */
+/** Move to → Task: the title, an area, the default one at first, and an optional deadline day. */
 @Composable
 internal fun MoveToTaskDialog(item: InboxItem, onMove: (undo: () -> Unit) -> Unit, onDismiss: () -> Unit) {
     val store = LocalGoyoStore.current
     val today = store.today()
     var title by rememberSaveable(item.id) { mutableStateOf(item.title) }
     var areaId by rememberSaveable(item.id) {
-        mutableStateOf(store.areaFilter?.takeIf { store.areas.get(it) != null } ?: store.areas.default.id)
+        mutableStateOf(store.areas.default.id)
     }
     var deadline by rememberSaveable(item.id) { mutableStateOf<LocalDate?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -103,11 +103,8 @@ internal fun MoveToAppointmentDialog(item: InboxItem, onMove: (undo: () -> Unit)
     val today = store.today()
     var title by rememberSaveable(item.id) { mutableStateOf(item.title) }
     var categoryId by rememberSaveable(item.id) {
-        mutableStateOf<Id?>(
-            appts.categories.firstOrNull { c ->
-                store.areaFilter == null || c.areaId == store.areaFilter
-            }?.id,
-        )
+        val default = store.areas.default.id
+        mutableStateOf((appts.categories.firstOrNull { it.areaId == default } ?: appts.categories.firstOrNull())?.id)
     }
     var newCategory by rememberSaveable(item.id) { mutableStateOf("") }
     var date by rememberSaveable(item.id) { mutableStateOf<LocalDate?>(null) }
