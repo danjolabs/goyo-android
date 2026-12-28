@@ -60,7 +60,7 @@ class AreasTest {
 
     @Test fun aBadCodeIsKeptAndSaidToBeBad() {
         showPicker(AreaColor.Gray)
-        rule.onNodeWithContentDescription("Colour code").performTextReplacement("nope")
+        rule.onNodeWithContentDescription("Color code").performTextReplacement("nope")
         assertEquals("nope", code)
         rule.onNodeWithText("Type a code such as #2563eb or 37, 99, 235.").assertExists()
         rule.onNodeWithContentDescription("Green").performClick()

@@ -32,7 +32,7 @@ class TaskListsTest {
                 "Set up the new NAS",
                 "Plan Minji's birthday",
                 "Clean up the shared drive",
-                "Reorganise the photo library",
+                "Reorganize the photo library",
             ),
             titles(g),
         )
@@ -128,7 +128,7 @@ class TaskListsTest {
     }
 
     @Test fun sortByAddedTime() {
-        assertEquals("Reorganise the photo library", titles(groups(TaskTab.Open, SortMode.Recent).first()).first())
+        assertEquals("Reorganize the photo library", titles(groups(TaskTab.Open, SortMode.Recent).first()).first())
         assertEquals("Clean up the shared drive", titles(groups(TaskTab.Open, SortMode.Earliest).first()).first())
     }
 
@@ -154,7 +154,7 @@ class TaskListsTest {
 
     @Test fun storeReorderChangesCustomOrder() {
         store.tasks.reorder(sampleId(105), sampleId(101))
-        assertEquals("Reorganise the photo library", titles(groups(TaskTab.Open).first()).first())
+        assertEquals("Reorganize the photo library", titles(groups(TaskTab.Open).first()).first())
     }
 
     @Test fun wording() {

@@ -138,7 +138,7 @@ internal fun ColorPicker(code: String, onCode: (String) -> Unit, modifier: Modif
                 code,
                 onCode,
                 Modifier.weight(1f).semantics {
-                    contentDescription = "Colour code"
+                    contentDescription = "Color code"
                     if (color == null) error(BAD_CODE)
                 },
                 keyboardOptions = KeyboardOptions(
